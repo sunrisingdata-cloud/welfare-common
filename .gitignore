@@ -1,0 +1,8 @@
+# 이 저장소에는 코드와 업데이트 목록(hr/dist)만 둔다. 로그인 파일·기관 자료는 올리지 않는다.
+.clasp.json
+.clasprc.json
+**/.clasprc.json
+node_modules/
+*.log
+*.backup
+.DS_Store
