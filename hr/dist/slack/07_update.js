@@ -23,7 +23,10 @@ function _updApi_(method, path, body) {
   });
   var code = res.getResponseCode(), text = res.getContentText();
   if (code >= 300) {
-    var hint = (code === 403 && /Apps Script API|has not been used|disabled/i.test(text)) ? '\n\n※ 업데이트를 실행하는 계정의 Apps Script API 사용 설정이 꺼져 있을 수 있습니다: https://script.google.com/home/usersettings 에서 켜 주세요.' : '';
+    // 2026-12-01 시범에서 확인: 앱에 자동으로 붙는 '기본' 클라우드 프로젝트는 아무도 API 를 켤 수 없다 → 기관이 만든 '표준' 클라우드 프로젝트를 연결해야 한다(설치 안내 '클라우드 연결').
+    var hint = '';
+    if (code === 403 && /has not been used in project|it is disabled/i.test(text)) hint = '\n\n※ 이 앱에 연결된 구글 클라우드 프로젝트에서 Apps Script API 가 꺼져 있습니다. 설치 안내의 "클라우드 프로젝트 연결"을 마쳤는지 확인해 주세요(Apps Script 편집기 › 프로젝트 설정 › GCP 프로젝트가 "표준"이어야 합니다). 연결했다면 그 프로젝트에서 Apps Script API 를 "사용"으로 켜 주세요.';
+    else if (code === 403 && /User has not enabled the Apps Script API/i.test(text)) hint = '\n\n※ 업데이트를 실행하는 계정의 Apps Script API 사용 설정이 꺼져 있습니다: https://script.google.com/home/usersettings 에서 켜 주세요.';
     throw new Error('Apps Script API ' + code + ': ' + text.slice(0, 400) + hint);
   }
   return text ? JSON.parse(text) : {};
@@ -188,6 +191,9 @@ function _updRun_(mode) {
     lock = LockService.getScriptLock();
     if (!lock.tryLock(30000)) { lock = null; ui.alert(title, '다른 작업이 실행 중입니다. 잠시 뒤 다시 해 주세요.', ui.ButtonSet.OK); return { success: false, reason: 'locked' }; }
     snapshot = _updApi_('GET', scriptId + '/content');
+    // 확인 창을 띄운 사이 다른 업데이트(두 번 누름·다른 마스터)가 먼저 끝났으면 멈춘다 — 그대로 가면 같은 버전을 또 올리고 '이전 버전' 기록이 새 버전을 가리켜 되돌리기가 안 된다(2026-12-01 시범에서 실제로 생김)
+    var sv = (snapshot.files || []).filter(function (f) { return f.name === '06_version'; })[0], svm = sv && /var APP_VERSION = '([^']*)';/.exec(sv.source || '');
+    if (!svm || svm[1] !== APP_VERSION) { ui.alert(title, '그 사이 다른 업데이트가 먼저 끝났습니다(지금 코드 ' + (svm ? svm[1] : '?') + '). 아무것도 바꾸지 않았습니다. 시트를 새로고침한 뒤 [업데이트 확인]으로 지금 버전을 확인해 주세요.', ui.ButtonSet.OK); return { success: false, reason: 'raced' }; }
     var snapId = _updSnapSave_(snapshot);
     var backupName = _updBackupSheet_(mode === 'update' ? '업데이트 전' : '판 바꾸기 전');
     var dep = _updApi_('GET', scriptId + '/deployments/' + depId), prevVer = String((dep.deploymentConfig || {}).versionNumber || '');

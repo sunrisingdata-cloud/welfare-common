@@ -1,8 +1,8 @@
 {
   "app": "sunrising-common-hr",
   "edition": "basic",
-  "version": "0.2.0",
-  "notes": "시범 업데이트 시험(0.1.0 → 0.2.0): 업데이트 주소 고정",
+  "version": "0.2.1",
+  "notes": "0.2.1: 업데이트를 두 번 눌러도 같은 버전을 두 번 올리지 않음(되돌리기 기록 보호), 클라우드 프로젝트 연결 안내 문구",
   "files": [
     {
       "name": "00_config",
@@ -44,13 +44,13 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "4431b5cde617719f2411290c4a3260c4df746964260b59ca134dcd5c2df9861d"
+      "sha256": "2476e9c2bcc3561a09b17665f1fd968108474147b9c5a348e15e565d9601c31a"
     },
     {
       "name": "07_update",
       "type": "SERVER_JS",
       "url": "07_update.js",
-      "sha256": "91e9ebcfcb48dad7c6df59780f6a1c629cc9e91fab8f0dd56f525542bdcfc773"
+      "sha256": "694c05d7445133349c11492819c42b55efdc6fd74f2ad54a5f2ca06dd77d2a03"
     },
     {
       "name": "08_migrate",

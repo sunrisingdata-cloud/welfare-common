@@ -4,7 +4,7 @@
 //   기관마다 다른 값(업데이트 주소·배포 ID)은 코드가 아니라 스크립트 속성에만 둔다.
 // =========================================================================
 var APP_NAME_ID = 'sunrising-common-hr';     // 업데이트 목록의 app 과 같아야 받는다(다른 앱 목록을 잘못 넣는 것 방지)
-var APP_VERSION = '0.2.0';                   // 코드 버전(목록 만들 때 찍힌다)
+var APP_VERSION = '0.2.1';                   // 코드 버전(목록 만들 때 찍힌다)
 var UPD_PROP = {
   MANIFEST_URL: 'UPDATE_MANIFEST_URL',       // 이 기관이 받을 업데이트 목록(manifest.json) 주소 — 판(basic/slack)도 이 주소로 정해진다
   DEPLOYMENT_ID: 'DEPLOYMENT_ID',            // 웹앱 배포 ID(업데이트 때 이 배포를 새 버전으로 옮긴다 — 주소는 그대로)
