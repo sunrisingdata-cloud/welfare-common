@@ -22,6 +22,13 @@ function 교육_회차만들기(이름, 시작, 끝, 정원, 코드) {
   console.log(msg);
   return { 교육코드: code, 관리코드: admin };
 }
+// 편집기 ▶ 실행 버튼용(인수 없이): 오늘부터 90일간, 정원 25명, 교육 코드 DEMO2026 인 시연 회차를 만든다. 이미 있으면 그 사실만 알려 준다.
+function 교육_시연회차만들기() {
+  var tz = Session.getScriptTimeZone() || 'Asia/Seoul', now = new Date();
+  var s = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), e = Utilities.formatDate(new Date(now.getTime() + 90 * 86400000), tz, 'yyyy-MM-dd');
+  try { return 교육_회차만들기('시연', s, e, 25, 'DEMO2026'); }
+  catch (err) { if (/이미 있는 교육 코드/.test(err.message)) { console.log('교육 코드 DEMO2026 회차가 이미 있습니다(관리 코드는 만들 때만 보입니다).'); return { 교육코드: 'DEMO2026' }; } throw err; }
+}
 function 교육_회차끝내기(코드) {
   var ss = _eduAdminSs_(), r = _eduRoundOf_(ss, 코드);
   if (!r) throw new Error('그 교육 코드가 없습니다.');
