@@ -17,7 +17,7 @@ const PC_SEND_HEADERS = ['연', '월', '직원ID', '이름', '이메일', '발�
 const PC_SOURCES = ['보조금', '자부담', '법인전입금', '지정후원금', '비지정후원금'];
 
 function _pcNow_() { return Utilities.formatDate(new Date(), 'GMT+9', 'yyyy-MM-dd HH:mm'); }
-function _pcUser_() { try { return Session.getActiveUser().getEmail() || ''; } catch (e) { return ''; } }
+function _pcUser_() { try { return _whoEmail_() || ''; } catch (e) { return ''; } }
 function _pcSheet_(name, headers) {
   const ss = SpreadsheetApp.openById(SS_ID);
   let sh = ss.getSheetByName(name);

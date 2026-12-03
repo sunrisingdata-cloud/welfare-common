@@ -64,8 +64,8 @@ function _apNotify_(event, rec, emp, who) {
     if (!plan) return false;
     var e = (emp || {})[plan.toId];
     if (!e || !e.email) { _apMailLog_(rec.docId, plan.toId, event, '실패', '직원명부에 이메일 없음'); return false; }
-    if (MailApp.getRemainingDailyQuota() < 1) { _apMailLog_(rec.docId, plan.toId, event, '대기', '하루 발송 한도'); return false; }
-    MailApp.sendEmail({ to: e.email, subject: '[' + _orgLabel_() + '] ' + plan.subject, htmlBody: _apMailHtml_(plan, rec), name: _orgLabel_() + ' 인사·회계' });
+    if (_mailQuotaLeft_() < 1) { _apMailLog_(rec.docId, plan.toId, event, '대기', '하루 발송 한도'); return false; }
+    _sendMail_({ to: e.email, subject: '[' + _orgLabel_() + '] ' + plan.subject, htmlBody: _apMailHtml_(plan, rec), name: _orgLabel_() + ' 인사·회계' });
     _apMailLog_(rec.docId, plan.toId, event, '성공', '');
     return true;
   } catch (err) {
@@ -84,7 +84,7 @@ function apRetryMail(e) {
     if (e && e.triggerUid) fromTrigger = ScriptApp.getProjectTriggers().some(function (t) { return String(t.getUniqueId()) === String(e.triggerUid); }) === true;
   } catch (x) { fromTrigger = false; }
   if (!fromTrigger) {
-    var em = ''; try { em = (Session.getActiveUser().getEmail() || '').trim(); } catch (x) {}
+    var em = ''; try { em = (_whoEmail_() || '').trim(); } catch (x) {}
     if (!em || !isMaster_()) throw new Error('알림 다시 보내기는 마스터 관리자만 실행할 수 있습니다.');
   }
   var sh = _apSs_().getSheetByName(AP_MAIL_LOG);

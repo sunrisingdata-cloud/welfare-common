@@ -2,11 +2,11 @@
 function _taxSheet_(ss) {
   const isTax = function (s) { const b2 = s.getRange('B2').getValue(); return !!b2 && b2.toString().indexOf('국민연금') !== -1; };
   let cache = null, name = '';
-  try { cache = CacheService.getScriptCache(); name = cache.get('taxSheetName') || ''; } catch (e) {}
+  try { cache = CacheService.getScriptCache(); name = cache.get(_ck_('taxSheetName')) || ''; } catch (e) {}
   if (name) { const s = ss.getSheetByName(name); if (s && isTax(s)) return s; }
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
-    if (isTax(sheets[i])) { try { cache.put('taxSheetName', sheets[i].getName(), 21600); } catch (e) {} return sheets[i]; }
+    if (isTax(sheets[i])) { try { cache.put(_ck_('taxSheetName'), sheets[i].getName(), 21600); } catch (e) {} return sheets[i]; }
   }
   return null;
 }

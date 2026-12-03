@@ -4,8 +4,8 @@
 // =========================================================================
 function authorizeMail() {
   requireAdmin_();
-  const me = Session.getActiveUser().getEmail();
-  MailApp.sendEmail({
+  const me = _whoEmail_();
+  _sendMail_({
     to: me,
     subject: '[권한 테스트] 메일 발송 권한 확인',
     htmlBody: '이 메일이 도착하면 Gmail 발송 권한이 정상적으로 부여된 것입니다.'

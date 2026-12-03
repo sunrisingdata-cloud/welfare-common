@@ -1,0 +1,380 @@
+{
+  "app": "sunrising-common-hr",
+  "edition": "edu",
+  "version": "0.1.0",
+  "notes": "교육판 첫 시험",
+  "files": [
+    {
+      "name": "00_config",
+      "type": "SERVER_JS",
+      "url": "00_config.js",
+      "sha256": "aa83e5c77138e86b458e4ac03e9a6a79f7786cc382a02cb9699f8f89c6384ceb"
+    },
+    {
+      "name": "01_admin",
+      "type": "SERVER_JS",
+      "url": "01_admin.js",
+      "sha256": "329852ccfd4cb9628ace9fadcff0503c9ca0edb4737792540196937a4d0d777e"
+    },
+    {
+      "name": "02_entry",
+      "type": "SERVER_JS",
+      "url": "02_entry.js",
+      "sha256": "4dfc258dcf7c387da3f3f459f19f8c988432502b330ac4483148bb78c7a0a6d1"
+    },
+    {
+      "name": "03_profile",
+      "type": "SERVER_JS",
+      "url": "03_profile.js",
+      "sha256": "bb5ff1da45ae41ef1250c8746c4130d96adf4890f9e94f3c983b0d5dcb0aa890"
+    },
+    {
+      "name": "04_setup",
+      "type": "SERVER_JS",
+      "url": "04_setup.js",
+      "sha256": "d7bc21ecd846448abaaca14a125fe2002db53b42950f71abcbef6661945067f7"
+    },
+    {
+      "name": "05_org_rules",
+      "type": "SERVER_JS",
+      "url": "05_org_rules.js",
+      "sha256": "2da8085021684773e7e982653c37fdbd427130fe2e2a06f3c34e44fc28aba36d"
+    },
+    {
+      "name": "06_version",
+      "type": "SERVER_JS",
+      "url": "06_version.js",
+      "sha256": "f8964c004e6d836aba08ee81aa023aa326b7449549b83e0a5c0b3766248fe230"
+    },
+    {
+      "name": "07_update",
+      "type": "SERVER_JS",
+      "url": "07_update.js",
+      "sha256": "694c05d7445133349c11492819c42b55efdc6fd74f2ad54a5f2ca06dd77d2a03"
+    },
+    {
+      "name": "08_migrate",
+      "type": "SERVER_JS",
+      "url": "08_migrate.js",
+      "sha256": "66ddf65e757505f4bd4444f53605dbfd416142aa1689fb56be459bda292b7801"
+    },
+    {
+      "name": "10_hobong",
+      "type": "SERVER_JS",
+      "url": "10_hobong.js",
+      "sha256": "63a701840d33b5d63f8dbe8d17b3428ca44e8c229f950d82cb7d0ee9104a97a6"
+    },
+    {
+      "name": "11_settings",
+      "type": "SERVER_JS",
+      "url": "11_settings.js",
+      "sha256": "7c109a60c1da32f0b9b37fd7b8164c4a410631c72fb230922e3dd92c5f284bc3"
+    },
+    {
+      "name": "12_salary_table",
+      "type": "SERVER_JS",
+      "url": "12_salary_table.js",
+      "sha256": "83361217a480d00a16bbb487ede0d57dd487829d17180fa2e56beac1853ad766"
+    },
+    {
+      "name": "13_salary_all",
+      "type": "SERVER_JS",
+      "url": "13_salary_all.js",
+      "sha256": "87bd283e41b8560b5c702bc5329ace2de351efdc5c25c36218e1da24660ca0e2"
+    },
+    {
+      "name": "14_tax_rate",
+      "type": "SERVER_JS",
+      "url": "14_tax_rate.js",
+      "sha256": "02a018d82976e38bc6b24896ca5ce501c73952bb1eaabcff0e2329621c74a8ce"
+    },
+    {
+      "name": "15_salary_mail",
+      "type": "SERVER_JS",
+      "url": "15_salary_mail.js",
+      "sha256": "d9be3c40fac5234e9e29b54d23a4a3c29e29a10c24a173e4adee229352e1ab6f"
+    },
+    {
+      "name": "16_gmail_auth",
+      "type": "SERVER_JS",
+      "url": "16_gmail_auth.js",
+      "sha256": "b7363e0cb8b759f95533d37839cbe1d16505469cb699ad2d0904d1ad2d422884"
+    },
+    {
+      "name": "17_monthly_salary",
+      "type": "SERVER_JS",
+      "url": "17_monthly_salary.js",
+      "sha256": "74bda669a8008fff8605ab24bf7bf7400f268348eead4f794526c164280293d1"
+    },
+    {
+      "name": "18_attendance_sheet",
+      "type": "SERVER_JS",
+      "url": "18_attendance_sheet.js",
+      "sha256": "a462946a0c75f990f1bfcc79e169bb67d2874902d9cd77630c9bcb0caf727a15"
+    },
+    {
+      "name": "19_payroll",
+      "type": "SERVER_JS",
+      "url": "19_payroll.js",
+      "sha256": "cfdc63724d020eb69b368e2a4d9eaf8b7080ba4d0d0530c3e3fc18e24bdb6dd0"
+    },
+    {
+      "name": "20_income_tax",
+      "type": "SERVER_JS",
+      "url": "20_income_tax.js",
+      "sha256": "baff60415f1bc689329827be1fe9764ce1c8c3ef40fda5a5b10b6bde11db0390"
+    },
+    {
+      "name": "21_ledger",
+      "type": "SERVER_JS",
+      "url": "21_ledger.js",
+      "sha256": "998660fdcf547fbffa76a5631abd5bb9411363f85b76cb26a37b6a4a00e1f73d"
+    },
+    {
+      "name": "22_stats",
+      "type": "SERVER_JS",
+      "url": "22_stats.js",
+      "sha256": "89079a29a04328bf31d2059a13b87784e6ff020e5a0736481519a76f8a3e5a3a"
+    },
+    {
+      "name": "23_budget",
+      "type": "SERVER_JS",
+      "url": "23_budget.js",
+      "sha256": "f538fa634f30ec00dcce44903a30991d3d7e9c3e2db1067b9dad9135a8882777"
+    },
+    {
+      "name": "24_allowance_config",
+      "type": "SERVER_JS",
+      "url": "24_allowance_config.js",
+      "sha256": "12f863b38f6a8184366943884edee5996a929aaa86f64b2a537d8b32476f84d2"
+    },
+    {
+      "name": "25_allowance_save",
+      "type": "SERVER_JS",
+      "url": "25_allowance_save.js",
+      "sha256": "cfc8ae28d91058b785877ef07b59c1cf22d4511124d5be2c09a5a520c68beab9"
+    },
+    {
+      "name": "26_budget_save",
+      "type": "SERVER_JS",
+      "url": "26_budget_save.js",
+      "sha256": "b8f978ebf699bdce9c759cf4c5e531f7cab8897d32f9b108eec12a51b0beb796"
+    },
+    {
+      "name": "27_payslip_mail",
+      "type": "SERVER_JS",
+      "url": "27_payslip_mail.js",
+      "sha256": "d5f6b43322c8266b72df6eecc5c1d49d2d29d75b94865935386e9c0e872f023b"
+    },
+    {
+      "name": "28_attendance_view",
+      "type": "SERVER_JS",
+      "url": "28_attendance_view.js",
+      "sha256": "7d27ccd6ffb72f3e4a56167f80935eb5d603c73bb9c129aaa6ab11a21d7bcdf1"
+    },
+    {
+      "name": "29_leave_grant",
+      "type": "SERVER_JS",
+      "url": "29_leave_grant.js",
+      "sha256": "6a6a535956dd782ab81ac8b06f18a4c3045645b64e244ed416ba460da88398d8"
+    },
+    {
+      "name": "30_leave_auto",
+      "type": "SERVER_JS",
+      "url": "30_leave_auto.js",
+      "sha256": "2c9d02325ea2c44ed4b05a179e7778ea06ffd2a530a334c935dbf397a0eade0b"
+    },
+    {
+      "name": "31_leave_balance",
+      "type": "SERVER_JS",
+      "url": "31_leave_balance.js",
+      "sha256": "0f6a82b958489b4663e5d973c9c94c319bd99b8a4fba21772698796be3d5df35"
+    },
+    {
+      "name": "32_leave_balance_all",
+      "type": "SERVER_JS",
+      "url": "32_leave_balance_all.js",
+      "sha256": "42401fcedf82ebd609241810cb99820b3cf0f3b70cbae3c6e527ebe104b20aa2"
+    },
+    {
+      "name": "33_leave_cache",
+      "type": "SERVER_JS",
+      "url": "33_leave_cache.js",
+      "sha256": "ca57870dead0f2dbab642f45022579b75cec59df7cd3f38d70263dafd4f7e4e1"
+    },
+    {
+      "name": "34_attendance_upload",
+      "type": "SERVER_JS",
+      "url": "34_attendance_upload.js",
+      "sha256": "ff3c872833f8f9c16a7dfb0352ba61ac27a1c3c32466219c1fabd9ba8bf3763a"
+    },
+    {
+      "name": "35_leave_promotion",
+      "type": "SERVER_JS",
+      "url": "35_leave_promotion.js",
+      "sha256": "92d32820919794b555c3918334901fc64c8b902d46db009066500dd0fb3478e7"
+    },
+    {
+      "name": "36_dashboard",
+      "type": "SERVER_JS",
+      "url": "36_dashboard.js",
+      "sha256": "a28544f920468c8e8b314170f2bc741fb13311185d21ab98c9b7af42c43a1d43"
+    },
+    {
+      "name": "37_ledger_calc",
+      "type": "SERVER_JS",
+      "url": "37_ledger_calc.js",
+      "sha256": "95b3a5d80aa817839154e5ab9e2f166858cd7d54168af1cd160d847231d8a759"
+    },
+    {
+      "name": "38_payroll_confirm",
+      "type": "SERVER_JS",
+      "url": "38_payroll_confirm.js",
+      "sha256": "76543fef1f9a793073950cec5e13a86ba8f53719f1adef67f5c244f3580cb2f4"
+    },
+    {
+      "name": "39_attendance_records",
+      "type": "SERVER_JS",
+      "url": "39_attendance_records.js",
+      "sha256": "22d7fc110b945e49001577842f7db41468dd2342ad05d51294fbbbac557695f9"
+    },
+    {
+      "name": "40_budget_book",
+      "type": "SERVER_JS",
+      "url": "40_budget_book.js",
+      "sha256": "a3e0577071505db8f0b8cf2c2fc7e0048eb9f450118b692ba3f51f33069f6d2d"
+    },
+    {
+      "name": "41_attendance_close",
+      "type": "SERVER_JS",
+      "url": "41_attendance_close.js",
+      "sha256": "253806010d97bcb65f9025ac5f8153fdac7e8d3437c56a09f76515b247707d6b"
+    },
+    {
+      "name": "42_overtime_input",
+      "type": "SERVER_JS",
+      "url": "42_overtime_input.js",
+      "sha256": "d18d621634957d5f1c2ba8ba1e202511aab03b0e6d02c461c45b0552b092fc76"
+    },
+    {
+      "name": "43_signature",
+      "type": "SERVER_JS",
+      "url": "43_signature.js",
+      "sha256": "c7223e7f7c91d5bf3387978987edf50151dd61670b5bbb03b875154f19925f5a"
+    },
+    {
+      "name": "44_my",
+      "type": "SERVER_JS",
+      "url": "44_my.js",
+      "sha256": "0c795c00f5403a559749d5c1413b9062f31df6024a24ef070f4fcf319fa4f284"
+    },
+    {
+      "name": "45_duties",
+      "type": "SERVER_JS",
+      "url": "45_duties.js",
+      "sha256": "19fe5bb4900b07d40785bd153d34c2a8438c57fb83f62688ed8776b578bbe44c"
+    },
+    {
+      "name": "46_leave_types",
+      "type": "SERVER_JS",
+      "url": "46_leave_types.js",
+      "sha256": "b5a54dc3b938efa2c62c401002afb7afb121182c1dcae91d8b5573de1ffc178e"
+    },
+    {
+      "name": "47_overtime_comp",
+      "type": "SERVER_JS",
+      "url": "47_overtime_comp.js",
+      "sha256": "5fd2e6ee10bca4db95406bdd2d62ed86c90647e4c736f919ef430ecadb9c6995"
+    },
+    {
+      "name": "48_org",
+      "type": "SERVER_JS",
+      "url": "48_org.js",
+      "sha256": "7efe41f543b943643d6f3e2fbadf8f4e7e06f8ecfe79f565b53fa1d60c6efdab"
+    },
+    {
+      "name": "50_approval_core",
+      "type": "SERVER_JS",
+      "url": "50_approval_core.js",
+      "sha256": "7354c898fc274e3e45a5f47f79e1eae89e118a15395e79c28e7189474a348320"
+    },
+    {
+      "name": "51_approval_store",
+      "type": "SERVER_JS",
+      "url": "51_approval_store.js",
+      "sha256": "4395727e12e0fdd809af01d1bde0bd19c12567cda1e7a607524be75936b3c6ea"
+    },
+    {
+      "name": "52_approval_notify",
+      "type": "SERVER_JS",
+      "url": "52_approval_notify.js",
+      "sha256": "def8412c68f2358eb6f4f3f72878d3104d87a07a30025da1dacacd73ef2b5220"
+    },
+    {
+      "name": "53_leave_req",
+      "type": "SERVER_JS",
+      "url": "53_leave_req.js",
+      "sha256": "9bdd14a6bcfd710c67e1108e0fcacb6f3af6357e57dd0a23807cfe9d7e5c3ecf"
+    },
+    {
+      "name": "54_field_req",
+      "type": "SERVER_JS",
+      "url": "54_field_req.js",
+      "sha256": "214b972545a7d727fbbefbba595a377496751b21be6ccc37e92d13e6b7a3ad18"
+    },
+    {
+      "name": "55_unpaid_carry",
+      "type": "SERVER_JS",
+      "url": "55_unpaid_carry.js",
+      "sha256": "f7b6bd327bb6a27f041cc0afe4fa967d55e3bb57c238aa557109bf07b6e17629"
+    },
+    {
+      "name": "56_attclose_approval",
+      "type": "SERVER_JS",
+      "url": "56_attclose_approval.js",
+      "sha256": "76e6f8699d2e33b4e2fc37379c8ef076857f7f29f8b0ab749a864e6a9ca7741f"
+    },
+    {
+      "name": "90_edu_core",
+      "type": "SERVER_JS",
+      "url": "90_edu_core.js",
+      "sha256": "3ea2d0985f2a9014f1e722f8222a6ad39bca08c970106105ad675214bdce3564"
+    },
+    {
+      "name": "91_edu_files",
+      "type": "SERVER_JS",
+      "url": "91_edu_files.js",
+      "sha256": "ecdc477bedd87053ff5bcc92a8e8fcea1e4b2a5595045196fb52d2554ada2e4f"
+    },
+    {
+      "name": "92_edu_seed",
+      "type": "SERVER_JS",
+      "url": "92_edu_seed.js",
+      "sha256": "d83bed32bbaaeeed04b9fe6f90f28701dce81a2bc2f5b32a0f4e99c252e6a52f"
+    },
+    {
+      "name": "93_edu_admin",
+      "type": "SERVER_JS",
+      "url": "93_edu_admin.js",
+      "sha256": "59833c8cd5673b94af327b582d54ec33abc83e9d000b0cf6e42c03c7a183d530"
+    },
+    {
+      "name": "94_edu_ui",
+      "type": "SERVER_JS",
+      "url": "94_edu_ui.js",
+      "sha256": "6d48e3b54513c905c9281db1cc954cf8e975939975de8f7201123bc23ebab9d3"
+    },
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "url": "appsscript.json",
+      "sha256": "e1bc6f0fb45bc0e0b5186319a9308a4b56817de45bd2d6c9c1598c9c8700d42d"
+    },
+    {
+      "name": "index",
+      "type": "HTML",
+      "url": "index.html",
+      "sha256": "08d3eaf7941dff322563b8f36fe1ff7a0fcc81217face724784e06dc8a398bab"
+    }
+  ]
+}

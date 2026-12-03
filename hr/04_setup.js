@@ -37,7 +37,7 @@ function _setupUi_() {
   try { return SpreadsheetApp.getUi(); } catch (e) { return null; }
 }
 function _setupMyEmail_() {
-  try { return (Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; }
+  try { return (_whoEmail_() || '').trim().toLowerCase(); } catch (e) { return ''; }
 }
 function _setupMasterSafe_() { try { return isMaster_() === true; } catch (e) { return false; } }
 

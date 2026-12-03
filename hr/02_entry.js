@@ -1,4 +1,5 @@
 function doGet(e) {
+  if (typeof _eduDoGet_ === 'function') return _eduDoGet_(e);          // 교육판(94_edu_ui.js)
   // 공용판(2026-12-01): 데이터 시트가 아직 연결되지 않았으면 앱 대신 설치 안내를 보여 준다(00_config.js _resolveSsId_, 04_setup.js).
   if (!SS_ID) {
     return HtmlService.createHtmlOutput(

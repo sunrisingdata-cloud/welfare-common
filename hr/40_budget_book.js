@@ -34,7 +34,7 @@ function _bbWrite_(sh, head, objs) {                 // 시트를 이 목록으�
   sh.getRange(2, 1, objs.length, head.length).setNumberFormat('@').setValues(objs.map(function (o) { return head.map(function (k) { var x = o[k]; return x == null ? '' : x; }); }));
 }
 function _bbNow_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'); }
-function _bbWho_() { var p = _rosterPerson_(); if (p.name) return p.name; try { return Session.getActiveUser().getEmail() || ''; } catch (e) { return ''; } }
+function _bbWho_() { var p = _rosterPerson_(); if (p.name) return p.name; try { return _whoEmail_() || ''; } catch (e) { return ''; } }
 function _bbVerName_(n) { return Number(n) === 0 ? '본예산' : Number(n) + '차 추경'; }
 function _bbNum_(v) { var n = Number(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
 function _bbLoad_() {
@@ -292,7 +292,7 @@ function saveBudgetBatch(year, ver, batch) {
 // ── 임시 저장(2026-11-13) — 여러 줄을 고치다가 예산에는 반영하지 않고 '나중에 이어서' 고칠 수 있게, 고치던 내용(초안)을 사용자·연도·차수별로 따로 보관한다. ──
 //   예산 금액은 [저장]을 눌러야 바뀐다. 초안은 본인만 볼 수 있다. draft = { edits:[…], adds:[…], dels:[…] } (saveBudgetBatch 와 같은 모양, adds 에는 화면용 after·묶음 등 포함)
 var BB_DRAFT_HEAD_ = ['사용자', '연도', '차수', '저장일시', 'JSON'];
-function _bbMe_() { var e = ''; try { e = (Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (x) {} return e || 'unknown'; }
+function _bbMe_() { var e = ''; try { e = (_whoEmail_() || '').toLowerCase(); } catch (x) {} return e || 'unknown'; }
 function saveBudgetDraft(year, ver, draft) {
   requireBudgetEditor_(); year = parseInt(year, 10); ver = Number(ver);
   var json = JSON.stringify(draft || {}); if (json.length > 90000) return { success: false, message: '임시 저장할 변경이 너무 많습니다. 먼저 [저장]으로 반영해 주세요.' };

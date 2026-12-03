@@ -71,7 +71,7 @@ function saveOvertimeInput(year, month, rows) {
   try {
     if (_pcLockState_(year, month).locked) return { success: false, message: year + '년 ' + month + '월 급여가 확정되어 시간외를 바꿀 수 없습니다. 확정을 해제한 뒤 고치세요.' };
     const sh = _oiSheet_(), now = Utilities.formatDate(new Date(), 'GMT+9', 'yyyy-MM-dd HH:mm');
-    let by = ''; try { by = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    let by = ''; try { by = _whoEmail_() || ''; } catch (e) {}
     // 같은 연·월 줄을 지우고 새로 쓴다(아래에서 위로 지워 줄 번호가 밀리지 않게)
     const months = prevManual ? [month, month - 1] : [month];
     if (sh.getLastRow() >= 2) {

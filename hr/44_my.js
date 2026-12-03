@@ -9,7 +9,7 @@ const MY_PENDING_SHEET = '결재대기';          // 해샘 결재 봇이 신청
 
 // 직원 화면 미리보기(2026-11-29, 사용자 요청) — 해샘 데이터 계정만 직원을 골라 그 직원에게 보이는 화면을 확인한다. 보기 전용(화면에서 저장 호출을 막음).
 const MY_PREVIEW_ACCOUNT = 'preview-disabled@invalid';          // 공용: 미리보기 계정 없음. 절대 빈 값('')으로 두지 말 것 — 로그인 안 된 사용자의 빈 이메일과 같아져 권한이 열린다
-function _myEmail_() { try { return (Session.getActiveUser().getEmail() || '').trim().toLowerCase(); } catch (e) { return ''; } }
+function _myEmail_() { try { return (_whoEmail_() || '').trim().toLowerCase(); } catch (e) { return ''; } }
 function _myActive_(r) { const st = String(r[23] || '').trim().toUpperCase(); return !!String(r[0] || '').trim() && !(st === 'N' || (!st && r[22])); }
 function _myObj_(r) { return { id: String(r[0]).trim(), name: String(r[1] || '').trim(), team: String(r[8] || '').trim(), position: String(r[9] || '').trim(), role: { master: 'admin', manager: 'admin', accounting: 'admin', staff: 'staff' }[_roleOfRow_(r)] || 'viewer', master: _roleOfRow_(r) === 'master', hr: ['master', 'manager', 'staff'].indexOf(_roleOfRow_(r)) !== -1 }; }
 

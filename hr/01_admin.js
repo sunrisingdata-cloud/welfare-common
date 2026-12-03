@@ -16,7 +16,7 @@
 // 호출 수백 건에서 눈에 띄게 느려진다. 전역은 실행마다 초기화되므로 캐시가 남지 않는다.
 function _inSuperList_() {
   var email = '';
-  try { email = (Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  try { email = (_whoEmail_() || '').toLowerCase(); } catch (e) {}
   var raw = email ? PropertiesService.getScriptProperties().getProperty('SUPER_ADMIN_EMAILS') : '';
   return !!(email && raw && raw.split(/[,\s]+/).map(function (s) { return s.trim().toLowerCase(); }).indexOf(email) !== -1);
 }
@@ -60,9 +60,9 @@ var _rosterRoleCache_ = null;
 function _rosterRole_() {
   if (_rosterRoleCache_ !== null) return _rosterRoleCache_;
   var email = '';
-  try { email = (Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  try { email = (_whoEmail_() || '').toLowerCase(); } catch (e) {}
   if (!email) return (_rosterRoleCache_ = '');
-  var cache = CacheService.getScriptCache(), key = 'role_v5:' + email;
+  var cache = CacheService.getScriptCache(), key = _ck_('role_v5:' + email);
   try { var hit = cache.get(key); if (hit !== null) return (_rosterRoleCache_ = hit === '-' ? '' : hit); } catch (e) {}
   var rank = { master: 4, manager: 3, accounting: 2, staff: 1 }, role = '';
   try {
@@ -85,7 +85,7 @@ function _rosterRole_() {
 function isStaff_() { return _rosterRole_() === 'staff'; }
 function _whoForError_() {
   var who = '';
-  try { who = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+  try { who = _whoEmail_() || ''; } catch (e) {}
   return ' (확인된 로그인 계정: ' + (who || '읽을 수 없음') + ')';
 }
 // 급여·예산·설정 화면
@@ -109,7 +109,7 @@ function requireFullAdmin_() { requireMaster_(); }
 // 이름에 밑줄(_)을 안 붙인 이유: Apps Script는 이름이 _ 로 끝나는 함수를 "비공개"로 보고
 // 편집기 상단 "실행할 함수" 드롭다운에서 숨겨버린다. 그래서 이 함수는 일부러 보통 이름으로 지음.
 function bootstrapAdmin() {
-  var email = (Session.getActiveUser().getEmail() || '').toLowerCase();
+  var email = (_whoEmail_() || '').toLowerCase();
   if (!email) throw new Error('로그인 계정을 확인할 수 없습니다.');
   var p = PropertiesService.getScriptProperties();
   var cur = (p.getProperty('SUPER_ADMIN_EMAILS') || '').split(/[,\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
@@ -162,9 +162,9 @@ var _rosterPersonCache_ = null;
 function _rosterPerson_() {
   if (_rosterPersonCache_ !== null) return _rosterPersonCache_;
   var email = '';
-  try { email = (Session.getActiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  try { email = (_whoEmail_() || '').toLowerCase(); } catch (e) {}
   if (!email) return (_rosterPersonCache_ = {});
-  var cache = CacheService.getScriptCache(), key = 'person_v1:' + email;
+  var cache = CacheService.getScriptCache(), key = _ck_('person_v1:' + email);
   try { var hit = cache.get(key); if (hit !== null) return (_rosterPersonCache_ = JSON.parse(hit)); } catch (e) {}
   var out = {};
   try {
@@ -208,7 +208,7 @@ function 진단_예산편집권한() {
 //   웹앱에서 막힐 때 "앱이 보는 계정"과 명단을 대조하려고 만듦. 이름에 밑줄을 안 붙여 실행 드롭다운에 보인다.
 function 진단_내권한확인() {
   var email = '';
-  try { email = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+  try { email = _whoEmail_() || ''; } catch (e) {}
   var list = (PropertiesService.getScriptProperties().getProperty('SUPER_ADMIN_EMAILS') || '').split(/[,\s]+/).filter(Boolean);
   Logger.log('이 편집기 로그인 계정: ' + (email || '(읽을 수 없음)'));
   Logger.log('관리자 명단: ' + JSON.stringify(list));
@@ -338,6 +338,6 @@ function 되돌리기_권한전환() {
 function _roleCacheClearAll_() {
   _roleSwitchedCache_ = null; _rosterRoleCache_ = null; _isAdminCache_ = null;
   var sh = SpreadsheetApp.openById(SS_ID).getSheetByName('직원명부'), cache = CacheService.getScriptCache(), keys = [];
-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 12, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { var e = String(r[0] || '').trim().toLowerCase(); if (e) keys.push('role_v5:' + e, 'person_v1:' + e); });
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 12, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { var e = String(r[0] || '').trim().toLowerCase(); if (e) keys.push(_ck_('role_v5:' + e), _ck_('person_v1:' + e)); });
   try { cache.removeAll(keys); } catch (e) {}
 }

@@ -202,7 +202,7 @@ function pr_mail1st(p) {
       '<p style="color:#64748b; font-size:13px; margin-top:30px; border-top:1px solid #e2e8f0; padding-top:14px;">' +
         _orgLabelHtml_() + ' 인사담당<br>본 메일은 인사·회계에서 자동 발송되었습니다.</p>' +
     '</div>';
-  MailApp.sendEmail({ to: p.email, subject: subject, htmlBody: html });
+  _sendMail_({ to: p.email, subject: subject, htmlBody: html });
 }
 
 // 휴가 신청 방법 문구 — 기본판은 앱의 휴가 신청 화면, 슬랙판은 80_slack_core.js 의 문구
@@ -239,7 +239,7 @@ function pr_mail2nd(p, assignDate, note) {
       '<p style="color:#64748b; font-size:13px; margin-top:30px; border-top:1px solid #e2e8f0; padding-top:14px;">' +
         _orgLabelHtml_() + ' 인사담당<br>본 메일은 인사·회계에서 자동 발송되었습니다.</p>' +
     '</div>';
-  MailApp.sendEmail({ to: p.email, subject: subject, htmlBody: html });
+  _sendMail_({ to: p.email, subject: subject, htmlBody: html });
 }
 
 // ---------- 담당자 이메일 목록 (K열 권한) ----------
@@ -306,7 +306,7 @@ function pr_mailAdmin(targets, isDeadline) {
 
   const subj = '[' + _orgLabel_() + '] ' + title;          // 관리자 수만큼 시트를 다시 읽지 않게 한 번만
   admins.forEach(function (e) {
-    MailApp.sendEmail({ to: e, subject: subj, htmlBody: html });
+    _sendMail_({ to: e, subject: subj, htmlBody: html });
   });
   return admins.length;
 }
@@ -442,20 +442,20 @@ function setupPromotionTrigger() {
 // ---------- 메일 미리보기 (본인에게 발송, 이력 기록 안 함) ----------
 function pr_test1st() {
   requireStaff_();
-  const me = Session.getActiveUser().getEmail();
+  const me = _whoEmail_();
   pr_mail1st({ name: '홍길동(테스트)', email: me, balanceText: '12일 4시간', expiry: '2026-12-31' });
   return '1차 안내 발송: ' + me;
 }
 function pr_test2nd() {
   requireStaff_();
-  const me = Session.getActiveUser().getEmail();
+  const me = _whoEmail_();
   pr_mail2nd({ name: '홍길동(테스트)', email: me, balanceText: '5일 0시간', expiry: '2026-12-31' },
     '2026-12-21 ~ 2026-12-24', '담당자 협의: 12월 넷째 주 사용 합의');
   return '2차 통보 발송: ' + me;
 }
 function pr_testAdmin() {
   requireStaff_();
-  const me = Session.getActiveUser().getEmail();
+  const me = _whoEmail_();
   const targets = [
     { name: '홍길동(테스트)', balanceText: '5일 0시간', deadline: '2026-10-31', expiry: '2026-12-31' },
     { name: '김철수(테스트)', balanceText: '3일 4시간', deadline: '2027-01-14', expiry: '2027-03-14' },

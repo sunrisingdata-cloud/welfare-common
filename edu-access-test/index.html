@@ -1,0 +1,13 @@
+<!doctype html><html><head><base target="_top"><meta charset="utf-8">
+<style>body{font-family:sans-serif;padding:24px;max-width:480px;margin:auto}
+.ok{font-size:22px;font-weight:bold;color:#3f6fe3}</style></head><body>
+<div class="ok">접속 성공</div>
+<p>접속한 계정: <span id="v">확인 중…</span></p>
+<p>앱 주인 계정: <span id="o">…</span></p>
+<p style="color:#777;font-size:13px">화면 위에 회색 안내 띠가 보이는지, 이 화면이 폰에서도 열리는지 확인해 주세요.</p>
+<script>
+google.script.run.withSuccessHandler(function(r){
+  document.getElementById('v').textContent=r.viewer;
+  document.getElementById('o').textContent=r.owner;
+}).whoAmI();
+</script></body></html>

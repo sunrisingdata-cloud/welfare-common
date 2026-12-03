@@ -7,7 +7,35 @@ function _resolveSsId_() {
   try { var a = SpreadsheetApp.getActiveSpreadsheet(); if (a) return a.getId(); } catch (e) {}
   return '';
 }
-const SS_ID = _resolveSsId_();
+var SS_ID = _resolveSsId_(); // var: 교육판 관문이 실행 안에서 연습 파일 ID 로 바꿔 끼운다(실행마다 전역이 새로 만들어진다)
+
+// 캐시(CacheService) 열쇠는 전부 이 함수를 거친다 — 열쇠 앞에 시트 ID 를 붙여, 시트가 다르면 기억이 섞이지 않게 한다.
+//   교육판은 연습자마다 다른 연습 파일을 쓰는데 캐시는 사이트 하나가 같이 쓰므로, 이게 없으면 남의 권한·기관 이름이 보인다.
+//   일반 기관은 시트가 하나라 결과가 같다(배포 직후 한 번 캐시를 다시 채울 뿐). 새 캐시를 만들면 읽기·쓰기·지우기 모두 _ck_() 로.
+function _ck_(key) { return String(SS_ID || '') + '|' + key; }
+
+// 메일은 전부 이 함수로 보낸다(교육판 꽂는 자리, 2026-12-02) — 코드에서 MailApp.sendEmail 을 직접 부르지 말 것.
+//   일반·슬랙판은 MailApp 으로 그대로 보낸다. 교육판은 교육 파일이 _eduSideEffect_ 를 정의해, 실제로는 보내지 않고
+//   연습 파일의 가상 메일함에 적는다. 교육판 처리에서 오류가 나도 실제 메일로 넘어가지 않는다(오류를 그대로 올림).
+function _sendMail_(opts) {
+  if (typeof _eduSideEffect_ === 'function') { _eduSideEffect_('mail', opts); return; }
+  MailApp.sendEmail(opts);
+}
+// 오늘 더 보낼 수 있는 메일 수. 교육판은 실제로 보내지 않으니 한도가 없다.
+function _mailQuotaLeft_() {
+  if (typeof _eduSideEffect_ === 'function') return 100000;
+  return MailApp.getRemainingDailyQuota();
+}
+
+// 로그인한 사람의 이메일을 알아내는 곳은 이 함수 하나다(교육판 꽂는 자리, 2026-12-02).
+//   일반판은 구글이 알려 주는 값 그대로. 교육판은 교육 파일이 _eduWhoOverride_ 를 정의해 '지금 역할의 가상 이메일'을 돌려준다.
+//   일반·슬랙판에는 그 함수가 없어 아래 마지막 줄과 동작이 같다.
+function _whoEmail_() {
+  try {
+    if (typeof _eduWhoOverride_ === 'function') { var o = _eduWhoOverride_(); if (o) return o; }
+  } catch (e) {}
+  try { return Session.getActiveUser().getEmail() || ''; } catch (e) { return ''; }
+}
 
 // 판(공용판 묶음 6, 2026-12-01): 슬랙판 파일(80_slack_*.js)이 들어 있으면 'slack', 없으면 'basic'(앱 안 결재·메일).
 //   판마다 업데이트 목록이 따로라 파일이 있느냐로 정해진다 — 설정값으로 바꾸지 않는다(한 기관에 결재 방식은 하나).

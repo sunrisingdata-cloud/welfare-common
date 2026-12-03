@@ -123,7 +123,7 @@ function _acStdFn_(ss, year) {
 }
 // 그 달 시간외 한도(시간) — 제수당 설정(기본 월 한도, 한도를 바꾸는 기간이 있으면 그 기간의 한도). 0 = 한도 없음(미설정).
 function _acLimit_(year, month) {
-  const s = _buildSettingsFromSheet(year) || {};
+  const s = _buildSettingsRaw_(year) || {};
   const inChange = s.overtimeChangeStart && s.overtimeChangeEnd && month >= s.overtimeChangeStart && month <= s.overtimeChangeEnd;
   return Number(inChange ? (s.overtimeChangeLimit || 0) : (s.overtimeHourLimit || 0)) || 0;
 }
@@ -382,7 +382,7 @@ function reopenAttendanceClose(year, month, reason) {
       sh.getRange(st.row, hm['결재JSON']).setValue(JSON.stringify(j));
       sh.getRange(st.row, hm['결재상태']).setValue('회수');
     }
-    const who = _rosterPerson_() || {}, by = who.name || (function () { try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; } })();
+    const who = _rosterPerson_() || {}, by = who.name || (function () { try { return _whoEmail_(); } catch (e) { return ''; } })();
     sh.getRange(st.row, hm['해제일시']).setValue(_acNow_()); sh.getRange(st.row, hm['해제자']).setValue(by); sh.getRange(st.row, hm['해제사유']).setValue(reason.slice(0, 200));
     _ocSyncCore_(year, month);          // 이 달로 부여한 대체휴무를 거둔다(다시 완료되면 다시 부여)
     out = { success: true, message: year + '년 ' + month + '월 출근부 ' + (st.status === '완료' ? '확정을 해제' : '결재를 회수') + '했습니다. 고친 뒤 다시 확정하세요.' };
