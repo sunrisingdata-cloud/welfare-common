@@ -108,3 +108,9 @@ function 교육_SSO주소설정(서비스기록주소, 성과관리주소) {
   if (b) p.setProperty('EDU_SSO_URL_PERF', b);
   Logger.log('연동 주소 저장 — 서비스기록: ' + (p.getProperty('EDU_SSO_URL_SVC') ? '있음' : '없음') + ' / 성과관리: ' + (p.getProperty('EDU_SSO_URL_PERF') ? '있음' : '없음'));
 }
+
+// 편집기 ▶ 실행 버튼용(인수 없이): 시연(edu 계정)의 서비스기록·성과관리 웹앱 주소를 등록한다. 배포를 '새 버전'으로 바꿔도 주소는 그대로라 한 번이면 된다.
+//   다른 계정에 새로 배포했으면 아래 두 주소를 그 배포 관리의 웹 앱 URL(…/exec)로 바꾼다.
+var EDU_DEMO_SVC_URL = 'https://script.google.com/macros/s/AKfycbyO_rj-h6cL6LFGR5yNYfsv1HA6Gd3CeHx4F5ZfFOlLQiRVKmnxv20gaAO6Jkmakxw5wg/exec';
+var EDU_DEMO_PERF_URL = 'https://script.google.com/macros/s/AKfycbzhGYOiA2CWpafHvzS_nkvyG9Hh32WMsO6kfCb5B5g1a_CpsznbBsp1YdGqIpOw4Kww/exec';
+function 교육_시연주소등록() { 교육_SSO주소설정(EDU_DEMO_SVC_URL, EDU_DEMO_PERF_URL); }
