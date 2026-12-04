@@ -6882,6 +6882,8 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
 (function () {
   var E = window.__EDU__; if (!E) return;
   var KEY = 'edu_session', run = function () { return google.script.run; };
+  // 새로고침 — 앱스 스크립트 웹앱은 안쪽 틀만 다시 읽으면(location.reload) 흰 화면이 된다. 웹앱 주소로 창 전체를 다시 연다.
+  function reloadApp() { if (E.appUrl) { try { window.open(E.appUrl, '_top'); return; } catch (e) {} } location.reload(); }
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
   function clear() { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -6894,12 +6896,22 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         '<label>지금 나: <select id="edu-role">' + (st.empId ? '' : '<option value="" selected disabled>— 직원을 고르세요 —</option>') + st.roles.map(function (r) { return '<option value="' + esc(r.empId) + '"' + (r.empId === st.empId ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>' +
         '<button id="edu-svc">서비스기록 열기</button><button id="edu-perf">성과관리 열기</button><button id="edu-reset">처음 상태로</button><button id="edu-out">나가기</button>';
       document.body.insertBefore(bar, document.body.firstChild);
-      document.getElementById('edu-role').onchange = function () { var v = this.value; if (!v) return; call('eduSwitchRole', [token, v], function (r) { if (r && r.token) save({ token: r.token }); location.reload(); }, function (m) { alert(m); }); };
+      document.getElementById('edu-role').onchange = function () { var v = this.value; if (!v) return; call('eduSwitchRole', [token, v], function (r) {
+        if (r && r.token) { save({ token: r.token }); token = r.token; E.token = r.token; }
+        if (!st.empId) {          // 처음 고름 — 아직 앱을 띄우지 않았으니 다시 읽지 않고 바로 띄운다
+          st.empId = v; var pk = document.getElementById('edu-pick'); if (pk) pk.remove();
+          var ph = document.querySelector('#edu-role option[value=""]'); if (ph) ph.remove();
+          ['edu-svc', 'edu-perf'].forEach(function (id) { document.getElementById(id).disabled = false; });
+          var app = document.querySelector('hobong-calculator'); if (app) app.style.display = '';
+          window.__eduStart(); return;
+        }
+        reloadApp();
+      }, function (m) { alert(m); }); };
       ['svc', 'perf'].forEach(function (app) {   // 고른 직원으로 다른 앱 열기 — 팝업이 막히지 않게 창을 먼저 연 뒤 주소를 넣는다
         document.getElementById('edu-' + app).onclick = function () { var w = window.open('', '_blank'); call('eduSsoLink', [token, app], function (r) { if (w) w.location.href = r.url; else location.href = r.url; }, function (m) { if (w) w.close(); alert(m); }); };
       });
-      document.getElementById('edu-reset').onclick = function () { if (confirm('연습 자료를 처음 상태로 되돌립니다. 지금까지 입력한 내용이 사라집니다. 계속할까요?')) call('eduReset', [token], function () { location.reload(); }, function (m) { alert(m); }); };
-      document.getElementById('edu-out').onclick = function () { clear(); location.reload(); };
+      document.getElementById('edu-reset').onclick = function () { if (confirm('연습 자료를 처음 상태로 되돌립니다. 지금까지 입력한 내용이 사라집니다. 계속할까요?')) call('eduReset', [token], function () { reloadApp(); }, function (m) { alert(m); }); };
+      document.getElementById('edu-out').onclick = function () { clear(); reloadApp(); };
       if (!st.empId) {          // 공용 입장 직후 — 직원을 고르기 전에는 앱을 띄우지 않는다
         ['edu-svc', 'edu-perf'].forEach(function (id) { document.getElementById(id).disabled = true; });
         var pick = document.createElement('div'); pick.id = 'edu-pick';
@@ -6910,7 +6922,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         return;
       }
       window.__eduStart();
-    }, function (m) { clear(); alert(m); location.reload(); });
+    }, function (m) { clear(); alert(m); reloadApp(); });
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function showLogin() {

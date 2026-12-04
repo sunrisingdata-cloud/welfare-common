@@ -5,7 +5,8 @@
 // =========================================================================
 function _eduDoGet_(e) {
   var html = HtmlService.createHtmlOutputFromFile('index').getContent();
-  var inject = '<script>window.__EDU__ = {};</script>';
+  var url = ''; try { url = ScriptApp.getService().getUrl() || ''; } catch (x) {}
+  var inject = '<script>window.__EDU__ = ' + JSON.stringify({ appUrl: url }).replace(/</g, '\\u003c') + ';</script>';          // appUrl: 새로고침용(흰 화면 방지)
   html = html.indexOf('<head>') >= 0 ? html.replace('<head>', function () { return '<head>' + inject; }) : inject + html;
   return HtmlService.createHtmlOutput(html).addMetaTag('viewport', 'width=device-width, initial-scale=1').setTitle('인사·회계 연습').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
