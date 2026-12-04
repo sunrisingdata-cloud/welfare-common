@@ -6891,15 +6891,24 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
     call('eduState', [token], function (st) {
       var bar = document.createElement('div'); bar.id = 'edu-bar';
       bar.innerHTML = '<b>교육용 연습 화면</b><span>실제 자료가 아닙니다 · 메일·슬랙은 나가지 않습니다 · ' + esc(st.roundName) + ' · ' + esc(st.nick) + '</span>' +
-        '<label>지금 나: <select id="edu-role">' + st.roles.map(function (r) { return '<option value="' + esc(r.empId) + '"' + (r.empId === st.empId ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>' +
+        '<label>지금 나: <select id="edu-role">' + (st.empId ? '' : '<option value="" selected disabled>— 직원을 고르세요 —</option>') + st.roles.map(function (r) { return '<option value="' + esc(r.empId) + '"' + (r.empId === st.empId ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>' +
         '<button id="edu-svc">서비스기록 열기</button><button id="edu-perf">성과관리 열기</button><button id="edu-reset">처음 상태로</button><button id="edu-out">나가기</button>';
       document.body.insertBefore(bar, document.body.firstChild);
-      document.getElementById('edu-role').onchange = function () { var v = this.value; call('eduSwitchRole', [token, v], function (r) { if (r && r.token) save({ token: r.token }); location.reload(); }, function (m) { alert(m); }); };
+      document.getElementById('edu-role').onchange = function () { var v = this.value; if (!v) return; call('eduSwitchRole', [token, v], function (r) { if (r && r.token) save({ token: r.token }); location.reload(); }, function (m) { alert(m); }); };
       ['svc', 'perf'].forEach(function (app) {   // 고른 직원으로 다른 앱 열기 — 팝업이 막히지 않게 창을 먼저 연 뒤 주소를 넣는다
         document.getElementById('edu-' + app).onclick = function () { var w = window.open('', '_blank'); call('eduSsoLink', [token, app], function (r) { if (w) w.location.href = r.url; else location.href = r.url; }, function (m) { if (w) w.close(); alert(m); }); };
       });
       document.getElementById('edu-reset').onclick = function () { if (confirm('연습 자료를 처음 상태로 되돌립니다. 지금까지 입력한 내용이 사라집니다. 계속할까요?')) call('eduReset', [token], function () { location.reload(); }, function (m) { alert(m); }); };
       document.getElementById('edu-out').onclick = function () { clear(); location.reload(); };
+      if (!st.empId) {          // 공용 입장 직후 — 직원을 고르기 전에는 앱을 띄우지 않는다
+        ['edu-svc', 'edu-perf'].forEach(function (id) { document.getElementById(id).disabled = true; });
+        var pick = document.createElement('div'); pick.id = 'edu-pick';
+        pick.style.cssText = 'max-width:460px;margin:60px auto;padding:24px 20px;background:#fff;border-radius:16px;box-shadow:0 2px 12px rgba(80,100,160,.15);font:15px/1.7 system-ui,sans-serif;color:#1f2a4a;text-align:center';
+        pick.innerHTML = '<h2 style="margin:0 0 8px;font-size:19px">직원을 골라 주세요</h2><div>화면 맨 위 보라색 띠의 <b>지금 나</b>에서 연습할 직원을 고르면 그 직원의 화면이 열립니다.</div>';
+        document.body.insertBefore(pick, bar.nextSibling);
+        var app = document.querySelector('hobong-calculator'); if (app) app.style.display = 'none';
+        return;
+      }
       window.__eduStart();
     }, function (m) { clear(); alert(m); location.reload(); });
   }

@@ -130,9 +130,10 @@ function _eduAuth_(token) {
   var ss = _eduAdminSs_(), p = _eduPracOf_(ss, pid);
   if (!p || p.상태 !== '사용' || !p.연습파일ID) throw new Error('연습 자료를 찾을 수 없습니다. 다시 입장해 주세요.');
   _eduUse_(p);
-  if (_eduIsShared_(p) && _eduTokRole_) {          // 공용 연습 파일: '지금 나'는 줄이 아니라 이 사람의 토큰에 실려 있다(방문자마다 다른 직원)
-    var rr = _eduRoleList_().filter(function (x) { return x.empId === _eduTokRole_; })[0];
-    if (rr) { p.현재역할직원ID = rr.empId; p.현재역할이메일 = rr.email; _eduUse_(p); }
+  if (_eduIsShared_(p)) {          // 공용 연습 파일: '지금 나'는 줄이 아니라 이 사람의 토큰에 실려 있다(방문자마다 다른 직원). 처음엔 아무도 아님
+    var rr = _eduTokRole_ ? _eduRoleList_().filter(function (x) { return x.empId === _eduTokRole_; })[0] : null;
+    p.현재역할직원ID = rr ? rr.empId : ''; p.현재역할이메일 = rr ? rr.email : '';
+    _eduUse_(p);
   }
   // 마지막 사용 시각은 10분 넘게 지났을 때만 고친다(매 호출마다 쓰지 않으려고)
   try {
@@ -237,6 +238,8 @@ function _eduAllowed_(name) {
 }
 function eduRpc(token, name, args) {
   _eduAuth_(token);
+  // 직원을 아직 안 고른 사람(공용 입장 직후)은 아무 기능도 못 쓴다 — 이때 가상 이메일이 비어 있어 _whoEmail_ 이 실제 운영 계정으로 넘어가면 안 된다
+  if (!_eduCtx_ || !_eduCtx_.empId || !_eduCtx_.email) throw new Error('먼저 화면 위 "지금 나"에서 직원을 골라 주세요.');
   name = String(name || '');
   if (!_eduAllowed_(name)) throw new Error('교육판에서는 쓸 수 없는 기능입니다.');
   return globalThis[name].apply(null, Array.isArray(args) ? args : []);
