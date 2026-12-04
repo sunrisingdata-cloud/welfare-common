@@ -6892,9 +6892,12 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       var bar = document.createElement('div'); bar.id = 'edu-bar';
       bar.innerHTML = '<b>교육용 연습 화면</b><span>실제 자료가 아닙니다 · 메일·슬랙은 나가지 않습니다 · ' + esc(st.roundName) + ' · ' + esc(st.nick) + '</span>' +
         '<label>지금 나: <select id="edu-role">' + st.roles.map(function (r) { return '<option value="' + esc(r.empId) + '"' + (r.empId === st.empId ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>' +
-        '<button id="edu-reset">처음 상태로</button><button id="edu-out">나가기</button>';
+        '<button id="edu-svc">서비스기록 열기</button><button id="edu-perf">성과관리 열기</button><button id="edu-reset">처음 상태로</button><button id="edu-out">나가기</button>';
       document.body.insertBefore(bar, document.body.firstChild);
       document.getElementById('edu-role').onchange = function () { var v = this.value; call('eduSwitchRole', [token, v], function () { location.reload(); }, function (m) { alert(m); }); };
+      ['svc', 'perf'].forEach(function (app) {   // 고른 직원으로 다른 앱 열기 — 팝업이 막히지 않게 창을 먼저 연 뒤 주소를 넣는다
+        document.getElementById('edu-' + app).onclick = function () { var w = window.open('', '_blank'); call('eduSsoLink', [token, app], function (r) { if (w) w.location.href = r.url; else location.href = r.url; }, function (m) { if (w) w.close(); alert(m); }); };
+      });
       document.getElementById('edu-reset').onclick = function () { if (confirm('연습 자료를 처음 상태로 되돌립니다. 지금까지 입력한 내용이 사라집니다. 계속할까요?')) call('eduReset', [token], function () { location.reload(); }, function (m) { alert(m); }); };
       document.getElementById('edu-out').onclick = function () { clear(); location.reload(); };
       window.__eduStart();

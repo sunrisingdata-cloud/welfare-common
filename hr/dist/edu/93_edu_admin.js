@@ -97,3 +97,14 @@ function 교육_정리트리거설치() {
   ScriptApp.newTrigger('eduDailyCleanup').timeBased().everyDays(1).atHour(4).create();
   return '매일 새벽 4시 정리 트리거를 걸었습니다.';
 }
+
+// 운영자(편집기): 인사·회계에서 직원을 고른 뒤 열어 줄 두 앱의 웹앱 주소(…/exec)를 등록한다. 한 번만.
+//   예: 교육_SSO주소설정('https://script.google.com/macros/s/…/exec', 'https://script.google.com/macros/s/…/exec')   (서비스기록, 성과관리 순서)
+function 교육_SSO주소설정(서비스기록주소, 성과관리주소) {
+  var p = PropertiesService.getScriptProperties(), a = String(서비스기록주소 || '').trim(), b = String(성과관리주소 || '').trim();
+  if (a && !/^https:\/\/script\.google\.com\/.*\/exec$/.test(a)) throw new Error('서비스기록 주소는 …/exec 로 끝나는 웹앱 주소여야 합니다(/dev 주소 안 됨).');
+  if (b && !/^https:\/\/script\.google\.com\/.*\/exec$/.test(b)) throw new Error('성과관리 주소는 …/exec 로 끝나는 웹앱 주소여야 합니다(/dev 주소 안 됨).');
+  if (a) p.setProperty('EDU_SSO_URL_SVC', a);
+  if (b) p.setProperty('EDU_SSO_URL_PERF', b);
+  Logger.log('연동 주소 저장 — 서비스기록: ' + (p.getProperty('EDU_SSO_URL_SVC') ? '있음' : '없음') + ' / 성과관리: ' + (p.getProperty('EDU_SSO_URL_PERF') ? '있음' : '없음'));
+}

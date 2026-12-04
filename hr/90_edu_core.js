@@ -229,3 +229,22 @@ function eduRpc(token, name, args) {
   if (!_eduAllowed_(name)) throw new Error('교육판에서는 쓸 수 없는 기능입니다.');
   return globalThis[name].apply(null, Array.isArray(args) ? args : []);
 }
+
+// ── 시연 연동: 고른 직원으로 서비스기록·성과관리 열기 (2026-12-04) ──────────────────────────────────
+var DEMO_SSO_KEY_ = 'sunrising-demo-sso-2026-12-v1';
+function _ssoSig_(payload) {
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(payload) + '|' + DEMO_SSO_KEY_, Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xFF).toString(16)).slice(-2); }).join('');
+}
+
+// 화면의 [서비스기록 열기]·[성과관리 열기] 단추가 부른다 → 통행증이 붙은 주소. 주소는 편집기 교육_SSO주소설정() 으로 넣어 둔다.
+function eduSsoLink(token, app) {
+  var p = _eduAuth_(token);
+  var key = app === 'perf' ? 'EDU_SSO_URL_PERF' : 'EDU_SSO_URL_SVC';
+  var base = _eduProp_(key);
+  if (!base) throw new Error('연동할 앱 주소가 아직 등록되지 않았습니다. 운영자에게 알려 주세요.');
+  var id = String(p.현재역할직원ID || '');
+  if (!/^[A-Za-z0-9_-]{1,24}$/.test(id)) throw new Error('선택된 직원이 없습니다.');
+  var exp = String(Date.now() + 120000);
+  return { url: base + (base.indexOf('?') === -1 ? '?' : '&') + 'sso=' + id + '.' + exp + '.' + _ssoSig_(id + '.' + exp) };
+}
