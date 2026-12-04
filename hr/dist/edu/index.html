@@ -6894,7 +6894,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         '<label>지금 나: <select id="edu-role">' + st.roles.map(function (r) { return '<option value="' + esc(r.empId) + '"' + (r.empId === st.empId ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select></label>' +
         '<button id="edu-svc">서비스기록 열기</button><button id="edu-perf">성과관리 열기</button><button id="edu-reset">처음 상태로</button><button id="edu-out">나가기</button>';
       document.body.insertBefore(bar, document.body.firstChild);
-      document.getElementById('edu-role').onchange = function () { var v = this.value; call('eduSwitchRole', [token, v], function () { location.reload(); }, function (m) { alert(m); }); };
+      document.getElementById('edu-role').onchange = function () { var v = this.value; call('eduSwitchRole', [token, v], function (r) { if (r && r.token) save({ token: r.token }); location.reload(); }, function (m) { alert(m); }); };
       ['svc', 'perf'].forEach(function (app) {   // 고른 직원으로 다른 앱 열기 — 팝업이 막히지 않게 창을 먼저 연 뒤 주소를 넣는다
         document.getElementById('edu-' + app).onclick = function () { var w = window.open('', '_blank'); call('eduSsoLink', [token, app], function (r) { if (w) w.location.href = r.url; else location.href = r.url; }, function (m) { if (w) w.close(); alert(m); }); };
       });
@@ -6906,25 +6906,21 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function showLogin() {
     var d = document.createElement('div'); d.id = 'edu-login';
-    d.innerHTML = '<h1>인사·회계 연습</h1><div>교육 시간에 안내받은 <b>교육 코드</b>와 <b>별명</b>을 넣어 주세요.</div>' +
+    d.innerHTML = '<h1>인사·회계 연습</h1><div>교육 시간에 안내받은 <b>교육 코드</b>를 넣어 주세요. 들어간 뒤 위쪽 띠에서 <b>직원을 골라</b> 연습합니다.</div>' +
       '<label>교육 코드<input type="text" id="edu-code" autocapitalize="characters" autocomplete="off"></label>' +
-      '<label>별명(화면에 보이는 이름)<input type="text" id="edu-nick" autocomplete="off"></label>' +
-      '<label>연습 번호 <span style="font-weight:400">— 처음이면 비워 두세요. 다시 들어올 때만 넣습니다</span><input type="tel" id="edu-no" inputmode="numeric" maxlength="6" autocomplete="off"></label>' +
       '<div class="warn"><label style="margin:0;font-weight:400"><input type="checkbox" id="edu-agree"> 이 화면은 연습용입니다. <b>실제 직원·급여·개인정보는 절대 입력하지 않겠습니다.</b></label></div>' +
       '<div class="err" id="edu-err"></div><button id="edu-go">들어가기</button>';
     document.body.insertBefore(d, document.body.firstChild);
     document.getElementById('edu-go').onclick = function () {
-      var code = document.getElementById('edu-code').value.trim(), nick = document.getElementById('edu-nick').value.trim(), no = document.getElementById('edu-no').value.trim(), err = document.getElementById('edu-err');
-      err.textContent = ''; if (!code || !nick) { err.textContent = '교육 코드와 별명을 넣어 주세요.'; return; }
+      var code = document.getElementById('edu-code').value.trim(), err = document.getElementById('edu-err');
+      err.textContent = ''; if (!code) { err.textContent = '교육 코드를 넣어 주세요.'; return; }
       var btn = this; btn.disabled = true; btn.textContent = '확인하는 중…';
       var bad = function (m) { err.textContent = m; btn.disabled = false; btn.textContent = '들어가기'; };
-      if (no) { call('eduResume', [code, nick, no], function (r) { if (!r.success) return bad(r.message || '입장할 수 없습니다.'); save({ token: r.token }); start(r.token); }, bad); return; }
       if (!document.getElementById('edu-agree').checked) return bad('연습용 화면이라는 안내에 체크해 주세요.');
-      call('eduEnter', [code, nick, true], function (r) {
+      btn.textContent = '연습 자료를 준비하는 중… (처음 한 번은 1분쯤 걸립니다)';
+      call('eduEnterShared', [code, true], function (r) {
         if (!r.success) return bad(r.message || '입장할 수 없습니다.');
-        save({ token: r.token });
-        d.innerHTML = '<h1>입장했습니다</h1><div>아래 <b>연습 번호</b>를 꼭 적어 두세요. 폰과 컴퓨터를 바꾸거나 다시 들어올 때 필요합니다.</div><div class="no">' + esc(r.practiceNo) + '</div><div class="warn">별명 <b>' + esc(r.nick) + '</b> · 이 번호는 다시 보여 드리지 않습니다.</div><button id="edu-ok">연습 시작</button>';
-        document.getElementById('edu-ok').onclick = function () { start(r.token); };
+        save({ token: r.token }); start(r.token);
       }, bad);
     };
   }

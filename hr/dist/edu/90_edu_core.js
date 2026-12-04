@@ -86,8 +86,10 @@ function _eduSign_(text) {
   if (!secret) throw new Error('교육판 설치가 끝나지 않았습니다(비밀값).');
   return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, secret));
 }
-function _eduMakeToken_(pid) {
-  var body = Utilities.base64EncodeWebSafe(JSON.stringify({ p: pid, x: _eduNow_().getTime() + EDU_TOKEN_TTL_MS }), Utilities.Charset.UTF_8);
+var _eduTokRole_ = '';          // 이 호출 토큰에 실린 '지금 나'(공용 연습 파일에서만 쓴다 — _eduReadToken_ 이 채운다)
+function _eduMakeToken_(pid, role) {
+  var o = { p: pid, x: _eduNow_().getTime() + EDU_TOKEN_TTL_MS }; if (role) o.r = String(role);
+  var body = Utilities.base64EncodeWebSafe(JSON.stringify(o), Utilities.Charset.UTF_8);
   return body + '.' + _eduSign_(body);
 }
 function _eduReadToken_(token) {
@@ -97,6 +99,7 @@ function _eduReadToken_(token) {
   if (!_eduSame_(_eduSign_(body), sig)) throw new Error('다시 입장해 주세요.');
   var p; try { p = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(body)).getDataAsString('UTF-8')); } catch (e) { throw new Error('다시 입장해 주세요.'); }
   if (!p || !p.p || !(p.x > _eduNow_().getTime())) throw new Error('입장 시간이 지났습니다. 다시 입장해 주세요.');
+  _eduTokRole_ = p.r ? String(p.r) : '';
   return String(p.p);
 }
 
@@ -127,6 +130,10 @@ function _eduAuth_(token) {
   var ss = _eduAdminSs_(), p = _eduPracOf_(ss, pid);
   if (!p || p.상태 !== '사용' || !p.연습파일ID) throw new Error('연습 자료를 찾을 수 없습니다. 다시 입장해 주세요.');
   _eduUse_(p);
+  if (_eduIsShared_(p) && _eduTokRole_) {          // 공용 연습 파일: '지금 나'는 줄이 아니라 이 사람의 토큰에 실려 있다(방문자마다 다른 직원)
+    var rr = _eduRoleList_().filter(function (x) { return x.empId === _eduTokRole_; })[0];
+    if (rr) { p.현재역할직원ID = rr.empId; p.현재역할이메일 = rr.email; _eduUse_(p); }
+  }
   // 마지막 사용 시각은 10분 넘게 지났을 때만 고친다(매 호출마다 쓰지 않으려고)
   try {
     var last = String(p.마지막사용 || ''), nowMs = _eduNow_().getTime(), lastMs = last ? new Date(last.replace(' ', 'T') + '+09:00').getTime() : 0;
@@ -201,6 +208,11 @@ function eduSwitchRole(token, empId) {
   var p = _eduAuth_(token), want = String(empId || '').trim();
   var r = _eduRoleList_().filter(function (x) { return x.empId === want; })[0];
   if (!r) throw new Error('그 역할을 찾을 수 없습니다.');
+  if (_eduIsShared_(p)) {          // 공용 연습 파일 — 줄을 고치면 모두가 같이 바뀌므로 새 토큰에 담아 돌려준다
+    _eduCtx_.empId = r.empId; _eduCtx_.email = r.email;
+    _eduCacheForget_();
+    return { success: true, roleLabel: _eduRoleLabel_(r), token: _eduMakeToken_(p.연습자ID, r.empId) };
+  }
   _eduSet_(_eduSheet_(_eduAdminSs_(), '연습자', EDU_PRAC_HEAD), EDU_PRAC_HEAD, p._row, { 현재역할직원ID: r.empId, 현재역할이메일: r.email });
   _eduCtx_.empId = r.empId; _eduCtx_.email = r.email;
   _eduCacheForget_();
@@ -247,4 +259,38 @@ function eduSsoLink(token, app) {
   if (!/^[A-Za-z0-9_-]{1,24}$/.test(id)) throw new Error('선택된 직원이 없습니다.');
   var exp = String(Date.now() + 120000);
   return { url: base + (base.indexOf('?') === -1 ? '?' : '&') + 'sso=' + id + '.' + exp + '.' + _ssoSig_(id + '.' + exp) };
+}
+
+// ── 공용 연습 파일 입장 (2026-12-04) — 교육 코드만 넣고 들어가 직원을 고른다. 방문자 모두가 같은 연습 파일 하나를 쓴다 ───────────
+//   (서비스기록·성과관리·부서운영일지는 연습 파일 하나만 읽으므로, 방문자마다 파일이 따로면 직원 연동이 안 된다.)
+//   회차마다 '(공용)' 연습자 줄 하나가 그 파일을 갖는다. '지금 나'는 방문자별 토큰에 실린다(_eduAuth_). 다른 기관 시연 전엔 처음 상태로.
+var EDU_SHARED_NICK = '(공용)';
+function _eduIsShared_(p) { return !!p && String(p.별명) === EDU_SHARED_NICK; }
+function eduEnterShared(code, agreed) {
+  code = String(code || '').trim().toUpperCase();
+  if (agreed !== true) return { success: false, message: '"실제 이름·주민번호·회원 정보를 넣지 않겠습니다"에 체크해 주세요.' };
+  if (!code) return { success: false, message: '교육 코드를 입력해 주세요.' };
+  _eduLockCheck_('enter:' + code);
+  var ss = _eduAdminSs_(), round = _eduRoundOf_(ss, code);
+  if (!_eduRoundOpen_(round)) { _eduLockFail_('enter:' + code); return { success: false, message: '교육 코드가 맞지 않거나 기간이 아닙니다.' }; }
+  _eduLockClear_('enter:' + code);
+
+  var pracSh = _eduSheet_(ss, '연습자', EDU_PRAC_HEAD), pid, rowNum, row, lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    row = _eduRows_(pracSh).filter(function (x) { return x.교육코드 === round.교육코드 && x.별명 === EDU_SHARED_NICK && (x.상태 === '사용' || x.상태 === '만드는중'); })[0];
+    if (row && row.상태 === '만드는중') return { success: false, message: '연습 자료를 준비하는 중입니다. 1분 뒤에 다시 들어와 주세요.' };
+    if (!row) {
+      pid = 'E' + _eduRand_(9, 'abcdefghijklmnopqrstuvwxyz0123456789');
+      rowNum = _eduAppend_(pracSh, EDU_PRAC_HEAD, { 연습자ID: pid, 교육코드: round.교육코드, 별명: EDU_SHARED_NICK, 상태: '만드는중', 만든일시: _eduNowStr_(), 처음상태횟수: 0 });
+    }
+  } finally { lock.releaseLock(); }
+  if (row) { _eduLog_(row.연습자ID, '공용입장', round.교육코드); return { success: true, token: _eduMakeToken_(row.연습자ID), roundName: String(round.이름 || ''), shared: true }; }
+
+  var made;
+  try { made = _eduCreatePractice_(pid); }
+  catch (e) { _eduSet_(pracSh, EDU_PRAC_HEAD, rowNum, { 상태: '실패' }); _eduLog_(pid, '입장실패', String(e && e.message || e).slice(0, 200)); return { success: false, message: '연습 파일을 만들지 못했습니다. 잠시 뒤 다시 해 주세요.' }; }
+  _eduSet_(pracSh, EDU_PRAC_HEAD, rowNum, { 연습파일ID: made.fileId, 현재역할직원ID: made.empId, 현재역할이메일: made.email, 상태: '사용', 마지막사용: _eduNowStr_() });
+  _eduLog_(pid, '공용입장(처음)', round.교육코드);
+  return { success: true, token: _eduMakeToken_(pid), roundName: String(round.이름 || ''), shared: true };
 }
