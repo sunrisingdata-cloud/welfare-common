@@ -53,8 +53,9 @@ function makeEnv(opts) {
     SpreadsheetApp: { openById: () => ({ getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = Sheet(n)) }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)) }) },
     CacheService: { getScriptCache: () => ({ get: k => (cache.has(k) ? cache.get(k) : null), put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { getUuid: () => require('crypto').randomUUID(), formatDate: (d, tz, f) => { const k = KST(d), Y = k.getUTCFullYear(), M = p2(k.getUTCMonth() + 1), D = p2(k.getUTCDate()), h = p2(k.getUTCHours()), mi = p2(k.getUTCMinutes()), se = p2(k.getUTCSeconds());
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => !opts.lockBusy, releaseLock() {} }) },
+    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, text, cs) => Array.from(require('crypto').createHash(alg).update(String(text), cs).digest()).map(b => (b > 127 ? b - 256 : b)),          // 구글처럼 부호 있는 바이트 배열
+      getUuid: () => require('crypto').randomUUID(), formatDate: (d, tz, f) => { const k = KST(d), Y = k.getUTCFullYear(), M = p2(k.getUTCMonth() + 1), D = p2(k.getUTCDate()), h = p2(k.getUTCHours()), mi = p2(k.getUTCMinutes()), se = p2(k.getUTCSeconds());
       return f === 'yyyy-MM-dd HH' ? `${Y}-${M}-${D} ${h}` : f === 'yyyy-MM-dd HH:mm' ? `${Y}-${M}-${D} ${h}:${mi}` : f === 'yyyy-MM-dd' ? `${Y}-${M}-${D}` : f === 'yyyyMMddHHmmss' ? `${Y}${M}${D}${h}${mi}${se}` : f; } },
     UrlFetchApp: { fetch: (url, o) => { calls.push({ url, o, body: JSON.parse(o.payload) }); const r = (opts.reply && opts.reply(calls.length, url)) || { code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: '근태 › 휴가 › 내 휴가에서 봅니다.', found: true, refs: ['근태 › 휴가 › 내 휴가'] }) }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 5020, candidatesTokenCount: 30, thoughtsTokenCount: 10 } } };
       if (r.throw) throw new Error('net'); return { getResponseCode: () => r.code, getContentText: () => JSON.stringify(r.body) }; } },
@@ -91,7 +92,7 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
 {
   const env = makeEnv({ master: true });
   env.run('설정_질문답변시작()');
-  t('시작: 두 탭과 머리글', () => { assert.deepStrictEqual(env.sheets['질문기록'].rows[0], H); assert.strictEqual(env.sheets['자주묻는질문'].rows[0].length, 10); });
+  t('시작: 두 탭과 머리글', () => { assert.deepStrictEqual(env.sheets['질문기록'].rows[0], H); assert.strictEqual(env.sheets['자주묻는질문'].rows[0].length, 12); });
   t('시작: 시드 28개가 사용=Y 로', () => { const r = env.sheets['자주묻는질문'].rows.slice(1); assert.strictEqual(r.length, 28); assert.ok(r.every(x => x[6] === 'Y')); assert.strictEqual(r[0][0], 'FQ-001'); });
   t('시작: 다시 실행해도 시드 안 늘어남', () => { env.run('설정_질문답변시작()'); assert.strictEqual(env.sheets['자주묻는질문'].rows.slice(1).length, 28); });
   t('시작: 로그에 키 값·이름 없음, 있음/없음만', () => { const l = env.logs.join('\n'); assert.ok(/AI 키 없음/.test(l)); assert.ok(!/QNA_AI_KEY/.test(l)); });
@@ -396,17 +397,17 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
 {
   const setupSrc = fs.readFileSync(path.join(root, '04_setup.js'), 'utf8');
   const keys = (setupSrc.match(/var SETUP_RESET_KEYS = \[([^\]]*)\]/) || [])[1] || '';
-  ['QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE'].forEach(k => t('템플릿 복사본이면 속성 지움 목록에 ' + k, () => assert.ok(keys.includes("'" + k + "'"))));
-  t('처음 설정이 질문답변 시트를 준비(지금 시트를 넘김)', () => assert.ok(/_qnInit_\(ss\)/.test(setupSrc)));
+  ['QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE', 'QNA_SEED_VER', 'QNA_SEED_DONE'].forEach(k => t('템플릿 복사본이면 속성 지움 목록에 ' + k, () => assert.ok(keys.includes("'" + k + "'"))));
+  t('처음 설정이 질문답변 시트를 준비(지금 시트를 넘김)', () => assert.ok(/_qnInit_[(]ss, true[)]/.test(setupSrc)));
   t('_qnInit_(ss): 넘긴 시트에 만들고 전역 SS_ID 시트는 안 건드림', () => {
     const env = makeEnv({ master: true });
     env.run('SpreadsheetApp.openById = function () { throw new Error("옛 SS_ID 를 열면 안 됨"); }');
     const made = {}; const mk = n => { const sh = { rows: [[]], max: 100, getLastRow() { let l = 0; this.rows.forEach((r, i) => { if (r && r.some(v => v !== '')) l = i + 1; }); return l; }, getMaxRows() { return this.max; }, insertRowsAfter() {}, setFrozenRows() {},
       getRange(r, c, nr, nc) { const me = this, g = { setNumberFormat: () => g, setFontWeight: () => g, setBackground: () => g, setFontColor: () => g, getValues: () => { const o = []; for (let i = 0; i < (nr || 1); i++) { const row = []; for (let j = 0; j < (nc || 1); j++) row.push((me.rows[r - 1 + i] || [])[c - 1 + j] || ''); o.push(row); } return o; }, setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => { (me.rows[r - 1 + i] = me.rows[r - 1 + i] || [])[c - 1 + j] = v; })); return g; } }; return g; } }; made[n] = sh; return sh; };
     env.ctx.__ss = { getSheetByName: n => made[n] || null, insertSheet: mk };
-    const added = env.run('_qnInit_(__ss)');
+    const added = JSON.parse(env.run('JSON.stringify(_qnInit_(__ss, true))')).added;
     assert.strictEqual(added, 28); assert.ok(made['자주묻는질문'] && made['질문기록']); assert.strictEqual(made['자주묻는질문'].rows.length, 29);
-    assert.strictEqual(env.run('_qnInit_(__ss)'), 0, '다시 해도 시드 안 늘어남');
+    assert.strictEqual(JSON.parse(env.run('JSON.stringify(_qnInit_(__ss, true))')).added, 0, '다시 해도 시드 안 늘어남');
   });
   t('이 파일의 작은 도구는 _qn 접두어(공문 _gm… 이름과 겹치지 않음)', () => {
     const src = fs.readFileSync(path.join(root, '57_qna.js'), 'utf8');
@@ -416,6 +417,148 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
   t('기관 이름·식별값이 코드·안내서·FAQ 에 없음', () => {
     const bad = /태화|해샘|sunrising|kihyup|@[A-Za-z0-9.-]+.(?:org|com|kr)|[0-9A-Za-z_-]{44}/;
     ['57_qna.js', '58_qna_guide.js', 'docs/staff-guide.md', 'docs/qna-faq-seed.md'].forEach(f => assert.ok(!bad.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' 에 기관·식별값 같은 글이 있음'));
+  });
+}
+
+// ── FAQ 시드 반영(해샘이 고친 시드를 설치된 시트에 — 기관이 고친 줄은 안 덮음) ─────────────────────────
+{
+  const FS = '자주묻는질문', OWN = { master: true, hr: true };
+  const rowsOf = env => env.sheets[FS].rows.slice(1).filter(r => r && r[0]);
+  const bySid = (env, n) => rowsOf(env).find(r => r[10] === String(n));
+  let verN = 0;
+  // 환경 안의 시드를 바꾼다(지문·전체 지문은 서버 계산으로 다시 만든다)
+  const setSeed = (env, fn) => {
+    const arr = J(env, 'QNA_FAQ_SEED'); const out = fn(arr) || arr;
+    out.forEach(s => { s.fp = env.run('_qnFp_(' + ['분류', '질문', '다른표현', '답'].map(k => JSON.stringify(s[k])).join(',') + ')'); });
+    env.run('QNA_FAQ_SEED = ' + JSON.stringify(out) + '; QNA_FAQ_SEED_VER = "t' + (++verN) + '"');
+  };
+  const sync = env => J(env, '_qnSeedSync_()');
+  const fresh = () => { const e = makeEnv(Object.assign({}, OWN)); e.run('설정_질문답변시작()'); return e; };
+  const SN = seedCtx.QNA_FAQ_SEED.length;
+
+  t('시드 지문: 생성물(gen)의 fp 가 서버 _qnFp_ 와 같음·번호는 고유 숫자', () => {
+    const e = makeEnv(Object.assign({}, OWN));
+    seedCtx.QNA_FAQ_SEED.forEach(s => { assert.ok(Number.isInteger(s.sid) && s.sid >= 1); assert.strictEqual(e.run('_qnFp_(' + ['분류', '질문', '다른표현', '답'].map(k => JSON.stringify(s[k])).join(',') + ')'), s.fp, 'sid ' + s.sid); assert.ok(/^[0-9a-f]{16}$/.test(s.fp)); });
+    assert.strictEqual(new Set(seedCtx.QNA_FAQ_SEED.map(s => s.sid)).size, SN);
+    const crypto = require('crypto');
+    assert.strictEqual(seedCtx.QNA_FAQ_SEED_VER, crypto.createHash('sha256').update(seedCtx.QNA_FAQ_SEED.map(s => s.sid + ':' + s.fp).join('\n')).digest('hex').slice(0, 16));
+  });
+  t('gen: 시드 번호가 겹치면 멈춤', () => {
+    const os = require('os'), cp = require('child_process'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qgen-'));
+    fs.mkdirSync(path.join(tmp, 'tools')); fs.mkdirSync(path.join(tmp, 'docs'));
+    fs.copyFileSync(path.join(root, 'tools/gen-qna-guide.cjs'), path.join(tmp, 'tools/gen-qna-guide.cjs')); fs.copyFileSync(path.join(root, 'docs/staff-guide.md'), path.join(tmp, 'docs/staff-guide.md'));
+    const md = '### 1\n- 분류: a\n- 질문: q\n- 다른 표현: x\n- 답: z\n\n### 1\n- 분류: b\n- 질문: q2\n- 다른 표현: x\n- 답: z\n';
+    fs.writeFileSync(path.join(tmp, 'docs/qna-faq-seed.md'), md);
+    const r = cp.spawnSync(process.execPath, [path.join(tmp, 'tools/gen-qna-guide.cjs')], { encoding: 'utf8' });
+    assert.notStrictEqual(r.status, 0); assert.ok(/겹칩니다/.test(r.stderr), r.stderr);
+    fs.writeFileSync(path.join(tmp, 'docs/qna-faq-seed.md'), md.replace('### 1\n- 분류: b', '### 2\n- 분류: b'));
+    assert.strictEqual(cp.spawnSync(process.execPath, [path.join(tmp, 'tools/gen-qna-guide.cjs')], { encoding: 'utf8' }).status, 0);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+  t('처음 설정: 12칸 머리글·시드번호·시드지문 채움·버전과 넣은 번호 속성', () => {
+    const e = fresh(), h = e.sheets[FS].rows[0];
+    assert.strictEqual(h.length, 12); assert.deepStrictEqual(h.slice(10), ['시드번호', '시드지문']);
+    const r = rowsOf(e); assert.strictEqual(r.length, SN);
+    seedCtx.QNA_FAQ_SEED.forEach(s => { const x = bySid(e, s.sid); assert.ok(x, 'sid ' + s.sid); assert.strictEqual(x[11], s.fp); assert.strictEqual(x[8], '시드'); assert.strictEqual(x[6], 'Y'); });
+    assert.strictEqual(e.props.get('QNA_SEED_VER'), seedCtx.QNA_FAQ_SEED_VER);
+    assert.strictEqual(e.props.get('QNA_SEED_DONE'), seedCtx.QNA_FAQ_SEED.map(s => s.sid).sort((a, b) => a - b).join(','));
+  });
+  t('로그: 개수만(글 내용 없음)', () => { const e = fresh(), l = e.logs.join('\n'); assert.ok(/FAQ 시드 반영: 새로 \d+개/.test(l)); seedCtx.QNA_FAQ_SEED.slice(0, 5).forEach(s => assert.ok(!l.includes(s['질문']))); });
+  t('버전이 같으면 시트를 읽지 않음(빠른 길)', () => {
+    const e = fresh(); e.run('_qnOpen_ = function () { throw new Error("읽으면 안 됨"); }; _qnSheet_ = _qnOpen_; _qnReadSh_ = _qnOpen_;');
+    assert.strictEqual(sync(e).skipped, 'same');
+  });
+  t('새 시드 추가됨: 새 줄(사용 Y·시드·다음 FAQID·번호 속성)', () => {
+    const e = fresh(); const maxSid = Math.max.apply(null, seedCtx.QNA_FAQ_SEED.map(s => s.sid));
+    setSeed(e, a => { a.push({ sid: maxSid + 1, '분류': '새 분류', '질문': '새 시드 질문', '다른표현': '새 표현', '답': '새 시드 답' }); });
+    const r = J(e, 'getQnaFaq()'); assert.ok(r.success); const x = bySid(e, maxSid + 1);
+    assert.ok(x); assert.strictEqual(x[3], '새 시드 질문'); assert.strictEqual(x[6], 'Y'); assert.strictEqual(x[8], '시드'); assert.ok(/^FQ-\d{3}$/.test(x[0])); assert.ok(x[11] && x[11].length === 16);
+    assert.strictEqual(rowsOf(e).length, SN + 1); assert.strictEqual(new Set(rowsOf(e).map(r => r[0])).size, SN + 1);
+    assert.ok(e.props.get('QNA_SEED_DONE').split(',').includes(String(maxSid + 1))); assert.ok(r.items.some(i => i.q === '새 시드 질문'));
+    const before = rowsOf(e).length; setSeed(e, a => a); sync(e); assert.strictEqual(rowsOf(e).length, before);          // 다시 돌려도 안 늘어남
+  });
+  t('안 고친 줄 갱신: 글·지문·수정자·캐시 반영, 같은 줄 번호 유지', () => {
+    const e = fresh(); e.run('getQnaFaq()'); const old = bySid(e, 3).slice(), faqid = old[0], order = old[1], src = old[7];
+    setSeed(e, a => { const s = a.find(x => x.sid === 3); s['답'] = '해샘이 고친 새 답'; s['질문'] = s['질문'] + ' (고침)'; });
+    const r = J(e, 'getQnaFaq()'); const x = bySid(e, 3);
+    assert.strictEqual(x[5], '해샘이 고친 새 답'); assert.ok(/\(고침\)$/.test(x[3])); assert.strictEqual(x[0], faqid); assert.strictEqual(x[1], order); assert.strictEqual(x[7], src);
+    assert.notStrictEqual(x[11], old[11]); assert.strictEqual(x[8], '시드'); assert.ok(r.items.some(i => i.a === '해샘이 고친 새 답'));
+    const again = J(e, '_qnSeedSync_()'); assert.strictEqual(again.skipped, 'same');
+  });
+  t('고친 줄 그대로: 기관이 글을 고친 줄은 시드가 바뀌어도 안 덮고 시드지문도 그대로', () => {
+    const e = fresh(); const x = bySid(e, 5), oldFp = x[11]; x[5] = '기관이 직접 고친 답';
+    setSeed(e, a => { a.find(s => s.sid === 5)['답'] = '해샘 새 답'; });
+    e.run('getQnaFaq()'); const y = bySid(e, 5); assert.strictEqual(y[5], '기관이 직접 고친 답'); assert.strictEqual(y[11], oldFp); assert.strictEqual(y[10], '5');
+  });
+  t('고친 줄 그대로: saveQnaFaq 로 고친 줄도(저장 함수가 시드 칸을 보존)', () => {
+    const e = fresh(); const x = bySid(e, 6), id = x[0], fp = x[11];
+    const r = J(e, 'saveQnaFaq({id:' + JSON.stringify(id) + ',order:' + Number(x[1]) + ',cat:' + JSON.stringify(x[2]) + ',q:' + JSON.stringify(x[3]) + ',alt:"",a:"기관이 저장으로 고친 답",use:"Y"})'); assert.strictEqual(r.success, true);
+    const y = bySid(e, 6); assert.strictEqual(y[10], '6'); assert.strictEqual(y[11], fp); assert.strictEqual(y[8], "E001");          // 시드 칸 보존, 수정자는 고친 사람
+    setSeed(e, a => { a.find(s => s.sid === 6)['답'] = '해샘 새 답'; }); e.run('getQnaFaq()');
+    assert.strictEqual(bySid(e, 6)[5], '기관이 저장으로 고친 답'); assert.strictEqual(bySid(e, 6)[11], fp);
+  });
+  t('saveQnaFaq 새 질문: 시드 칸 빈 값 · 질문기록→FAQ 옮기기도 빈 값', () => {
+    const e = makeEnv(Object.assign({ props: { QNA_AI_KEY: 'k' } }, OWN)); e.run('설정_질문답변시작()');
+    J(e, 'saveQnaFaq({q:"기관 새 질문",a:"기관 새 답",use:"Y"})'); const n = rowsOf(e).slice(-1)[0]; assert.strictEqual(n[3], '기관 새 질문'); assert.strictEqual(n[10], ''); assert.strictEqual(n[11], '');
+    const o = J(e, 'askQna("새 질문을 해 봅니다 서명패드", "설정")'); J(e, 'promoteQnaLog(' + JSON.stringify(o.logId) + ')'); const p = rowsOf(e).slice(-1)[0]; assert.strictEqual(p[7], o.logId); assert.strictEqual(p[10], ''); assert.strictEqual(p[11], '');
+    const sn = rowsOf(e).length; setSeed(e, a => a); e.run('getQnaFaq()'); assert.strictEqual(rowsOf(e).length, sn);          // 시드 칸이 빈 기관 줄은 시드 줄로 안 봄
+  });
+  t('지운 줄 되살리지 않음: 한 번 넣었던 번호를 기관이 줄째 지움', () => {
+    const e = fresh(); const i = e.sheets[FS].rows.findIndex(r => r && r[10] === '7'); e.sheets[FS].rows[i] = [];
+    setSeed(e, a => { a.find(s => s.sid === 8)['답'] = '다른 항목이 바뀜'; });
+    e.run('getQnaFaq()'); assert.strictEqual(bySid(e, 7), undefined); assert.strictEqual(rowsOf(e).length, SN - 1); assert.strictEqual(bySid(e, 8)[5], '다른 항목이 바뀜');
+  });
+  t('시드에서 빠진 번호: 안 고친 줄은 사용 N, 고친 줄은 그대로', () => {
+    const e = fresh(); bySid(e, 10)[5] = '기관이 고친 답'; const keepSid = 11;
+    setSeed(e, a => a.filter(s => s.sid !== 9 && s.sid !== 10));
+    const r = J(e, 'getQnaFaq()'); assert.strictEqual(bySid(e, 9)[6], 'N'); assert.strictEqual(bySid(e, 10)[6], 'Y'); assert.strictEqual(bySid(e, keepSid)[6], 'Y');
+    assert.ok(!r.items.some(i => i.id === bySid(e, 9)[0])); assert.ok(r.items.some(i => i.id === bySid(e, 10)[0])); assert.strictEqual(rowsOf(e).length, SN);
+    assert.ok(bySid(e, 9)[11] && bySid(e, 9)[11] !== '기관수정');
+  });
+  t('사용 N 으로 끈 안 고친 줄: 시드 글만 갱신되고 N 유지', () => {
+    const e = fresh(); bySid(e, 12)[6] = 'N';
+    setSeed(e, a => { a.find(s => s.sid === 12)['답'] = '해샘 새 답 12'; });
+    const r = J(e, 'getQnaFaq()'); const x = bySid(e, 12); assert.strictEqual(x[5], '해샘 새 답 12'); assert.strictEqual(x[6], 'N'); assert.ok(!r.items.some(i => i.id === x[0]));
+  });
+  t('잠금을 못 잡으면 조용히 넘어가고 버전은 적지 않음 → 다음에 반영', () => {
+    const e = makeEnv(Object.assign({ lockBusy: true }, OWN)); e.run('설정_질문답변시작()');          // 처음 설정은 잠금 안 쓰지 않음(편집기 함수) → 잠금 못 잡으면 시트만 만들고 시드는 건너뜀
+    assert.strictEqual(e.props.has('QNA_SEED_VER'), false); assert.strictEqual(rowsOf(e).length, 0);
+    e.ctx.LockService.getScriptLock = () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }); assert.ok(J(e, 'getQnaFaq()').success);
+    assert.strictEqual(rowsOf(e).length, SN); assert.strictEqual(e.props.get('QNA_SEED_VER'), seedCtx.QNA_FAQ_SEED_VER);
+  });
+  t('처음 설정 전(시트 없음): 시트를 만들지 않고 버전도 적지 않음', () => {
+    const e = makeEnv(Object.assign({}, OWN)); const r = J(e, 'getQnaFaq()'); assert.strictEqual(r.success, true); assert.deepStrictEqual(r.items, []);
+    assert.strictEqual(e.sheets[FS], undefined); assert.strictEqual(e.props.has('QNA_SEED_VER'), false);
+  });
+  t('반영 중 오류가 나도 FAQ 보기는 됨', () => {
+    const e = fresh(); e.run('_qnSeedSync_ = function () { throw new Error("실패 시험"); }'); const r = J(e, 'getQnaFaq()'); assert.strictEqual(r.success, true); assert.strictEqual(r.items.length, SN);
+  });
+  t('예전 10칸 시트 이전: 머리글 이어 붙임·FQ 번호=시드번호·안 고친 줄만 지문·고친/지운 줄 보존', () => {
+    const e = fresh(); const sh = e.sheets[FS];
+    sh.rows = sh.rows.map(r => (r || []).slice(0, 10)); ['QNA_SEED_VER', 'QNA_SEED_DONE'].forEach(k => e.props.delete(k));          // 예전 설치본 모양
+    const r3 = sh.rows.find(r => r && r[0] === 'FQ-003'); r3[5] = '기관이 고친 답'; r3[8] = 'EMP5';
+    const r4 = sh.rows.find(r => r && r[0] === 'FQ-004'); r4[5] = '시드 글이 예전과 달랐던 줄(수정자는 시드)';
+    const i6 = sh.rows.findIndex(r => r && r[0] === 'FQ-006'); sh.rows[i6] = [];
+    sh.rows.push(['FQ-100', '999', '기관 분류', '기관이 만든 질문', '', '기관 답', 'Y', '', 'EMP5', '2026-12-01 10:00']);
+    setSeed(e, a => { a.find(s => s.sid === 1)['답'] = '해샘 새 답 1'; a.find(s => s.sid === 3)['답'] = '해샘 새 답 3'; a.find(s => s.sid === 4)['답'] = '해샘 새 답 4'; });
+    const r = J(e, 'getQnaFaq()'); assert.ok(r.success);
+    assert.strictEqual(sh.rows[0].length, 12); assert.deepStrictEqual(sh.rows[0].slice(10), ['시드번호', '시드지문']);
+    assert.strictEqual(bySid(e, 1)[5], '해샘 새 답 1'); assert.strictEqual(bySid(e, 1)[0], 'FQ-001');          // 안 고친 줄은 연결되고 바로 갱신
+    assert.strictEqual(bySid(e, 3)[5], '기관이 고친 답'); assert.strictEqual(bySid(e, 3)[11], '기관수정');
+    assert.strictEqual(bySid(e, 4)[5], '시드 글이 예전과 달랐던 줄(수정자는 시드)'); assert.strictEqual(bySid(e, 4)[11], '기관수정');
+    assert.strictEqual(bySid(e, 6), undefined);          // 지운 줄은 되살리지 않음
+    const x100 = rowsOf(e).find(x => x[0] === 'FQ-100'); assert.strictEqual(x100[10] || '', ''); assert.strictEqual(x100[11] || '', '');
+    assert.strictEqual(rowsOf(e).length, SN - 1 + 1); assert.strictEqual(new Set(rowsOf(e).map(x => x[0])).size, rowsOf(e).length);
+    assert.strictEqual(e.props.get('QNA_SEED_VER'), e.run('QNA_FAQ_SEED_VER'));
+  });
+  t('예전 줄 연결: 시드가 이미 바뀐 뒤 처음 반영해도 그때 시드 그대로인 줄은 안 고친 줄로 보고 갱신', () => {
+    const e = fresh(); const sh = e.sheets[FS]; sh.rows = sh.rows.map(r => (r || []).slice(0, 10)); ['QNA_SEED_VER', 'QNA_SEED_DONE'].forEach(k => e.props.delete(k));
+    setSeed(e, a => { a.find(s => s.sid === 2)['답'] = '시드가 먼저 바뀜'; });
+    e.run('getQnaFaq()'); assert.strictEqual(bySid(e, 2)[5], '시드가 먼저 바뀜'); assert.notStrictEqual(bySid(e, 2)[11], '기관수정');
+  });
+  t('예전 줄 연결: 그때 시드 지문 목록이 예전 시드 개수와 맞음', () => {
+    const fp = JSON.parse(makeEnv(Object.assign({}, OWN)).run('JSON.stringify(QN_FAQ_LEGACY_FP)')); const n = Number(makeEnv(Object.assign({}, OWN)).run('QN_FAQ_LEGACY_N'));
+    assert.strictEqual(Object.keys(fp).length, n); for (let k = 1; k <= n; k++) assert.ok(/^[0-9a-f]{16}$/.test(fp[k]), 'sid ' + k);
   });
 }
 

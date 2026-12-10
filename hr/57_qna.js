@@ -7,7 +7,8 @@
 
 var QN_FAQ_SHEET = '자주묻는질문';
 var QN_LOG_SHEET = '질문기록';
-var QN_FAQ_HEADERS = ['FAQID', '순서', '분류', '질문', '다른표현', '답', '사용', '출처기록ID', '수정자ID', '수정일시'];
+var QN_FAQ_HEADERS = ['FAQID', '순서', '분류', '질문', '다른표현', '답', '사용', '출처기록ID', '수정자ID', '수정일시', '시드번호', '시드지문'];          // 끝 두 칸은 시드 반영용(예전 10칸 시트는 열 때 머리글을 이어 붙인다)
+var QN_FAQ_LEGACY_COLS = 10;
 var QN_LOG_HEADERS = ['기록ID', '일시', '화면', '질문', '처리', 'FAQID', 'AI답', '도움됨', '상태', '처리자ID', '처리일시', '입력토큰', '출력토큰'];
 var QN_PROCS = ['FAQ', 'AI답', 'AI모름', '차단'];
 var QN_STATES = ['새로', 'FAQ로 옮김', '버림'];
@@ -89,8 +90,18 @@ function _qnMe_() {
 // ── 시트 ────────────────────────────────────────────────────────────────
 // 1행 머리글이 약속과 다르면 멈춘다(칸 순서가 바뀐 채 읽고 쓰면 엉뚱한 칸이 덮인다)
 function _qnCheckHeaders_(sh, headers) {
-  const h = sh.getRange(1, 1, 1, headers.length).getValues()[0];
-  for (let i = 0; i < headers.length; i++) if (String(h[i] == null ? '' : h[i]) !== headers[i]) throw new Error('시트 칸 순서가 바뀌었습니다. \'' + sh.getName() + '\' 탭의 1행 머리글을 확인해 주세요.');
+  var h = sh.getRange(1, 1, 1, headers.length).getValues()[0], bad = [];
+  for (var i = 0; i < headers.length; i++) if (String(h[i] == null ? '' : h[i]) !== headers[i]) bad.push(i);
+  if (!bad.length) return;
+  // 예전 FAQ 탭(10칸) — 끝 두 칸(시드번호·시드지문) 머리글만 비어 있으면 이어 붙인다(기존 줄은 빈 값 그대로)
+  if (sh.getName() === QN_FAQ_SHEET && headers === QN_FAQ_HEADERS && bad.every(function (i) { return i >= QN_FAQ_LEGACY_COLS && String(h[i] == null ? '' : h[i]) === ''; })) {
+    var from = QN_FAQ_LEGACY_COLS + 1, n = headers.length - QN_FAQ_LEGACY_COLS;
+    if (typeof sh.getMaxColumns === 'function' && sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
+    sh.getRange(1, from, sh.getMaxRows(), n).setNumberFormat('@');
+    sh.getRange(1, from, 1, n).setValues([headers.slice(QN_FAQ_LEGACY_COLS)]).setFontWeight('bold').setBackground('#4472c4').setFontColor('#ffffff');
+    return;
+  }
+  throw new Error('시트 칸 순서가 바뀌었습니다. \'' + sh.getName() + '\' 탭의 1행 머리글을 확인해 주세요.');
 }
 // 있는 탭 열기(없으면 null) — 머리글 검사 포함
 function _qnOpen_(name, headers) {
@@ -114,12 +125,12 @@ function _qnCell_(x) { return Object.prototype.toString.call(x) === '[object Dat
 // 쓸 때: = + - @ 로 시작하는 글은 수식으로 읽히지 않게 앞에 ' 를 붙인다(46_leave_types.js 와 같은 취지)
 function _qnSafe_(v) { const t = v == null ? '' : String(v); return /^[=+\-@]/.test(t) ? "'" + t : t; }
 // 읽기는 시트를 만들지 않는다. fromRow = 이 줄부터(기본 2). 각 줄에 _row(시트 줄 번호)를 달아 준다
-function _qnRead_(name, headers, fromRow) {
-  const sh = _qnOpen_(name, headers);
-  const last = sh ? sh.getLastRow() : 0, from = Math.max(2, fromRow || 2);
+function _qnRead_(name, headers, fromRow) { return _qnReadSh_(_qnOpen_(name, headers), headers, fromRow); }
+function _qnReadSh_(sh, headers, fromRow) {
+  var last = sh ? sh.getLastRow() : 0, from = Math.max(2, fromRow || 2);
   if (last < from) return [];
   return sh.getRange(from, 1, last - from + 1, headers.length).getValues().map(function (v, i) {
-    const o = { _row: from + i };
+    var o = { _row: from + i };
     headers.forEach(function (h, j) { o[h] = _qnCell_(v[j]); });
     return o;
   });
@@ -149,9 +160,95 @@ function _qnActiveFaq_() {
   return list;
 }
 function _qnDropCache_() { try { CacheService.getScriptCache().remove(_ck_(QN_CACHE_KEY)); } catch (e) {} }
+
+// ── FAQ 시드 반영(제작 쪽에서 고친 시작 FAQ 를 이미 설치된 기관 시트에도 — 기관이 고친 FAQ 는 덮지 않는다) ─────────────────
+//   시드 원본 docs/qna-faq-seed.md 의 `### N` 번호 = 시드번호(고정 ID). 생성물 58_qna_guide.js 가 항목마다 sid·fp(내용 지문)와 시드 전체 지문 QNA_FAQ_SEED_VER 를 둔다.
+//   시트 '자주묻는질문' 의 시드번호·시드지문 두 칸 = 이 줄이 어느 시드에서 왔고 그때 내용 지문이 무엇이었나. 줄의 지금 내용 지문이 시드지문과 같으면 '기관이 안 고친 줄'.
+//   스크립트 속성 QNA_SEED_VER = 마지막으로 반영한 시드 전체 지문(같으면 시트를 읽지 않고 끝), QNA_SEED_DONE = 한 번 넣었던 시드번호(쉼표) — 기관이 줄째 지운 것을 되살리지 않으려고.
+var QN_SEED_VER_PROP = 'QNA_SEED_VER', QN_SEED_DONE_PROP = 'QNA_SEED_DONE';
+var QN_EDITED = '기관수정';          // 시드지문 칸에 이 값이면 기관이 고친 줄(덮지 않음)
+var QN_FAQ_LEGACY_N = 28;          // 시드번호 칸이 생기기 전 처음 설정이 넣은 시드 개수(FQ-001~FQ-028 = 시드번호 1~28). 고치지 말 것
+// 그때 넣은 시드 각 번호의 내용 지문(2026-12-10 시드 그대로 — 고치지 말 것). 시드가 이미 바뀐 뒤 처음 반영해도 '안 고친 줄' 을 알아보려고
+var QN_FAQ_LEGACY_FP = {"1":"ff885504bfa79d10","2":"8fb8940bb6f0ed14","3":"7883badab8ff9c8c","4":"a7f061d751b09a7b","5":"07f0fd1a1017b600","6":"bb19294f17935423","7":"da6afe40d51e5414","8":"433aa29aae8880e9","9":"33cdf4b474b77bac","10":"56b61c34a8a3a1c2","11":"d90711f319558011","12":"bdc4c0eb633e8c9e","13":"47bd00ce1c28a9b5","14":"46b820cb1da9961b","15":"545f4a79265df703","16":"cee41a1e8f0604ea","17":"b6de3bb9fb61d645","18":"b5ca73da8fd2190a","19":"dab4bb430d021c68","20":"d5e2dab8ea0c6122","21":"973403539dcc9120","22":"66b1c329a9051295","23":"7b175e88e584f1f3","24":"235c2ae74c7818f9","25":"3d0734e4969a5322","26":"b4b67164bfdc26fa","27":"cc51a0db49c7c691","28":"d8d5bec6657ecaeb"};
+function _qnHex_(bytes) { return bytes.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join(''); }
+// 분류·질문·다른표현·답 → 짧은 지문(sha256 앞 16자). tools/gen-qna-guide.cjs 의 계산과 같아야 한다(시험이 대조)
+function _qnFp_(cat, q, alt, a) {
+  var s = [cat, q, alt, a].map(function (x) { return String(x == null ? '' : x).replace(/\r\n?/g, '\n').trim(); }).join('\u0001');
+  return _qnHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)).slice(0, 16);
+}
+function _qnRowFp_(r) { return _qnFp_(r['분류'], r['질문'], r['다른표현'], r['답']); }
+// 시드를 시트에 맞춘다. opts = { create: 시트가 없으면 만든다(처음 설정), ss: 만들 스프레드시트, locked: 이미 잠금 안(처음 설정) }.
+//   돌려주는 값 = { skipped, added, updated, off, linked } 개수뿐(글·이름은 안 돌려줌).
+function _qnSeedSync_(opts) {
+  opts = opts || {};
+  var res = { skipped: '', added: 0, updated: 0, off: 0, linked: 0 };
+  if (typeof QNA_FAQ_SEED === 'undefined' || !Array.isArray(QNA_FAQ_SEED) || typeof QNA_FAQ_SEED_VER === 'undefined') { res.skipped = 'noseed'; return res; }
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty(QN_SEED_VER_PROP) === QNA_FAQ_SEED_VER) { res.skipped = 'same'; return res; }          // 빠른 길 — 시트를 읽지 않는다
+  var lock = null;
+  if (!opts.locked) { lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) { res.skipped = 'busy'; return res; } }          // 못 잡으면 조용히 넘어가고 다음에 다시
+  try {
+    if (props.getProperty(QN_SEED_VER_PROP) === QNA_FAQ_SEED_VER) { res.skipped = 'same'; return res; }          // 기다리는 사이 다른 호출이 끝냈으면 그만
+    var sh = opts.create ? _qnSheet_(QN_FAQ_SHEET, QN_FAQ_HEADERS, opts.ss) : _qnOpen_(QN_FAQ_SHEET, QN_FAQ_HEADERS);          // 열면서 예전 10칸 머리글은 12칸으로 이어 붙인다
+    if (!sh) { res.skipped = 'nosheet'; return res; }          // 처음 설정 전 — 시트를 만들지 않고 버전도 적지 않는다
+    var rows = _qnReadSh_(sh, QN_FAQ_HEADERS);          // 잠근 뒤에 다시 읽는다
+    var seedBy = {}; QNA_FAQ_SEED.forEach(function (s) { seedBy[s.sid] = s; });
+    var done = {}, raw = props.getProperty(QN_SEED_DONE_PROP);
+    if (raw == null) { if (rows.some(function (r) { return r['FAQID']; })) for (var k = 1; k <= QN_FAQ_LEGACY_N; k++) done[k] = 1; }          // 처음 반영: 줄이 이미 있는 시트 = 예전 시드가 들어갔던 시트 → 그 번호는 지워진 것도 되살리지 않는다(줄이 하나도 없으면 처음 설정과 같게 전부 넣는다)
+    else String(raw).split(',').forEach(function (x) { if (/^\d+$/.test(x)) done[Number(x)] = 1; });
+    var now = _qnNow_(), bySid = {}, metaDirty = false, textDirty = [];
+    // ① 시드번호가 이미 있는 줄(같은 번호가 둘이면 위쪽 줄만 시드 줄로 본다)
+    rows.forEach(function (r) { var n = /^\d+$/.test(r['시드번호']) ? Number(r['시드번호']) : 0; if (r['FAQID'] && n > 0 && !bySid[n]) bySid[n] = r; });
+    // ② 예전 시드로 들어간 줄(시드번호 빈칸, FAQID FQ-N, N ≤ 예전 시드 개수): FQ 번호 = 시드번호. 처음 넣은 그대로(수정자ID '시드'이고 내용이 지금 시드 또는 그때 시드와 같음)일 때만 시드지문을 채우고, 아니면 '기관수정'
+    rows.forEach(function (r) {
+      var m = r['FAQID'] && r['시드번호'] === '' && /^FQ-(\d+)$/.exec(r['FAQID']);
+      if (!m) return;
+      var n = Number(m[1]);
+      if (n < 1 || n > QN_FAQ_LEGACY_N || bySid[n]) return;
+      bySid[n] = r; r['시드번호'] = String(n);
+      var fpNow = _qnRowFp_(r);
+      r['시드지문'] = (r['수정자ID'] === '시드' && ((seedBy[n] && fpNow === seedBy[n].fp) || fpNow === QN_FAQ_LEGACY_FP[n])) ? fpNow : QN_EDITED;
+      metaDirty = true; res.linked++;
+    });
+    // ③ 시드에 있는 번호
+    QNA_FAQ_SEED.forEach(function (s) {
+      var r = bySid[s.sid];
+      if (!r) {
+        if (done[s.sid]) return;          // 한 번 넣었던 번호 — 기관이 지운 것
+        var obj = { 'FAQID': _qnNextFaqId_(rows), '순서': rows.reduce(function (m, x) { return Math.max(m, Number(x['순서']) || 0); }, 0) + 1, '분류': s['분류'], '질문': s['질문'], '다른표현': s['다른표현'], '답': s['답'], '사용': 'Y', '출처기록ID': '', '수정자ID': '시드', '수정일시': now, '시드번호': String(s.sid), '시드지문': s.fp };
+        obj._row = _qnAppend_(sh, QN_FAQ_HEADERS, obj);
+        rows.push(obj); bySid[s.sid] = obj; res.added++;
+        return;
+      }
+      var sf = r['시드지문'];
+      if (!sf || sf === QN_EDITED || sf !== _qnRowFp_(r)) return;          // 기관이 고친 줄 — 그대로
+      if (sf === s.fp) return;          // 시드가 안 바뀜
+      r['분류'] = s['분류']; r['질문'] = s['질문']; r['다른표현'] = s['다른표현']; r['답'] = s['답'];          // 사용 Y/N 은 기관 설정 그대로
+      r['시드지문'] = s.fp; r['수정자ID'] = '시드'; r['수정일시'] = now;
+      textDirty.push(r); res.updated++;
+    });
+    // ④ 시드에서 빠진 번호 — 안 고친 줄이면 사용 N(기관이 고친 줄은 그대로)
+    Object.keys(bySid).forEach(function (k) {
+      var r = bySid[k];
+      if (seedBy[k] || r['사용'] !== 'Y' || !r['시드지문'] || r['시드지문'] === QN_EDITED || r['시드지문'] !== _qnRowFp_(r)) return;
+      r['사용'] = 'N'; r['수정일시'] = now; textDirty.push(r); res.off++;
+    });
+    if (metaDirty) {          // 시드번호·시드지문 두 칸을 한 번에(글자로)
+      sh.getRange(2, QN_FAQ_HEADERS.length - 1, rows.length, 2).setNumberFormat('@').setValues(rows.map(function (r) { return [r['시드번호'] || '', r['시드지문'] || '']; }));
+    }
+    textDirty.forEach(function (r) { _qnPut_(sh, QN_FAQ_HEADERS, r._row, r); });
+    Object.keys(bySid).forEach(function (k) { done[k] = 1; });
+    props.setProperty(QN_SEED_DONE_PROP, Object.keys(done).map(Number).sort(function (a, b) { return a - b; }).join(','));
+    props.setProperty(QN_SEED_VER_PROP, QNA_FAQ_SEED_VER);          // 맨 끝 — 중간에 멈추면 다음에 다시(같은 결과가 나오게 만들어 둠)
+    if (res.added || res.updated || res.off || res.linked) _qnDropCache_();
+  } finally { if (lock) lock.releaseLock(); }
+  return res;
+}
+function _qnSeedLog_(r) { return 'FAQ 시드 반영: 새로 ' + r.added + '개 / 안 고친 것 갱신 ' + r.updated + '개 / 시드에서 빠져 끔 ' + r.off + '개 / 예전 줄 연결 ' + r.linked + '개' + (r.skipped ? ' (건너뜀: ' + r.skipped + ')' : ''); }
 // 재직 직원 누구나. 이름이 get… 이라 직원 화면 미리보기에서도 읽힌다
 function getQnaFaq() {
   _qnMe_();
+  try { _qnSeedSync_(); } catch (e) { try { Logger.log('질문답변: FAQ 시드 반영을 건너뜀(오류) — FAQ 보기는 그대로'); } catch (e2) {} }          // 빠른 길이라 가볍고, 오류가 나도 FAQ 보기를 막지 않는다
   return { success: true, items: _qnActiveFaq_(), inbox: !!_qnInbox_() };
 }
 
@@ -431,6 +528,7 @@ function saveQnaFaq(item) {
       const old = rows.filter(function (r) { return r['FAQID'] === id; })[0];
       if (!old) return { success: false, message: '고칠 질문을 찾지 못했습니다.' };
       obj['출처기록ID'] = old['출처기록ID'];
+      obj['시드번호'] = old['시드번호']; obj['시드지문'] = old['시드지문'];          // 시드 칸은 그대로 — 고치면 내용 지문이 달라져 저절로 '기관수정' 으로 판정된다
       _qnPut_(sh, QN_FAQ_HEADERS, old._row, obj);
     } else {
       obj['FAQID'] = _qnNextFaqId_(rows);
@@ -489,7 +587,7 @@ function promoteQnaLog(logId) {
     const fsh = _qnSheet_(QN_FAQ_SHEET, QN_FAQ_HEADERS), rows = _qnRead_(QN_FAQ_SHEET, QN_FAQ_HEADERS);
     const order = rows.reduce(function (m, x) { return Math.max(m, Number(x['순서']) || 0); }, 0) + 1;
     _qnAppend_(fsh, QN_FAQ_HEADERS, { 'FAQID': _qnNextFaqId_(rows), '순서': order, '분류': r['화면'], '질문': _qnLine1_(r['질문'], 200), '다른표현': '', '답': _qnTxt_(r['AI답'], 1500), '사용': 'N',
-      '출처기록ID': logId, '수정자ID': _qnEditor_(), '수정일시': _qnNow_() });
+      '출처기록ID': logId, '시드번호': '', '시드지문': '', '수정자ID': _qnEditor_(), '수정일시': _qnNow_() });
     const col = function (h) { return QN_LOG_HEADERS.indexOf(h) + 1; };
     lsh.getRange(row, col('상태')).setNumberFormat('@').setValue('FAQ로 옮김');
     lsh.getRange(row, col('처리자ID')).setNumberFormat('@').setValue(_qnEditor_());
@@ -500,27 +598,20 @@ function promoteQnaLog(logId) {
 }
 
 // ── 편집기 함수(마스터 계정) ─────────────────────────────────────────────
-// 시트 두 탭을 만들고 머리글을 쓴다. '자주묻는질문' 이 비어 있으면 시드 FAQ(58_qna_guide.js)를 넣는다(사용=Y). 처음 설정(04_setup.js)과 편집기 함수가 같이 쓴다. 넣은 시드 개수를 돌려준다.
-function _qnInit_(ss) {
-  const fsh = _qnSheet_(QN_FAQ_SHEET, QN_FAQ_HEADERS, ss);
+// 시트 두 탭을 만들고 머리글을 쓴다. 시드 FAQ(58_qna_guide.js)를 시트에 맞춘다(_qnSeedSync_ — 비어 있으면 모두 넣고, 이미 있으면 안 고친 줄만 갱신, 사용=Y). 처음 설정(04_setup.js, 이미 잠금 안이라 locked=true)과 편집기 함수가 같이 쓴다. 시드 반영 개수를 돌려준다.
+function _qnInit_(ss, locked) {
+  _qnSheet_(QN_FAQ_SHEET, QN_FAQ_HEADERS, ss);
   _qnSheet_(QN_LOG_SHEET, QN_LOG_HEADERS, ss);
-  let added = 0;
-  if (fsh.getLastRow() < 2) {
-    const now = _qnNow_();
-    (typeof QNA_FAQ_SEED !== 'undefined' && Array.isArray(QNA_FAQ_SEED) ? QNA_FAQ_SEED : []).forEach(function (s, i) {
-      _qnAppend_(fsh, QN_FAQ_HEADERS, { 'FAQID': 'FQ-' + ('000' + (i + 1)).slice(-3), '순서': i + 1, '분류': s['분류'], '질문': s['질문'], '다른표현': s['다른표현'], '답': s['답'], '사용': 'Y', '출처기록ID': '', '수정자ID': '시드', '수정일시': now });
-      added++;
-    });
-  }
+  const sync = _qnSeedSync_({ create: true, ss: ss, locked: !!locked });
   _qnDropCache_();
-  return added;
+  return sync;
 }
 // 편집기에서 한 번(마스터 계정): 처음 설정을 안 거친 시트(이미 쓰던 시트에 이 기능이 업데이트로 들어온 경우)에서 실행한다. 키는 있는지만 찍는다.
 //   이름 끝에 밑줄이 없어야 편집기 실행 목록에 보인다 — 웹에서도 불리므로 마스터만 되게 막는다.
 function 설정_질문답변시작() {
   requireMaster_();
-  const added = _qnInit_();
-  Logger.log('질문답변: 시트 ' + QN_FAQ_SHEET + '·' + QN_LOG_SHEET + ' 준비됨 / 시드 FAQ ' + added + '개 넣음 / AI 키 ' + (_qnProp_('QNA_AI_KEY') ? '있음 — 점검_질문답변AI() 로 시험해 보세요' : '없음 — 스크립트 속성에 제미나이 API 키를 넣어야 AI 가 답합니다'));
+  const sync = _qnInit_();
+  Logger.log('질문답변: 시트 ' + QN_FAQ_SHEET + '·' + QN_LOG_SHEET + ' 준비됨 / ' + _qnSeedLog_(sync) + ' / AI 키 ' + (_qnProp_('QNA_AI_KEY') ? '있음 — 점검_질문답변AI() 로 시험해 보세요' : '없음 — 스크립트 속성에 제미나이 API 키를 넣어야 AI 가 답합니다'));
 }
 
 // 편집기에서 한 번(마스터): 키·모델로 시험 질문 하나를 보내 답이 오는지 본다. 결과(모델·성공 여부·토큰 수)만 로그에 — 키·답 글은 찍지 않는다. 하루 횟수는 쓰지 않는다.
