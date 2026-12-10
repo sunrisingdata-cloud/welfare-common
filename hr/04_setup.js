@@ -10,7 +10,7 @@
 //   함수 이름 끝에 밑줄이 없는 것은 시트 메뉴에서 부르기 위해서다. 웹 화면에서 부르면 getUi 가 실패해 아무것도 하지 않는다.
 // =========================================================================
 
-var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
+var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID', 'QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
 var SETUP_CORE_SHEETS = ['직원명부', '호봉관리', '경력상세', '기본급', '제수당', '조직설정'];
 
 function onOpen() {
@@ -80,6 +80,7 @@ function setupInstall() {
     props.setProperty('SS_ID', here);
     props.setProperty('SUPER_ADMIN_EMAILS', me);
     _migApplyAll_(ss);          // 시트 구조를 지금 코드에 맞춘다(새 시트라 백업 없이)
+    try { if (typeof _qnInit_ === 'function') _qnInit_(ss); } catch (e) { console.warn('질문답변 시트 준비는 건너뜀(나중에 편집기에서 설정_질문답변시작 실행): ' + String((e && e.message) || e).slice(0, 80)); }          // 도움말·질문(57_qna.js) 시트·시작 FAQ — 실패해도 처음 설정은 계속
   } finally { lock.releaseLock(); }
 
   var st2 = _setupCheck_(ss);
