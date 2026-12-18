@@ -1,0 +1,28 @@
+// node test/delegate.test.js — 휴가 신청의 결재 위임(delegate.js) 시험
+const D = require('../delegate');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  ✗ FAIL: ' + m); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m} — 기대 ${JSON.stringify(b)} / 실제 ${JSON.stringify(a)}`);
+const E = [{ id: 'S', name: '사원' }, { id: 'T', name: '팀' }, { id: 'D', name: '국' }, { id: 'C', name: '원' }];
+const ORG = { leaders: { 가: 'T' }, line: ['D', 'C'], levels: {} };
+const t = (id) => D.delegateTargets(E.find((e) => e.id === id), E, ORG);
+eq(t('S'), [], '결재하지 않는 사람은 해당 없음');
+eq(t('T'), [{ id: 'D', name: '국' }, { id: 'C', name: '원' }], '책임자 → 결재선에서 선택');
+eq(D.delegateTargets(E[1], E, null), [], '조직 설정 전에는 없음');
+eq([D.needsDelegateChoice('일단위', 2), D.needsDelegateChoice('일단위', 1), D.needsDelegateChoice('시간차', 3)], [true, false, false], '일 단위 2일 이상만');
+const blocks = [{ block_id: 'start_date' }, { block_id: 'end_time' }, { block_id: 'reason' }];
+const w = D.withDelegateBlock(blocks, t('T'));
+eq(w.map((b) => b.block_id), ['start_date', 'end_time', 'delegate', 'reason'], '종료 시간 아래에 넣음');
+ok(!w[2].optional && w[2].element.options.length === 3 && w[2].element.options[0].value === 'D', '필수 선택, 두 사람 + 안 함');
+eq(D.withDelegateBlock(w, t('T')).length, 4, '두 번 넣지 않음');
+eq(D.withDelegateBlock(w, []).map((b) => b.block_id), ['start_date', 'end_time', 'reason'], '빼기');
+const sel = (v) => ({ delegate: { val: { selected_option: { value: v } } } });
+eq(D.readDelegateChoice({}, t('T')), { chosen: false, delegate: null }, '안 고름');
+eq(D.readDelegateChoice(sel('none'), t('T')), { chosen: true, delegate: null }, '위임 안 함');
+eq(D.readDelegateChoice(sel('D'), t('T')), { chosen: true, delegate: { id: 'D', name: '국' } }, '위임');
+eq(D.readDelegateChoice(sel('X'), t('T')), { chosen: false, delegate: null }, '다른 값은 인정 안 함');
+eq(D.delegateLine({}), '', '해당 없으면 줄 없음');
+ok(D.delegateLine({ dg: null }).includes('안 함') && D.delegateLine({ dg: { name: '국' } }).includes('위임: 국'), '요약 줄');
+eq(D.delegateDetail({ dg: { id: 'D', name: '국' } }), { delegateTo: 'D', delegateName: '국' }, '상세JSON');
+eq(D.delegateDetail({ dg: null }), {}, '안 함이면 남기지 않음');
+console.log(`통과 ${pass} / 실패 ${fail}`); process.exit(fail ? 1 : 0);
