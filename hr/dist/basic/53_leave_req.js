@@ -85,12 +85,14 @@ function _lvHealthUsed_(empId, ym) {
   });
 }
 // 위임 받을 수 있는 사람(조직 설정의 팀장·결재선, 본인 제외, 재직) — 결재하는 사람이 아니면 빈 목록(봇 delegateTargets 와 같음)
+//   직급 방식이면 '팀장 + 결재 시작 직급 이상인 사람'(2026-12-18)
 function _lvDelegateTargets_(me) {
   if (!_orgRead_()) return [];
   var org = _orgRules_(), emp = _apEmployees_();
   var leaders = [];
   _orgRead_().teams.forEach(function (t) { if (t.leaderId) leaders.push(t.leaderId); });
   var ids = org.line.concat(leaders).filter(function (id, i, a) { return id && a.indexOf(id) === i; });
+  if (org.rank.on) ids = leaders.concat(_orgRankAtLeast_(emp)).filter(function (id, i, a) { return id && a.indexOf(id) === i; });
   if (ids.indexOf(String(me.id)) < 0) return [];
   var list = ids.filter(function (id) { return id !== String(me.id) && emp[id] && emp[id].active; }).map(function (id) { return emp[id]; });
   var same = function (e) { return list.filter(function (x) { return x.name === e.name; }).length > 1; };
@@ -169,11 +171,12 @@ function getLeaveRequestInfo() {
       return { name: t.name, paid: t.paid, kind: t.kind, balanceHours: t.kind === '부여' ? (b ? b.balanceHours : 0) : null, balanceText: t.kind === '부여' ? (b ? b.balanceText : '0시간') : '', pendingHours: _lvPendingHours_(me.id, t.name, '') };
     }),
     orgReady: !!_orgRead_(),
+    approval: { 휴가: _orgPreviewFor_(me, '휴가', _apEmployees_()) },          // 직급 방식이면 고를 결재자 후보(신청·취소 모두 '휴가' 결재선)
     genderMissing: _leaveTypes_().some(function (t) { return t.name === '보건휴가' && t.on && t.slack; }) && !_empGender_(_lvGender_(me.id))          // 성별이 비어 보건휴가가 안 보이는 경우 안내
   };
 }
 // ── 화면: 휴가 신청. 위임을 골라야 하는데 안 골랐으면 { needDelegate, targets } 를 돌려주고 접수하지 않는다(봇과 같음)
-function submitLeaveRequest(f) {
+function submitLeaveRequest(f) {          // f.picks = {직급: 직원ID}(직급 방식에서 고를 결재자)
   var me = _myEmp_();
   var b = _lvBuild_(f, me);
   if (b.error) return { success: false, message: b.error };
@@ -188,7 +191,7 @@ function submitLeaveRequest(f) {
       c.delegate = { id: t.id, name: t.name };
     } else c.delegate = null;
   }
-  return _apStart_('휴가', me, c);
+  return _apStart_('휴가', me, c, f && f.picks);
 }
 
 // ───────────── 휴가 취소 신청 ─────────────
@@ -259,11 +262,11 @@ function getMyCancelableLeaves() {
   });
 }
 // ── 화면: 휴가 취소 신청(사유 필수 — 봇과 같음)
-function submitLeaveCancel(targetDocId, reason) {
+function submitLeaveCancel(targetDocId, reason, picks) {
   var me = _myEmp_();
   var r = String(reason || '').trim().slice(0, 500);
   if (!r) return { success: false, message: '취소 사유를 적어 주세요.' };
   var item = _lvMyApproved_(me.id).filter(function (x) { return x.docId === String(targetDocId); })[0];
   if (!item) return { success: false, message: '취소할 휴가를 찾을 수 없습니다. 이미 취소되었을 수 있습니다.' };
-  return _apStart_('휴가취소', me, { targetDocId: item.docId, leaveType: item.leaveType, period: item.period, usedHours: item.usedHours, reason: r });
+  return _apStart_('휴가취소', me, { targetDocId: item.docId, leaveType: item.leaveType, period: item.period, usedHours: item.usedHours, reason: r }, picks);
 }
