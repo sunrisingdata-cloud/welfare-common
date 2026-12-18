@@ -10,7 +10,7 @@
 //   함수 이름 끝에 밑줄이 없는 것은 시트 메뉴에서 부르기 위해서다. 웹 화면에서 부르면 getUi 가 실패해 아무것도 하지 않는다.
 // =========================================================================
 
-var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'SLACK_APPROVAL_ON', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID', 'QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE', 'QNA_SEED_VER', 'QNA_SEED_DONE'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
+var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'SLACK_ON', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID', 'QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE', 'QNA_SEED_VER', 'QNA_SEED_DONE'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
 var SETUP_CORE_SHEETS = ['직원명부', '호봉관리', '경력상세', '기본급', '제수당', '조직설정'];
 
 function onOpen() {

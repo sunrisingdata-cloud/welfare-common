@@ -3,7 +3,7 @@
 //   → dist/<판>/manifest.json + 그 판에 들어가는 파일 사본. 판 폴더를 https 로 열리는 곳에 올리고,
 //     기관의 스크립트 속성 UPDATE_MANIFEST_URL 에 그 판의 manifest.json 주소를 넣는다(기관의 판 = 이 주소).
 //   · basic·slack: 2026-12-18 한 판으로 합쳤다 — 두 목록은 **같은 파일**(슬랙 코드 80_slackbot.js 포함, 평소 꺼짐)이고 edition 표시만 다르다.
-//     dist/slack 은 옛 주소 보존용이다. 새 기관에는 dist/basic 주소만 안내한다. 슬랙 결재는 기관 스크립트 속성 SLACK_APPROVAL_ON=Y 로 켠다.
+//     dist/slack 은 옛 주소 보존용이다. 새 기관에는 dist/basic 주소만 안내한다. 슬랙 결재는 기관 스크립트 속성 SLACK_ON=Y 로 켠다.
 //     옛 업데이트 기능이 목록 edition 이 자기 판과 다르면, 또는 기본판 목록에 80_slack_ 로 시작하는 파일이 있으면 거절하므로 두 가지를 지킨다.
 //   · edu(교육판): 슬랙 파일을 뺀다. 업데이트는 목록에 없는 파일을 지운다.
 // ※ 보안: 허용 목록에 맞는 파일만 담는다(.clasprc.json 같은 로그인 파일은 어떤 이름이어도 안 들어감).
