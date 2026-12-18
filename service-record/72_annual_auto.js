@@ -66,6 +66,7 @@ function _arAfterNightly_() { if (_arYears_(new Date()).length) _arScheduleSoon_
 
 function 자동_애뉴얼리포트() {
   _ownerOnly_(arguments[0]);
+  if (_migPending_()) return;
   _arClearJobs_();
   _SYSTEM_RUN_ = true;          // 트리거에는 로그인한 직원이 없다 — 위의 문(_ownerOnly_)을 지난 이 실행에서만 전 회원을 읽는다
   var t0 = Date.now(), made = 0, failed = 0, left = 0;
