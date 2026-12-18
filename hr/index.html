@@ -4925,7 +4925,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         const names = d.positions.map(p => p.name.trim()).filter(Boolean), rk = d.rank, dr = d.docRank || (d.docRank = {});
         const si = names.indexOf(rk.start), upto = si >= 0 ? names.slice(0, si + 1).reverse() : [];          // 결재 시작 직급부터 맨 위까지
         const pos = (label, val, none, set) => html`<select aria-label=${label} style="width:auto;min-width:180px" ?disabled=${!can} @change=${e => this._orgEdit(() => set(e.target.value))}>${none ? html`<option value="" ?selected=${!val}>${none}</option>` : ''}${[...new Set([...(val && !names.includes(val) ? [val] : []), ...names])].map(n => html`<option value=${n} ?selected=${n === val}>${n}</option>`)}</select>`;
-        return html`<div class="db-card" style="margin-bottom:14px"><h3>결재 기준(직급)</h3><p class="sub">작성자보다 높은 직급만 결재합니다. 결재는 '결재 시작 직급'부터 위로 올라갑니다. 시작 직급 단계는 위 팀 표의 팀장을 먼저 쓰고, 팀장을 정하지 않았으면 같은 팀의 그 직급 직원이 맡습니다. 같은 직급에 결재할 사람이 여럿이면 신청할 때 신청자가 고릅니다.</p>
+        return html`<div class="db-card" style="margin-bottom:14px"><h3>결재 기준(직급)</h3><p class="sub">작성자보다 높은 직급만 결재합니다. 결재는 '결재 시작 직급'부터 위로 올라갑니다. 시작 직급 단계는 위 팀 표의 팀장을 먼저 쓰고, 팀장을 정하지 않았으면 같은 팀의 그 직급 직원이 맡습니다(같은 팀에 없으면 바로 윗 직급으로 갑니다). 같은 직급에 결재할 사람이 여럿이면 신청할 때 신청자가 고릅니다.</p>
           <div style="display:grid;grid-template-columns:max-content 1fr;gap:10px 14px;align-items:center">
             <label>결재 시작 직급</label><div>${pos('결재 시작 직급', rk.start, '', v => { rk.start = v; })}</div>
             <label>전체 열람 직급</label><div>${pos('전체 열람 직급', rk.viewAll, '없음', v => { rk.viewAll = v; })}<div style="color:#64748b;font-size:12.5px;margin-top:4px">서비스기록에서 모든 기록을 볼 수 있는 직급입니다. 이 앱에서는 저장만 합니다.</div></div></div></div>
