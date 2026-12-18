@@ -16,6 +16,15 @@ function _checkInfo_() {
   out.PDF재시도트리거 = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === '재시도_PDF'; }).length;
   return out;
 }
+// 기관별 서류 문구 시트 `서류양식`(서류 | 칸 | 순서 | 문구)을 만들고 지금 기본 문구를 미리 채운다. 이미 내용이 있으면 건드리지 않는다. 쓰는 법은 README·02_forms.js.
+function 설정_서류양식시트() {
+  _editorOnly_();
+  var sh = _ensureSheet_(_OVR_SHEET_, ['서류', '칸', '순서', '문구']);
+  if (sh.getLastRow() > 1) { Logger.log('`' + _OVR_SHEET_ + '` 시트에 이미 내용이 있어 그대로 둡니다. 시트에서 직접 고치세요.'); return; }
+  var rows = _formDefaultRows_(); sh.getRange(2, 1, rows.length, 4).setValues(rows);
+  CacheService.getScriptCache().remove(_OVR_KEY_);
+  Logger.log('`' + _OVR_SHEET_ + '` 시트를 만들고 기본 문구 ' + rows.length + '줄을 채웠습니다. 바꿀 줄의 문구만 고치고(1분 안에 반영), 기본 문구 그대로 둘 줄은 지워도 됩니다.');
+}
 // 제출은 됐는데 PDF 만들기에 실패한 줄을 다시 시도한다(한 번에 10건까지). 매시간 트리거 또는 편집기에서 직접.
 function 재시도_PDF(e) { _triggerOrEditor_(e); _retryPdf_(); }
 function _retryPdf_() {
@@ -42,11 +51,11 @@ function 시험_PDF견본() {
   _editorOnly_();
   var it = DriveApp.getFoldersByName(PDF_ROOT_FOLDER_NAME), root = it.hasNext() ? it.next() : DriveApp.createFolder(PDF_ROOT_FOLDER_NAME), folder = _subFolder_(root, 'PDF견본'), out = [];
   var base = { 요청ID: 'sample000001', 회원ID: 'M0000', 회원명: '홍길동', 연도: 2027, 서명: 'data:image/png;base64,' + _SAMPLE_SIG_, 제출일시: '2027-02-03 10:20:30', 제출방식: '문자',
-    표시JSON: JSON.stringify({ 활동기간: '2025.03.04 ~ 현재 (1년 11개월)', 소속부서: '통합지원팀', 월별만남직원: '김담당' }) };
+    표시JSON: JSON.stringify({ 활동기간: '2025.03.04 ~ 현재 (1년 11개월)', 담당직원: '김담당' }) };
   var chg = _CHG_ITEMS_.map(function (x, i) { return { 항목: x, 변경: i === 2 || i === 5 ? '있음' : '없음', 내용: i === 2 ? '서울시 강남구로 이사했습니다' : i === 5 ? '운동을 시작했습니다' : '' }; });
   var cases = [
     { 서류: '가족협약서', 제출JSON: JSON.stringify({ 동의: true, 보호자성명: '홍어머니', 관계: '모', 관계기타: '' }) },
-    { 서류: '개인정보동의서', 제출JSON: JSON.stringify({ 생년월일: '1980-05-17', 수집이용: '예', 제3자제공: '아니오' }) },
+    { 서류: '개인정보동의서', 제출JSON: JSON.stringify({ 생년월일: '1980-05-17', 수집이용: '예', 민감정보: '예', 제3자제공: '아니오' }) },
     { 서류: '재등록신청서', 제출JSON: JSON.stringify({ 활동목적: '올해도 계속 활동하고 싶습니다. 취업 준비 프로그램에 더 참여하고 싶고, 건강 관리를 위한 운동 모임도 이어가고 싶습니다.', 변동: chg }) }
   ];
   cases.forEach(function (cs) { var req = {}; Object.keys(base).forEach(function (k) { req[k] = base[k]; }); req['서류'] = cs.서류; req['제출JSON'] = cs.제출JSON; var r = _buildPdf_(req, folder); out.push(cs.서류 + ' [' + r.how + '] ' + r.url); });

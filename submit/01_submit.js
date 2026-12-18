@@ -44,8 +44,9 @@ function subOpen(token) {
   if (st === '취소') return { 상태: '취소' };
   if (_expired_(req)) return { 상태: '만료' };
   var disp = _jsonOf_(req['표시JSON']), show = {};
-  ['활동기간', '소속부서', '월별만남직원'].forEach(function (k) { if (disp[k] != null) show[k] = String(disp[k]); });
-  return { 상태: '열림', 서류: String(req['서류']), 연도: String(req['연도']), 회원명: String(req['회원명']), 표시: show, 양식: _formOf_(req['서류']), 관계목록: _REL_LIST_, 변동항목: _CHG_ITEMS_, 오늘: _todayStr_(), 푸터: _formFoot_() };
+  if (disp.활동기간 != null) show.활동기간 = String(disp.활동기간);
+  if (disp.담당직원 != null || disp.월별만남직원 != null) show.담당직원 = String(disp.담당직원 != null ? disp.담당직원 : disp.월별만남직원);          // 옛 서비스기록이 채운 월별만남직원도 담당 직원 칸에 미리 보여 준다
+  return { 상태: '열림', 서류: String(req['서류']), 연도: String(req['연도']), 회원명: String(req['회원명']), 표시: show, 양식: _formOf_(req['서류'], req['회원명']), 관계목록: _REL_LIST_, 변동항목: _CHG_ITEMS_, 오늘: _todayStr_(), 푸터: _formFoot_() };
 }
 
 // ── 확인(검사) — 서류마다 필요한 칸만 받는다. 모르는 칸은 버린다. ───────────────────────────────
@@ -67,10 +68,11 @@ function _validate_(서류, a) {
   }
   if (서류 === '개인정보동의서') {
     var b = _txt_(a.생년월일, 10); if (!_validDate_(b)) return { msg: '생년월일을 올바르게 입력해 주세요.' };
-    var c1 = _txt_(a.수집이용, 4), c2 = _txt_(a.제3자제공, 4);
-    if (c1 !== '예' && c1 !== '아니오') return { msg: '수집·이용 동의 여부를 골라 주세요.' };
-    if (c2 !== '예' && c2 !== '아니오') return { msg: '제3자 제공 동의 여부를 골라 주세요.' };
-    return { clean: { 생년월일: b, 수집이용: c1, 제3자제공: c2 } };
+    var c1 = _txt_(a.수집이용, 4), c2 = _txt_(a.민감정보, 4), c3 = _txt_(a.제3자제공, 4), yn = function (x) { return x === '예' || x === '아니오'; };
+    if (!yn(c1)) return { msg: '개인정보 수집·이용 동의 여부를 골라 주세요.' };
+    if (!yn(c2)) return { msg: '민감정보 처리 동의 여부를 골라 주세요.' };
+    if (!yn(c3)) return { msg: '제3자 제공 동의 여부를 골라 주세요.' };
+    return { clean: { 생년월일: b, 수집이용: c1, 민감정보: c2, 제3자제공: c3 } };
   }
   if (서류 === '재등록신청서') {
     var purpose = _txt_(a.활동목적, 1500); if (!purpose) return { msg: '활동 목적 및 요청사항을 적어 주세요.' };
@@ -83,7 +85,7 @@ function _validate_(서류, a) {
       out.push({ 항목: _CHG_ITEMS_[i], 변경: cg, 내용: cg === '있음' ? text : '' });
     }
     var clean = { 활동목적: purpose, 변동: out };
-    if (a.활동기간 !== undefined) clean.활동기간 = _txt_(a.활동기간, 60); if (a.소속부서 !== undefined) clean.소속부서 = _txt_(a.소속부서, 40); if (a.월별만남직원 !== undefined) clean.월별만남직원 = _txt_(a.월별만남직원, 30);          // 화면이 보내지 않은 칸은 요청 때 채워 둔 기관 기록을 그대로 쓴다
+    if (a.활동기간 !== undefined) clean.활동기간 = _txt_(a.활동기간, 60); if (a.담당직원 !== undefined) clean.담당직원 = _txt_(a.담당직원, 40);          // 화면이 보내지 않은 칸은 요청 때 채워 둔 기관 기록을 그대로 쓴다
     return { clean: clean };
   }
   return { msg: '알 수 없는 서류예요.' };
@@ -91,7 +93,7 @@ function _validate_(서류, a) {
 function _summary_(서류, 이름, c, 일) {
   var ymd = function (s) { var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[1]) + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일' : String(s); };
   if (서류 === '가족협약서') return ['회원: ' + 이름, '보호자: ' + c.보호자성명 + ' (' + (c.관계 === '기타(직접 입력)' ? c.관계기타 : c.관계) + ')', '작성일: ' + ymd(일), '서명: 받음'];
-  if (서류 === '개인정보동의서') return ['동의자: ' + 이름, '수집·이용: ' + c.수집이용, '제3자 제공: ' + c.제3자제공, '작성일: ' + ymd(일), '서명: 받음'];
+  if (서류 === '개인정보동의서') return ['동의자: ' + 이름, '수집·이용: ' + c.수집이용, '민감정보: ' + c.민감정보, '제3자 제공: ' + c.제3자제공, '작성일: ' + ymd(일), '서명: 받음'];
   var ch = c.변동.filter(function (x) { return x.변경 === '있음'; }).map(function (x) { return x.항목; });
   return ['신청인: ' + 이름, '달라진 점: ' + (ch.length ? ch.join(', ') : '없음'), '신청일: ' + ymd(일), '서명: 받음'];
 }
@@ -131,9 +133,11 @@ function _pdfFolder_(req) {
 }
 function _ymdKo_(s) { var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[1]) + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일' : String(s); }
 
+// 재등록 신청서의 활동기간·담당 직원 — 회원이 화면에서 적거나 고친 값, 없으면 요청 때 채워 둔 기관 기록(옛 월별만남직원 포함)
+function _rereg2_(c, disp) { return { 활동기간: c.활동기간 != null ? c.활동기간 : disp.활동기간, 담당직원: c.담당직원 != null ? c.담당직원 : (disp.담당직원 != null ? disp.담당직원 : disp.월별만남직원) }; }
 // 서류별 본문 줄 [{t, b(굵게), s(작게), c(가운데)}] — 화면과 같은 문구(02_forms.js)에서 만든다.
 function _pdfLines_(req, c, 일) {
-  var f = _formOf_(req['서류']), 이름 = String(req['회원명']), 서류 = String(req['서류']), disp = _jsonOf_(req['표시JSON']), L = [];
+  var f = _formOf_(req['서류'], req['회원명']), 이름 = String(req['회원명']), 서류 = String(req['서류']), disp = _jsonOf_(req['표시JSON']), L = [];
   var kv = function (k, v) { L.push({ t: k + ': ' + v }); };
   if (서류 === '가족협약서') {
     L.push({ t: _fillName_(f.서문, 이름) });
@@ -144,13 +148,13 @@ function _pdfLines_(req, c, 일) {
     kv('동의자 성명', 이름); kv('생년월일', c.생년월일); L.push({ t: '' });
     L.push({ t: f.서문 });
     f.항목.forEach(function (s) { L.push({ t: s.제목, b: true }); s.줄.forEach(function (x) { L.push({ t: x }); }); });
-    L.push({ t: '' }); L.push({ t: f.질문1.제목, b: true }); L.push({ t: f.질문1.문장 + '  → ' + c.수집이용 });
-    L.push({ t: f.질문2.제목, b: true }); L.push({ t: f.질문2.문장 + '  → ' + c.제3자제공 });
-    L.push({ t: f.안내, s: true }); L.push({ t: '' }); kv('작성일', _ymdKo_(일));
+    L.push({ t: '' });
+    [['질문1', c.수집이용], ['질문2', c.민감정보], ['질문3', c.제3자제공]].forEach(function (q) { L.push({ t: f[q[0]].제목, b: true }); L.push({ t: f[q[0]].문장 + '  → ' + (q[1] || '답 없음') }); });
+    L.push({ t: '' }); kv('작성일', _ymdKo_(일));
   } else {
     L.push({ t: f.서문 }); L.push({ t: '' });
-    var d2 = { 활동기간: c.활동기간 != null ? c.활동기간 : disp.활동기간, 소속부서: c.소속부서 != null ? c.소속부서 : disp.소속부서, 월별만남직원: c.월별만남직원 != null ? c.월별만남직원 : disp.월별만남직원 };
-    kv('성명', 이름); if (d2.활동기간) kv('활동기간', d2.활동기간); if (d2.소속부서) kv('소속부서', d2.소속부서); if (d2.월별만남직원) kv('월별만남직원', d2.월별만남직원);
+    var d2 = _rereg2_(c, disp);
+    kv('성명', 이름); if (d2.활동기간) kv('활동기간', d2.활동기간); if (d2.담당직원) kv('담당 직원', d2.담당직원);
     L.push({ t: '' }); L.push({ t: '▷ 활동목적 및 요청사항', b: true }); L.push({ t: c.활동목적 }); L.push({ t: '' });
     L.push({ t: '변동사항', b: true });
     c.변동.forEach(function (x) { L.push({ t: '· ' + x.항목 + ': ' + (x.변경 === '있음' ? '예 — ' + x.내용 : '아니요') }); });
@@ -180,7 +184,7 @@ function _pdfPages_(blob) {
   try { var m = blob.getDataAsString('ISO-8859-1').match(/\/Type\s*\/Page(?![A-Za-z])/g); return m ? m.length : 0; } catch (e) { return 0; }
 }
 function _buildPdf_(req, folderOverride) {
-  var c = _jsonOf_(req['제출JSON']), f = _formOf_(req['서류']); if (!f || !c || !Object.keys(c).length) throw new Error('제출 내용이 없습니다.');
+  var c = _jsonOf_(req['제출JSON']), f = _formOf_(req['서류'], req['회원명']); if (!f || !c || !Object.keys(c).length) throw new Error('제출 내용이 없습니다.');
   var 일 = _str_(req['제출일시']).slice(0, 10), tmpName = '서류_' + String(req['요청ID']).slice(0, 8);
   var doc = DocumentApp.create(tmpName), docId = doc.getId();
   try {

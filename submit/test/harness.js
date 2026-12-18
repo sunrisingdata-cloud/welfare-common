@@ -33,7 +33,7 @@ function makeEnv(props, shared) {
     console, Logger: { log: s => console.log(s) },
     SpreadsheetApp: { openById: () => ss },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in p ? p[k] : null), setProperty: (k, v) => { p[k] = v; } }) },
-    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Utilities: {
       formatDate: (d, tz, f) => { const x = new Date(d.getTime() + 9 * 3600e3), q = n => String(n).padStart(2, '0'); const ymd = x.getUTCFullYear() + '-' + q(x.getUTCMonth() + 1) + '-' + q(x.getUTCDate()); return f === 'yyyy-MM-dd' ? ymd : ymd + ' ' + q(x.getUTCHours()) + ':' + q(x.getUTCMinutes()) + ':' + q(x.getUTCSeconds()); },
