@@ -27,12 +27,12 @@ function _dbNum_(v) {
 function _dbCached_(key, ttl, force, fn) {
   const cache = CacheService.getScriptCache();
   if (!force) {
-    try { const hit = cache.get(key); if (hit) return JSON.parse(hit); } catch (e) {}
+    try { const hit = cache.get(_ck_(key)); if (hit) return JSON.parse(hit); } catch (e) {}
   }
   const out = fn();
   try {
     const s = JSON.stringify(out);
-    if (s.length < 90000) cache.put(key, s, ttl); // 항목당 100KB 한도
+    if (s.length < 90000) cache.put(_ck_(key), s, ttl); // 항목당 100KB 한도
   } catch (e) {}
   return out;
 }
@@ -416,13 +416,13 @@ function saveSubsidyAllocation(year, amount, note) {
     const sh = _dbSubsidySheet_(true);
     const cur = _dbReadAlloc_(year);
     let by = '';
-    try { by = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    try { by = _whoEmail_() || ''; } catch (e) {}
     const now = Utilities.formatDate(new Date(), 'GMT+9', 'yyyy-MM-dd HH:mm');
     const vals = [[year, amt, note || '', now, by]];
     const row = cur ? cur.row : sh.getLastRow() + 1;
     sh.getRange(row, 4).setNumberFormat('@'); // 수정일시가 날짜로 자동 변환되지 않게 텍스트로
     sh.getRange(row, 1, 1, 5).setValues(vals);
-    try { CacheService.getScriptCache().remove('db:subsidy:' + year); } catch (e) {}
+    try { CacheService.getScriptCache().remove(_ck_('db:subsidy:' + year)); } catch (e) {}
     return { success: true, message: year + '년 보조금 배정액을 저장했습니다.' };
   } finally { lock.releaseLock(); }
 }

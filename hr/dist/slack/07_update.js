@@ -5,7 +5,8 @@
 //   안전 장치: 메뉴·운영 시트·마스터 확인 → 주소(https, 허용 주소) → 목록의 앱·판·파일 이름·종류·버전 확인 → 지문(SHA-256) 대조 →
 //             보안 설정 변경·지워지는 파일 경고 → 사용자 확인 → (잠금) 코드 스냅샷(시트에 보관) → 시트 백업 사본 → 교체 → 새 버전 → 배포 옮기기
 //             → 그 뒤에만 되돌리기 정보 저장. 중간 실패 시 스냅샷으로 자동 복구.
-//   판(basic/slack): 목록의 edition 이 지금 판(_appEdition_)과 다르면 [업데이트 적용]은 거절 — 판은 [판 바꾸기]로만 바꾼다.
+//   판(2026-12-18 한 판으로 합침): dist/basic·dist/slack 목록은 같은 파일이고 edition 표시만 다르다(옛 코드가 받도록 남김).
+//   목록의 edition 은 형식 확인에만 쓰고 지금 결재 방식과 비교하지 않는다. 슬랙 결재 켜고 끄기는 스크립트 속성 SLACK_ON.
 //   주의: 코드를 바꾸는 순간부터 시간 트리거·시트 메뉴는 새 코드로 돈다. 그래서 트리거 진입 함수는 구조 업데이트가 남아 있으면 건너뛴다(_migPending_, 08_migrate.js).
 //   ※ 실제 구글 계정에서 아직 시험하지 않았다(Apps Script API 사용 설정, 기본 클라우드 프로젝트의 API 허용, 교체 뒤 속성·트리거·실행 계정 유지).
 // =========================================================================
@@ -70,7 +71,6 @@ function _updGt_(a, b) {
   for (var i = 0; i < Math.max(pa.length, pb.length); i++) { var d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0; }
   return false;
 }
-function _updEditionName_(e) { return e === 'slack' ? '슬랙판(슬랙 결재)' : '기본판(앱 결재)'; }
 // 새 appsscript.json 에서 바뀌는 보안 설정(권한 범위·웹앱 접근/실행 계정)
 function _updManifestChanges_(curFiles, newFiles) {
   var get = function (files) { var f = files.filter(function (x) { return x.name === 'appsscript'; })[0]; try { return f ? JSON.parse(f.source) : {}; } catch (e) { return {}; } };
@@ -110,13 +110,6 @@ function _updSnapLoad_(id) {
   if (!parts.length) return null;
   try { return JSON.parse(parts.map(function (r) { return String(r[2]); }).join('')); } catch (e) { return null; }
 }
-// 판을 바꾸기 전에 알릴 것: 진행 중인 앱 결재, 결재 중인 출근부
-function _updPendingInfo_() {
-  var n = 0, ac = 0;
-  try { n = _apAll_().filter(function (x) { return x.j.state === '진행'; }).length; } catch (e) {}
-  try { ac = _acRows_().filter(function (r) { var j = _acJson_(r['결재JSON'], {}) || {}; return !String(r['해제일시'] || '') && j.state === '진행'; }).length; } catch (e) {}
-  return { app: n, attClose: ac };
-}
 // 시트 메뉴에서만 · 운영 시트에서만(백업 사본에서 누르면 운영 시트를 건드리게 되므로) · 마스터 관리자만 → ui | null
 function _updGuard_(title) {
   var ui = _setupUi_();
@@ -131,31 +124,22 @@ function _updGuard_(title) {
 function updateCheck() {
   var ui = _updGuard_('업데이트 확인'); if (!ui) return;
   try {
-    var m = _updManifest_().m, ed = _appEdition_();
-    var msg = '지금 버전: ' + APP_VERSION + ' · ' + _updEditionName_(ed) + '\n목록 버전: ' + m.version + ' · ' + _updEditionName_(m.edition);
-    if (m.edition !== ed) msg += '\n\n⚠ 업데이트 주소가 다른 판의 목록을 가리킵니다. [업데이트 적용]은 하지 않습니다. 판을 바꾸려는 것이면 [판 바꾸기]를 쓰세요.';
-    else msg += _updGt_(m.version, APP_VERSION) ? '\n\n업데이트할 수 있습니다.' : '\n\n최신입니다.';
+    var m = _updManifest_().m;
+    var msg = '지금 버전: ' + APP_VERSION + '\n목록 버전: ' + m.version;
+    msg += _updGt_(m.version, APP_VERSION) ? '\n\n업데이트할 수 있습니다.' : '\n\n최신입니다.';
     if (m.notes) msg += '\n\n변경 안내:\n' + String(m.notes).slice(0, 800);
     ui.alert('업데이트 확인', msg, ui.ButtonSet.OK);
   } catch (e) { ui.alert('업데이트 확인 실패', String(e.message || e), ui.ButtonSet.OK); }
 }
-function updateApply() { return _updRun_('update'); }
-function updateSwitchEdition() { return _updRun_('switch'); }
+function updateApply() { return _updRun_(); }
 
-// mode: 'update' = 같은 판의 새 버전만 / 'switch' = 다른 판의 목록으로 바꾸기(같거나 새 버전)
-function _updRun_(mode) {
-  var title = mode === 'update' ? '업데이트 적용' : '판 바꾸기';
+function _updRun_() {
+  var title = '업데이트 적용';
   var ui = _updGuard_(title); if (!ui) return { success: false, reason: 'guard' };
   var scriptId = ScriptApp.getScriptId(), lock = null, replaced = false, snapshot = null;
   try {
-    var got = _updManifest_(), m = got.m, ed = _appEdition_();
-    if (mode === 'update') {
-      if (m.edition !== ed) { ui.alert(title, '업데이트 주소가 ' + _updEditionName_(m.edition) + ' 목록입니다. 이 기관은 ' + _updEditionName_(ed) + '이라 적용하지 않았습니다.\n주소가 잘못됐다면 스크립트 속성 UPDATE_MANIFEST_URL 을 고치고, 판을 바꾸려는 것이면 [판 바꾸기]를 쓰세요.', ui.ButtonSet.OK); return { success: false, reason: 'edition' }; }
-      if (!_updGt_(m.version, APP_VERSION)) { ui.alert(title, '이미 최신 버전입니다(' + APP_VERSION + ').', ui.ButtonSet.OK); return { success: false, reason: 'latest' }; }
-    } else {
-      if (m.edition === ed) { ui.alert(title, '업데이트 주소가 지금과 같은 판(' + _updEditionName_(ed) + ')의 목록입니다. 먼저 스크립트 속성 UPDATE_MANIFEST_URL 을 바꿀 판의 목록 주소로 고쳐 주세요.', ui.ButtonSet.OK); return { success: false, reason: 'same-edition' }; }
-      if (_updGt_(APP_VERSION, m.version)) { ui.alert(title, '바꿀 판의 목록(' + m.version + ')이 지금 버전(' + APP_VERSION + ')보다 오래됐습니다. 그 판의 새 목록이 나온 뒤에 바꿔 주세요.', ui.ButtonSet.OK); return { success: false, reason: 'older' }; }
-    }
+    var got = _updManifest_(), m = got.m;
+    if (!_updGt_(m.version, APP_VERSION)) { ui.alert(title, '이미 최신 버전입니다(' + APP_VERSION + ').', ui.ButtonSet.OK); return { success: false, reason: 'latest' }; }
     var depId = _updProps_().getProperty(UPD_PROP.DEPLOYMENT_ID);
     if (!depId) throw new Error('웹앱 배포 ID(스크립트 속성 DEPLOYMENT_ID)가 없습니다. 설치 안내에 따라 넣어 주세요.');
 
@@ -166,8 +150,6 @@ function _updRun_(mode) {
       if (_updSha_(r.getContent()) !== String(f.sha256 || '').toLowerCase()) throw new Error(f.name + ' 파일의 지문이 목록과 다릅니다. 중단합니다.');
       return { name: f.name, type: f.type, source: r.getContentText('UTF-8') };
     });
-    var hasSlack = files.some(function (f) { return /^8\d_slack_/.test(f.name); });
-    if ((m.edition === 'slack') !== hasSlack) throw new Error('목록의 판 표시와 파일 구성이 맞지 않습니다. 중단합니다.');
     var vf = files.filter(function (f) { return f.name === '06_version'; })[0], vm = /var APP_VERSION = '([^']*)';/.exec(vf.source);
     if (!vm || vm[1] !== m.version) throw new Error('목록의 버전과 코드에 적힌 버전이 다릅니다. 중단합니다.');
 
@@ -175,13 +157,7 @@ function _updRun_(mode) {
     var cur = _updApi_('GET', scriptId + '/content');
     var warn = _updManifestChanges_(cur.files || [], files);
     var gone = (cur.files || []).map(function (f) { return f.name; }).filter(function (n) { return !files.some(function (f) { return f.name === n; }); });
-    var msg = mode === 'update' ? APP_VERSION + ' → ' + m.version + ' 로 바꿉니다.' : _updEditionName_(ed) + ' → ' + _updEditionName_(m.edition) + ' (' + m.version + ') 으로 바꿉니다.';
-    if (mode === 'switch') {
-      var pi = _updPendingInfo_();
-      msg += '\n\n' + (m.edition === 'slack'
-        ? '· 바꾼 뒤에는 휴가·외근을 슬랙으로만 신청합니다(앱 신청 메뉴가 사라짐). 진행 중인 앱 결재 ' + pi.app + '건은 결재함에서 끝까지 처리할 수 있습니다.\n· 출근부 확정은 슬랙 결재 봇으로 올라갑니다 — 슬랙 결재 봇 주소·비밀값(스크립트 속성 두 개, 슬랙판 설치 안내 참고)을 넣어야 합니다.'
-        : '· 바꾼 뒤에는 휴가·외근을 앱에서 신청합니다. 슬랙 결재 봇은 더 이상 이 앱을 부르지 않습니다.' + (pi.attClose ? '\n· 결재 중인 출근부 ' + pi.attClose + '건은 슬랙 봇이 마저 처리하거나, 출근부 화면에서 회수한 뒤 다시 확정하세요.' : ''));
-    }
+    var msg = APP_VERSION + ' → ' + m.version + ' 로 바꿉니다.';
     if (gone.length) msg += '\n\n⚠ 새 목록에 없는 파일은 지워집니다: ' + gone.join(', ');
     if (warn.length) msg += '\n\n⚠ 보안 관련 설정이 바뀝니다. 내용을 확인하세요.\n' + warn.join('\n');
     msg += '\n\n먼저 코드와 시트를 백업합니다. 적용 뒤 메뉴 [구조 업데이트 실행]까지 마쳐야 자동 실행(새벽 휴가 부여 등)이 다시 돕니다.';
@@ -195,18 +171,18 @@ function _updRun_(mode) {
     var sv = (snapshot.files || []).filter(function (f) { return f.name === '06_version'; })[0], svm = sv && /var APP_VERSION = '([^']*)';/.exec(sv.source || '');
     if (!svm || svm[1] !== APP_VERSION) { ui.alert(title, '그 사이 다른 업데이트가 먼저 끝났습니다(지금 코드 ' + (svm ? svm[1] : '?') + '). 아무것도 바꾸지 않았습니다. 시트를 새로고침한 뒤 [업데이트 확인]으로 지금 버전을 확인해 주세요.', ui.ButtonSet.OK); return { success: false, reason: 'raced' }; }
     var snapId = _updSnapSave_(snapshot);
-    var backupName = _updBackupSheet_(mode === 'update' ? '업데이트 전' : '판 바꾸기 전');
+    var backupName = _updBackupSheet_('업데이트 전');
     var dep = _updApi_('GET', scriptId + '/deployments/' + depId), prevVer = String((dep.deploymentConfig || {}).versionNumber || '');
 
     _updApi_('PUT', scriptId + '/content', { files: _updClean_(files) });
     replaced = true;
-    var ver = _updApi_('POST', scriptId + '/versions', { description: (mode === 'update' ? 'update ' : 'switch ' + m.edition + ' ') + m.version });
-    _updApi_('PUT', scriptId + '/deployments/' + depId, { deploymentConfig: { scriptId: scriptId, versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'v' + m.version + ' ' + m.edition } });
+    var ver = _updApi_('POST', scriptId + '/versions', { description: 'update ' + m.version });
+    _updApi_('PUT', scriptId + '/deployments/' + depId, { deploymentConfig: { scriptId: scriptId, versionNumber: ver.versionNumber, manifestFileName: 'appsscript', description: 'v' + m.version } });
     replaced = false;
     _updProps_().setProperty(UPD_PROP.BACKUP_FILE_ID, snapId);          // 끝까지 성공한 뒤에만 되돌리기 정보를 바꾼다(중간 실패면 지난번 정보가 그대로 남는다)
     _updProps_().setProperty(UPD_PROP.PREV_VERSION_NUMBER, prevVer);
-    ui.alert(title + ' 완료', m.version + ' (' + _updEditionName_(m.edition) + ') 을 적용했습니다.\n백업 사본: ' + backupName + '\n\n지금 시트를 새로고침한 뒤 메뉴 [구조 점검(미리보기)] → [구조 업데이트 실행]을 눌러 주세요. 그 전에는 자동 실행이 쉬습니다.', ui.ButtonSet.OK);
-    return { success: true, version: m.version, edition: m.edition };
+    ui.alert(title + ' 완료', m.version + ' 을 적용했습니다.\n백업 사본: ' + backupName + '\n\n지금 시트를 새로고침한 뒤 메뉴 [구조 점검(미리보기)] → [구조 업데이트 실행]을 눌러 주세요. 그 전에는 자동 실행이 쉬습니다.', ui.ButtonSet.OK);
+    return { success: true, version: m.version };
   } catch (e) {
     var extra = '';
     if (replaced && snapshot) {          // 코드를 바꾼 뒤 버전·배포가 실패 → 메뉴·트리거(새 코드)와 웹앱(옛 배포)이 어긋나지 않게 되돌린다

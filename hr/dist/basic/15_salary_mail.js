@@ -15,7 +15,7 @@ function sendSalaryEmail(empId, subject, htmlBody) {
       }
     }
     if (!email) return { success: false, message: '이메일 없음' };
-    MailApp.sendEmail({ to: email, subject: subject, htmlBody: htmlBody });
+    _sendMail_({ to: email, subject: subject, htmlBody: htmlBody });
     return { success: true, message: email };
   } catch (e) {
     return { success: false, message: e.toString() };

@@ -56,13 +56,13 @@ function _requireOrgNameForLeave_() {
 function getOrgProfile() {
   if (!getMyRole()) throw new Error('이 시스템은 등록된 직원만 이용할 수 있습니다.');
   var cache = null; try { cache = CacheService.getScriptCache(); } catch (e) {}
-  var hit = null; try { hit = cache && cache.get(PROFILE_CACHE_KEY); } catch (e) {}
+  var hit = null; try { hit = cache && cache.get(_ck_(PROFILE_CACHE_KEY)); } catch (e) {}
   var base;
   if (hit) { try { base = JSON.parse(hit); } catch (e) { base = null; } }
   if (!base) {
     var kv = _profileRead_();
     base = { name: String(kv['기관명'] || '').trim(), logo: _profileLogo_(kv), updatedAt: kv['수정일시'] || '' };
-    try { var s = JSON.stringify(base); if (cache && s.length < 90000) cache.put(PROFILE_CACHE_KEY, s, 300); } catch (e) {}
+    try { var s = JSON.stringify(base); if (cache && s.length < 90000) cache.put(_ck_(PROFILE_CACHE_KEY), s, 300); } catch (e) {}
   }
   return { name: base.name, logo: base.logo, updatedAt: base.updatedAt, canEdit: isMaster_(), edition: _appEdition_(), rules: _instRules_(), version: APP_VERSION };
 }
@@ -90,7 +90,7 @@ function saveOrgProfile(p) {
     rows.push(['로고조각수', String(chunks.length)]);
     chunks.forEach(function (c, idx) { rows.push(['로고조각' + (idx + 1), c]); });
     Object.keys(kv).forEach(function (k) { if (k === '기관명' || /^로고조각/.test(k) || k === '수정일시' || k === '수정자') return; rows.push([k, kv[k]]); });          // 다른 항목(기관 규칙 등)은 그대로 남긴다
-    var who = ''; try { who = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    var who = ''; try { who = _whoEmail_() || ''; } catch (e) {}
     rows.push(['수정일시', Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss')]);
     rows.push(['수정자', who]);
 
@@ -100,10 +100,10 @@ function saveOrgProfile(p) {
     SpreadsheetApp.flush();
     var back = _profileRead_();          // 방금 쓴 것을 다시 읽어 확인 — 긴 글자가 잘리거나 시트가 값을 바꿔 저장한 경우를 잡는다
     if (String(back['기관명'] || '') !== name || _profileLogo_(back) !== logo) {
-      try { CacheService.getScriptCache().remove(PROFILE_CACHE_KEY); } catch (e) {}
+      try { CacheService.getScriptCache().remove(_ck_(PROFILE_CACHE_KEY)); } catch (e) {}
       return { success: false, message: '저장한 내용을 다시 읽어 확인하지 못했습니다. 다시 시도해 주세요. 계속되면 로고를 더 작은 그림으로 바꿔 보세요.' };
     }
-    try { CacheService.getScriptCache().remove(PROFILE_CACHE_KEY); } catch (e) {}
+    try { CacheService.getScriptCache().remove(_ck_(PROFILE_CACHE_KEY)); } catch (e) {}
     return { success: true, name: name, hasLogo: !!logo };
   } finally {
     lock.releaseLock();

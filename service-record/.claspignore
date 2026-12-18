@@ -1,0 +1,5 @@
+# Apps Script 로 올릴 파일만. docs/ · 마크다운 · 미리보기 html 제외.
+**/**
+!*.js
+!index.html
+!appsscript.json

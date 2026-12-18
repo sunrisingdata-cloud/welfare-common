@@ -69,7 +69,7 @@ function sendPayslipEmails(year, month, force) {
       if (!email) { failed++; failList.push(e.name + '(이메일없음)'); _pcLogSend_(year, month, id, e.name, '', false, st.round, '전체', '이메일 없음'); return; }
       const html = _buildPayslipHtml_(e, year, month);
       try {
-        MailApp.sendEmail({ to: email, subject: e.name + '님 ' + year + '년 ' + month + '월 급여명세서', htmlBody: html });
+        _sendMail_({ to: email, subject: e.name + '님 ' + year + '년 ' + month + '월 급여명세서', htmlBody: html });
         sent++;
         _pcLogSend_(year, month, id, e.name, email, true, st.round, '전체', '');
       } catch (ex) {
@@ -106,7 +106,7 @@ function sendPayslipEmail(year, month, empId, force) {
     const email = _payslipEmailMap_()[id];
     if (!email) { _pcLogSend_(year, month, id, e.name, '', false, st.round, '개별', '이메일 없음'); return { success: false, message: e.name + '님의 이메일이 직원명부에 없습니다.' }; }
     try {
-      MailApp.sendEmail({ to: email, subject: e.name + '님 ' + year + '년 ' + month + '월 급여명세서', htmlBody: _buildPayslipHtml_(e, year, month) });
+      _sendMail_({ to: email, subject: e.name + '님 ' + year + '년 ' + month + '월 급여명세서', htmlBody: _buildPayslipHtml_(e, year, month) });
     } catch (ex) {
       _pcLogSend_(year, month, id, e.name, email, false, st.round, '개별', ex.toString());
       return { success: false, message: '발송 실패: ' + ex.toString() };

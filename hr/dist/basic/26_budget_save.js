@@ -104,7 +104,7 @@ function applyReplanBudget(year, overrides) {
   try {
     const ss = SpreadsheetApp.openById(SS_ID);
     const now = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
-    let who = ''; try { who = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    let who = ''; try { who = _whoEmail_() || ''; } catch (e) {}
     const saved = _savedBudgetOf_(year);
     const rows = (getBudgetData(year, overrides).rows || []).map(function (r) { return Object.assign({}, r, { welfare: saved.welfare[String(r.empId)] || 0 }); });
     if (!rows.length) throw new Error('소요예산을 계산할 직원이 없습니다.');
