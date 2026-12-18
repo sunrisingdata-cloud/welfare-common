@@ -1,8 +1,8 @@
 {
   "app": "sunrising-common-hr",
   "edition": "slack",
-  "version": "0.3.0",
-  "notes": "0.3.0: 직원 도움말·질문(Q&A·FAQ) 추가 — 이미 쓰던 기관은 편집기에서 설정_질문답변시작 한 번 실행, AI 답은 스크립트 속성 QNA_AI_KEY. 슬랙 결재는 한 판으로 합침(기본 꺼짐, 스크립트 속성 SLACK_ON=Y + 봇 값으로 켬), [판 바꾸기] 메뉴 없앰.",
+  "version": "0.3.1",
+  "notes": "0.3.1: 결재선을 직급 기준으로 정할 수 있음(설정 › 조직 설정 맨 아래 '직급 기준으로 바꾸기' — 고르지 않으면 지금처럼 사람 지정). 같은 직급 결재자가 여럿이면 신청할 때 직원이 고름. 업무 분장 편집은 직급 방식 기관에서 결재 시작 직급 이상.",
   "files": [
     {
       "name": "00_config",
@@ -44,7 +44,7 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "dbef276f5c5117410f085996d37791b690cc7162f539975bc2b9b67eeebb0d73"
+      "sha256": "88860d1ea07f6a54c16fbcc342f72fefa9363a45807e84361fc87f68e1f483c8"
     },
     {
       "name": "07_update",
@@ -248,7 +248,7 @@
       "name": "41_attendance_close",
       "type": "SERVER_JS",
       "url": "41_attendance_close.js",
-      "sha256": "d1b38762c7ee732a8ec93d1d8daef0078f9a81105e47a324d04f10e5fb060f71"
+      "sha256": "c7841a3a8626d7734ab11b68db3bdd2110ceb58387b468504ab01237063f4f7b"
     },
     {
       "name": "42_overtime_input",
@@ -272,7 +272,7 @@
       "name": "45_duties",
       "type": "SERVER_JS",
       "url": "45_duties.js",
-      "sha256": "19fe5bb4900b07d40785bd153d34c2a8438c57fb83f62688ed8776b578bbe44c"
+      "sha256": "28dbe8e2b77648f2bf6d5e34d6fdea5d145a44993edf72901d980502db338885"
     },
     {
       "name": "46_leave_types",
@@ -290,7 +290,7 @@
       "name": "48_org",
       "type": "SERVER_JS",
       "url": "48_org.js",
-      "sha256": "7efe41f543b943643d6f3e2fbadf8f4e7e06f8ecfe79f565b53fa1d60c6efdab"
+      "sha256": "7b13ca1d3f2e4641ec88cbc635b30ffe78bb6280b5a3b0fbc6dd2f9f65550f7d"
     },
     {
       "name": "50_approval_core",
@@ -302,7 +302,7 @@
       "name": "51_approval_store",
       "type": "SERVER_JS",
       "url": "51_approval_store.js",
-      "sha256": "4395727e12e0fdd809af01d1bde0bd19c12567cda1e7a607524be75936b3c6ea"
+      "sha256": "a57f93aa3e85fcd143893a86d17d46fd92d38d6a43223f9470487ec1a65fce41"
     },
     {
       "name": "52_approval_notify",
@@ -314,13 +314,13 @@
       "name": "53_leave_req",
       "type": "SERVER_JS",
       "url": "53_leave_req.js",
-      "sha256": "9bdd14a6bcfd710c67e1108e0fcacb6f3af6357e57dd0a23807cfe9d7e5c3ecf"
+      "sha256": "bbcfcd12734e6fb32261056b3df7c62f23b707357c76952b37427ac565a70918"
     },
     {
       "name": "54_field_req",
       "type": "SERVER_JS",
       "url": "54_field_req.js",
-      "sha256": "214b972545a7d727fbbefbba595a377496751b21be6ccc37e92d13e6b7a3ad18"
+      "sha256": "34eb39dfa1cb489c22a59030b5aae79b1e7e7549d826a3018376281c72cd9cc7"
     },
     {
       "name": "55_unpaid_carry",
@@ -362,7 +362,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "ab871dbb7ec9f308ec28996fba6c3bc6cea7e5c06db1d8196810503f1598af19"
+      "sha256": "acf19e86d6d0bdd10b8b6976f7f768f77b0b970df0cb3f2b5e6674b3cb80c0f2"
     }
   ]
 }

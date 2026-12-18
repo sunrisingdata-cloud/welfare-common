@@ -4419,6 +4419,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       _lrBlank() { return { leaveType: '', form: '일단위', startDate: '', endDate: '', startTime: '09:00', endTime: '13:00', reason: '', delegate: '' }; }
       _lrOpen() {
         this.rqMsg = ''; this.lrNeed = null;
+        this.lrPicks = {};
         this.lrForm = { ...(this.lrForm || this._lrBlank()), delegate: '' };          // 다른 화면에 갔다 오면 예전 위임 선택은 버린다(질문 없이 접수되지 않게)
         this._rqCall('getLeaveRequestInfo', [], d => { this.lrInfo = d; if (d.types.length && !d.types.some(t => t.name === this.lrForm.leaveType)) this.lrForm = { ...this.lrForm, leaveType: d.types[0].name }; });
         this.lrCancel = null;
@@ -4430,7 +4431,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       }
       _lrSubmit() {
         const f = this.lrForm;
-        this._rqCall('submitLeaveRequest', [f], r => {
+        this._rqCall('submitLeaveRequest', [{ ...f, picks: this.lrPicks || {} }], r => {
           if (r && r.needDelegate) { this.lrNeed = r.targets; this.rqMsg = ''; return; }          // 오류가 아니라 아래 '결재 위임' 칸으로 묻는다
           if (!r || !r.success) { this.rqMsg = (r && r.message) || '신청하지 못했습니다.'; return; }
           this.lrNeed = null;
@@ -4440,16 +4441,27 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         });
       }
       _lrCancelReq(x) {
+        if (this._apNeedPick(this.lrInfo && this.lrInfo.approval && this.lrInfo.approval['휴가'], this.lrPicks)) { alert('결재자를 먼저 골라 주세요(휴가 취소 신청 위쪽 칸).'); return; }
         const v = prompt(x.leaveType + ' ' + x.period + ' 휴가를 취소 신청합니다.\n취소 사유를 적어 주세요(필수).', '');
         if (v === null) return;
         if (!v.trim()) { alert('취소 사유를 적어 주세요.'); return; }
-        this._rqCall('submitLeaveCancel', [x.docId, v], r => {
+        this._rqCall('submitLeaveCancel', [x.docId, v, this.lrPicks || {}], r => {
           if (!r || !r.success) { this.rqMsg = (r && r.message) || '신청하지 못했습니다.'; return; }
           alert(r.self ? '바로 취소되었습니다(본인 전결).' : '취소 신청했습니다. ' + r.approver + ' 님에게 결재 요청이 갔습니다.');
           this._lrOpen();
         });
       }
       _rqLabel(t) { return html`<label style="display:block;margin:12px 0 4px;font-weight:700">${t}</label>`; }
+      // 직급 방식 결재선(서버 getApprovalPreview): 거칠 직급 옆에 사람 이름, 같은 직급에 후보가 여럿이면 드롭다운으로 고른다. picks = {직급: 직원ID}
+      _apHasPick(pv) { return !!pv && !!pv.rank && pv.steps.some(s => s.candidates.length); }
+      _apNeedPick(pv, picks) { return !!pv && !!pv.rank && pv.steps.some(s => s.candidates.length && !(picks || {})[s.rank]); }
+      _apPickUi(pv, picks, set, disabled) {
+        if (!pv || !pv.rank || !pv.steps.length) return '';
+        const pk = picks || {};
+        return html`${this._rqLabel('결재자')}<div style="display:flex;flex-direction:column;gap:8px">${pv.steps.map(s => html`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="min-width:64px;color:#64748b">${s.rank}</span>
+          ${s.candidates.length ? html`<select aria-label="${s.rank} 결재자" ?disabled=${disabled} style="width:auto;min-width:200px" @change=${e => set({ ...pk, [s.rank]: e.target.value })}><option value="" ?selected=${!pk[s.rank]}>선택</option>${s.candidates.map(c => html`<option value=${c.id} ?selected=${pk[s.rank] === c.id}>${c.name}${c.team ? ' (' + c.team + ')' : ''}</option>`)}</select>` : html`<b>${s.name}</b>`}</div>`)}</div>
+          ${this._apHasPick(pv) ? html`<div style="color:#64748b;font-size:12.5px;margin-top:6px">같은 직급에 결재할 수 있는 분이 여럿이라 직접 골라야 합니다.</div>` : ''}`;
+      }
       _renderLeaveRequest() {
         const d = this.lrInfo, f = this.lrForm || this._lrBlank(), can = !this.rqBusy;
         const inp = (k, type, label) => html`${this._rqLabel(label)}<input type=${type} .value=${f[k] || ''} ?disabled=${!can} style="width:100%;max-width:260px" @change=${e => this._lrSet({ [k]: e.target.value })}>`;
@@ -4466,25 +4478,26 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
               : html`${inp('endDate', 'date', '종료일 (하루면 비워 두세요)')}<div style="color:#64748b;font-size:12.5px;margin-top:6px">주말·공휴일은 빼고 근무일만 계산합니다.</div>`}
             ${this._rqLabel('사유')}
             <textarea rows="3" style="width:100%" ?disabled=${!can} placeholder="결재하는 분만 봅니다. 메일에는 들어가지 않습니다." .value=${f.reason || ''} @input=${e => { this.lrForm = { ...this.lrForm, reason: e.target.value }; }}></textarea>
+            ${this._apPickUi(d.approval && d.approval['휴가'], this.lrPicks, p => { this.lrPicks = p; this.requestUpdate(); }, !can)}
             ${d.genderMissing ? html`<div style="color:#64748b;font-size:12.5px;margin-top:8px">보건휴가가 목록에 없으면 인사 담당자에게 인사정보의 성별 입력을 요청해 주세요.</div>` : ''}
             ${this.lrNeed ? html`<div style="margin-top:14px;padding:10px 12px;border-radius:10px;background:#eef3ff;color:#2f4b8f;font-size:13.5px">2일 이상 휴가는 그동안 결재를 맡길 사람을 골라야 신청됩니다. 맡기지 않으려면 '위임 안 함'을 고르세요.</div>${this._rqLabel('결재 위임')}
               <select ?disabled=${!can} @change=${e => { this.lrForm = { ...this.lrForm, delegate: e.target.value }; this.requestUpdate(); }}><option value="" ?selected=${!f.delegate}>선택</option>${this.lrNeed.map(t => html`<option value=${t.id} ?selected=${f.delegate === t.id}>${t.name}에게 위임</option>`)}<option value="none" ?selected=${f.delegate === 'none'}>위임 안 함</option></select>
               <div style="color:#64748b;font-size:12.5px;margin-top:6px">위임하면 휴가 기간에 올라오는 결재가 그분에게 갑니다. 이미 올라온 결재는 그대로 남습니다.</div>` : ''}
-            <div style="margin-top:18px"><button class="btn btn-primary" ?disabled=${!can || !f.startDate || (this.lrNeed && !f.delegate)} @click=${() => this._lrSubmit()}>${this.rqBusy ? '처리 중…' : '신청'}</button></div>
+            <div style="margin-top:18px"><button class="btn btn-primary" ?disabled=${!can || !f.startDate || (this.lrNeed && !f.delegate) || this._apNeedPick(d.approval && d.approval['휴가'], this.lrPicks)} @click=${() => this._lrSubmit()}>${this.rqBusy ? '처리 중…' : '신청'}</button></div>
           </div>
           <div class="db-sec"><h3>휴가 취소 신청</h3><span class="h">승인된 휴가를 취소하려면 결재를 받아야 합니다. 승인되면 잔여가 되돌아옵니다.</span></div>
-          <div class="db-card">${!this.lrCancel ? html`<div class="db-loading">불러오는 중…</div>` : this.lrCancel.length ? html`<table class="my-list"><thead><tr><th>휴가</th><th>기간</th><th>시간</th><th></th></tr></thead><tbody>
+          <div class="db-card">${this._apHasPick(d.approval && d.approval['휴가']) ? this._apPickUi(d.approval['휴가'], this.lrPicks, p => { this.lrPicks = p; this.requestUpdate(); }, !can) : ''}${!this.lrCancel ? html`<div class="db-loading">불러오는 중…</div>` : this.lrCancel.length ? html`<table class="my-list"><thead><tr><th>휴가</th><th>기간</th><th>시간</th><th></th></tr></thead><tbody>
             ${this.lrCancel.map(x => html`<tr><td>${x.leaveType}</td><td>${x.period}</td><td>${x.usedHours}</td><td>${x.pending ? html`<span style="color:#64748b">취소 결재 중</span>` : x.blocked ? html`<span style="color:#8a4bb5;font-size:13px">${x.blocked}</span>` : html`<button class="btn btn-outline btn-sm" ?disabled=${!can} @click=${() => this._lrCancelReq(x)}>취소 신청</button>`}</td></tr>`)}
             </tbody></table>` : html`<span style="color:#64748b">취소할 수 있는 승인된 휴가가 없습니다.</span>`}</div>`}
         </div>`;
       }
       _frBlank() { return { date: '', start: '09:00', end: '18:00', place: '', work: '', companion: '' }; }
-      _frOpen() { this.rqMsg = ''; this.frForm = this.frForm || this._frBlank(); }
+      _frOpen() { this.rqMsg = ''; this.frForm = this.frForm || this._frBlank(); this.frPicks = {}; this.frPv = null; this._rqCall('getApprovalPreview', ['외근'], d => { this.frPv = d; }); }
       _frSubmit() {
-        this._rqCall('submitFieldRequest', [this.frForm], r => {
+        this._rqCall('submitFieldRequest', [{ ...this.frForm, picks: this.frPicks || {} }], r => {
           if (!r || !r.success) { this.rqMsg = (r && r.message) || '신청하지 못했습니다.'; return; }
           alert(r.self ? '결재할 윗사람이 없어 바로 승인되었습니다(본인 전결).' : '신청했습니다. ' + r.approver + ' 님에게 결재 요청이 갔습니다.');
-          this.frForm = this._frBlank();
+          this.frForm = this._frBlank(); this.frPicks = {};
         });
       }
       _renderFieldRequest() {
@@ -4496,7 +4509,8 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
           <div class="db-card" style="max-width:560px">
             ${inp('date', 'date', '날짜')}${inp('start', 'time', '시작 시각')}${inp('end', 'time', '종료 시각')}
             ${inp('place', 'text', '행선지', '예: ○○구청')}${inp('work', 'text', '업무 내용', '결재하는 분만 봅니다. 메일에는 들어가지 않습니다.')}${inp('companion', 'text', '동행 직원(선택)')}
-            <div style="margin-top:18px"><button class="btn btn-primary" ?disabled=${!can || !f.date || !f.place || !f.work} @click=${() => this._frSubmit()}>${this.rqBusy ? '처리 중…' : '신청'}</button></div>
+            ${this._apPickUi(this.frPv, this.frPicks, p => { this.frPicks = p; this.requestUpdate(); }, !can)}
+            <div style="margin-top:18px"><button class="btn btn-primary" ?disabled=${!can || !f.date || !f.place || !f.work || this._apNeedPick(this.frPv, this.frPicks)} @click=${() => this._frSubmit()}>${this.rqBusy ? '처리 중…' : '신청'}</button></div>
           </div>
         </div>`;
       }
@@ -4658,13 +4672,29 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         Object.keys(d.levels || {}).forEach(k => { d.levels[k] = d.levels[k].filter(n => n !== i + 2).map(n => n > i + 2 ? n - 1 : n); });
       }
       _orgEdit(fn) { fn(this.org); this.orgDirty = true; this.requestUpdate(); }
+      // 직급 순서 바꾸기(▲▼) — 위가 높은 직급
+      _orgMove(list, i, dir) { const j = i + dir; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
+      // 직급 이름을 바꾸면 결재 시작·전체 열람·문서별 범위가 가리키던 이름도 함께 바꾼다
+      _orgRefName(d, from, to) {
+        if (!from || from === to) return;
+        if (d.rank.start === from) d.rank.start = to;
+        if (d.rank.viewAll === from) d.rank.viewAll = to;
+        Object.keys(d.docRank || {}).forEach(k => {
+          const v = d.docRank[k] || '';
+          if (v.indexOf('까지:') === 0 && v.slice(3) === from) d.docRank[k] = '까지:' + to;
+          else if (v.indexOf('단계:') === 0) d.docRank[k] = '단계:' + v.slice(3).split('|').map(x => x === from ? to : x).join('|');
+        });
+      }
       _orgSave() {
         const renamed = [...this.org.teams, ...this.org.positions].filter(x => x.orig && x.orig !== x.name.trim());
         if (renamed.length && !confirm('이름을 바꿉니다: ' + renamed.map(x => x.orig + ' → ' + x.name.trim()).join(', ') + '\n직원 정보에도 함께 바뀝니다. 같은 직원명부를 쓰는 다른 앱(서비스기록·결재 봇 등)이 옛 이름으로 판단하고 있으면 그 앱의 결재·권한이 달라질 수 있습니다. 계속할까요?')) return;
+        if (this.org.rank && this.org.rank.on && !this.org.rank.start) { alert('결재 시작 직급을 골라 주세요.'); return; }
+        const body = { teams: this.org.teams, positions: this.org.positions, line: this.org.line, levels: this.org.levels };
+        if (this.org.rank && this.org.rank.on) { body.system = { start: this.org.rank.start, viewAll: this.org.rank.viewAll || '' }; body.docRank = this.org.docRank || {}; }
         this.myBusy = true; this.requestUpdate();
         srRun().withSuccessHandler(r => { this.myBusy = false; if (!r || !r.success) { alert((r && r.message) || '저장하지 못했습니다.'); this.requestUpdate(); return; } this.orgDirty = false; window.srForget && window.srForget(); this._orgLoad(false); })
           .withFailureHandler(e => { this.myBusy = false; alert('저장 실패: ' + ((e && e.message) || e)); this.requestUpdate(); })
-          .saveOrgSettings({ teams: this.org.teams, positions: this.org.positions, line: this.org.line, levels: this.org.levels });
+          .saveOrgSettings(body);
       }
       // ── 직원 도움말·질문 (2026-12-09, 서버 56_qna.js) ─────────────────────────────────────────────────────────
       //   왼쪽 메뉴 맨 아래 [도움말·질문] → 지금 화면 위에 오른쪽 패널(닫으면 쓰던 화면 그대로). FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾고, 없으면 [AI에게 묻기].
@@ -4870,10 +4900,10 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
           <div class="db-card" style="margin-bottom:14px"><h3>팀</h3><div style="overflow-x:auto"><table class="my-list lt org-teams"><thead><tr><th>팀 이름</th><th>팀장</th><th></th></tr></thead><tbody>
             ${d.teams.map((t, i) => html`<tr><td>${name(t, '팀 이름')}</td><td>${person(t.name + ' 책임자', t.leaderId, v => { t.leaderId = v; })}</td><td>${del(d.teams, i, 'team')}</td></tr>`)}</tbody></table></div>
             ${add('팀 추가', () => d.teams.push({ name: '', orig: '', leaderId: '' }))}</div>
-          <div class="db-card" style="margin-bottom:14px"><h3>직급</h3><p class="sub">직급별 시간외수당·관리자수당 대상은 설정 › 기본급·제수당에서 정합니다.</p><div style="overflow-x:auto"><table class="my-list lt org-pos"><thead><tr><th>직급 이름</th><th></th></tr></thead><tbody>
-            ${d.positions.map((p, i) => html`<tr><td>${name(p, '직급 이름')}</td><td>${del(d.positions, i, 'position')}</td></tr>`)}</tbody></table></div>
+          <div class="db-card" style="margin-bottom:14px"><h3>직급</h3><p class="sub">위에 있는 직급이 높은 직급입니다(▲▼로 순서를 바꿉니다). 직급 기준 결재선은 이 순서를 따릅니다. 직급별 시간외수당·관리자수당 대상은 설정 › 기본급·제수당에서 정합니다.</p><div style="overflow-x:auto"><table class="my-list lt org-pos"><thead><tr><th>직급 이름</th><th></th></tr></thead><tbody>
+            ${d.positions.map((p, i) => html`<tr><td><input type="text" aria-label="직급 이름" placeholder="직급 이름" maxlength="30" ?disabled=${!can} .value=${p.name} @input=${e => this._orgEdit(() => { this._orgRefName(d, p.name, e.target.value); p.name = e.target.value; })}></td><td style="white-space:nowrap">${can ? html`<button type="button" class="btn btn-outline btn-sm" aria-label="위로" ?disabled=${i === 0} @click=${() => this._orgEdit(() => this._orgMove(d.positions, i, -1))}>▲</button> <button type="button" class="btn btn-outline btn-sm" aria-label="아래로" ?disabled=${i === d.positions.length - 1} @click=${() => this._orgEdit(() => this._orgMove(d.positions, i, 1))}>▼</button> ` : ''}${del(d.positions, i, 'position')}</td></tr>`)}</tbody></table></div>
             ${add('직급 추가', () => d.positions.push({ name: '', orig: '' }))}</div>
-          <div class="db-card" style="margin-bottom:14px"><h3>결재선</h3><p class="sub">팀장 위의 결재자를 낮은 순서부터 넣습니다. 문서마다 거칠 단계는 아래에서 고릅니다.</p><div style="overflow-x:auto"><table class="my-list lt org-line"><thead><tr><th>순서</th><th>결재자</th><th></th></tr></thead><tbody>
+          ${d.rank && d.rank.on ? this._renderOrgRank(d, can) : html`<div class="db-card" style="margin-bottom:14px"><h3>결재선</h3><p class="sub">팀장 위의 결재자를 낮은 순서부터 넣습니다. 문서마다 거칠 단계는 아래에서 고릅니다.</p><div style="overflow-x:auto"><table class="my-list lt org-line"><thead><tr><th>순서</th><th>결재자</th><th></th></tr></thead><tbody>
             <tr><td>1</td><td>신청자의 팀장 (위 팀 설정)</td><td></td></tr>
             ${d.line.map((id, i) => html`<tr><td>${i + 2}</td><td>${person('결재 ' + (i + 2) + '번째', id, v => { d.line[i] = v; })}</td><td>${can ? html`<button type="button" class="btn btn-outline btn-sm" @click=${() => this._orgEdit(() => this._orgDropLine(d, i))}>삭제</button>` : ''}</td></tr>`)}</tbody></table></div>
             ${add('결재자 추가', () => d.line.push(''))}</div>
@@ -4884,7 +4914,28 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
               return html`<tr><td>${doc}</td>${steps.map((n, i) => { const yes = on.includes(i + 1); return html`<td><select aria-label="${doc} ${i + 1}단계" ?disabled=${!can} style="width:auto" @change=${e => this._orgEdit(() => { d.levels[doc] = (e.target.value === 'Y' ? [...on, i + 1] : on.filter(v => v !== i + 1)).sort((a, b) => a - b); })}><option value="Y" ?selected=${yes}>결재</option><option value="N" ?selected=${!yes}>—</option></select></td>`; })}
                 <td class="l">${on.length ? steps.filter((n, i) => on.includes(i + 1)).join(' → ') : html`<b>결재자를 골라 주세요</b>`}</td></tr>`; })}
           </tbody></table>`; })()}
-          </div></div></div>`;
+          </div></div>
+          <div class="db-card" style="margin-bottom:14px"><h3>직급 기준으로 바꾸기</h3><p class="sub">지금은 결재자를 사람으로 지정하는 방식입니다. 직급 순서(위 직급 표)로 결재자를 정하는 방식으로 바꿀 수 있습니다. 바꿔도 위의 결재선은 지우지 않고 보관합니다(저장해야 바뀝니다).</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select aria-label="결재 시작 직급 고르기" style="width:auto;min-width:180px" ?disabled=${!can} @change=${e => { this.orgStartSel = e.target.value; this.requestUpdate(); }}><option value="" ?selected=${!this.orgStartSel}>결재 시작 직급 고르기</option>${d.positions.filter(p => p.name.trim()).map(p => html`<option value=${p.name} ?selected=${this.orgStartSel === p.name}>${p.name}</option>`)}</select>
+              <button type="button" class="btn btn-outline btn-sm" ?disabled=${!can || !this.orgStartSel} @click=${() => this._orgEdit(() => { d.rank = { on: true, start: this.orgStartSel, viewAll: (d.rank && d.rank.viewAll) || '' }; d.docRank = d.docRank || {}; })}>직급 기준으로 바꾸기</button></div></div>`}
+        </div>`;
+      }
+      // 직급 기준 결재: 결재 시작 직급·전체 열람 직급·문서별 결재 범위(2026-12-18)
+      _renderOrgRank(d, can) {
+        const names = d.positions.map(p => p.name.trim()).filter(Boolean), rk = d.rank, dr = d.docRank || (d.docRank = {});
+        const si = names.indexOf(rk.start), upto = si >= 0 ? names.slice(0, si + 1).reverse() : [];          // 결재 시작 직급부터 맨 위까지
+        const pos = (label, val, none, set) => html`<select aria-label=${label} style="width:auto;min-width:180px" ?disabled=${!can} @change=${e => this._orgEdit(() => set(e.target.value))}>${none ? html`<option value="" ?selected=${!val}>${none}</option>` : ''}${[...new Set([...(val && !names.includes(val) ? [val] : []), ...names])].map(n => html`<option value=${n} ?selected=${n === val}>${n}</option>`)}</select>`;
+        return html`<div class="db-card" style="margin-bottom:14px"><h3>결재 기준(직급)</h3><p class="sub">작성자보다 높은 직급만 결재합니다. 결재는 '결재 시작 직급'부터 위로 올라갑니다. 시작 직급 단계는 위 팀 표의 팀장을 먼저 쓰고, 팀장을 정하지 않았으면 같은 팀의 그 직급 직원이 맡습니다(같은 팀에 없으면 바로 윗 직급으로 갑니다). 같은 직급에 결재할 사람이 여럿이면 신청할 때 신청자가 고릅니다.</p>
+          <div style="display:grid;grid-template-columns:max-content 1fr;gap:10px 14px;align-items:center">
+            <label>결재 시작 직급</label><div>${pos('결재 시작 직급', rk.start, '', v => { rk.start = v; })}</div>
+            <label>전체 열람 직급</label><div>${pos('전체 열람 직급', rk.viewAll, '없음', v => { rk.viewAll = v; })}<div style="color:#64748b;font-size:12.5px;margin-top:4px">서비스기록에서 모든 기록을 볼 수 있는 직급입니다. 이 앱에서는 저장만 합니다.</div></div></div></div>
+          <div class="db-card" style="margin-bottom:14px"><h3>문서별 결재 범위</h3><p class="sub">문서마다 결재를 어디까지 받을지 고릅니다. '기본'은 ${(d.firstOnly || []).join('·')}는 결재 시작 직급 한 단계, 나머지는 맨 위 직급까지입니다. 옛 사람 지정 결재선은 시트에 그대로 보관되고 이 방식에서는 쓰지 않습니다.</p><div style="overflow-x:auto"><table class="my-list lt org-depth"><thead><tr><th>문서</th><th>결재 범위</th></tr></thead><tbody>
+            ${Object.keys(dr).concat(Object.keys(d.levels || {}).filter(k => !(k in dr))).map(doc => { const cur = dr[doc] || '', first = (d.firstOnly || []).includes(doc);
+              return html`<tr><td>${doc}</td><td><select aria-label="${doc} 결재 범위" style="width:auto;min-width:240px" ?disabled=${!can} @change=${e => this._orgEdit(() => { dr[doc] = e.target.value; })}>
+                <option value="" ?selected=${!cur}>기본 (${first ? '결재 시작 직급 한 단계' : '결재 시작 직급부터 맨 위까지'})</option>
+                ${upto.map(n => html`<option value=${'까지:' + n} ?selected=${cur === '까지:' + n}>${n}까지</option>`)}
+                ${cur.indexOf('단계:') === 0 ? html`<option value=${cur} selected>고른 직급만: ${cur.slice(3).split('|').join(', ')}</option>` : ''}</select></td></tr>`; })}
+          </tbody></table></div></div>`;
       }
 
       _ltSet(t, k, v) { t[k] = v; this.ltDirty = true; this.requestUpdate(); }
@@ -4922,6 +4973,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         this._loadAttClose();
       }
       _loadAttClose() {
+        this.acPicks = {};
         this.isLoading = true; this.loadingMsg = '출근부 점검 중... (근태·휴가·시간외를 대조합니다)';
         srRun().withSuccessHandler((d) => { this.acData = d || null; this.isLoading = false; this.requestUpdate(); })
           .withFailureHandler((err) => { this.isLoading = false; alert('출근부 점검 실패: ' + (err && err.message ? err.message : err)); })
@@ -4945,7 +4997,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         srRun().withSuccessHandler((res) => {
           alert(res && res.message ? res.message : '처리했습니다.');
           if (res && res.success) { this.acEx = {}; this._loadAttClose(); }
-        }).withFailureHandler((err) => alert('확정 실패: ' + (err && err.message ? err.message : err))).confirmAttendanceClose(d.year, d.month, d.tolMin, ex);
+        }).withFailureHandler((err) => alert('확정 실패: ' + (err && err.message ? err.message : err))).confirmAttendanceClose(d.year, d.month, d.tolMin, ex, this.acPicks || {});
       }
       _acReopen() {
         const d = this.acData; if (!d) return;
@@ -4968,7 +5020,8 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         const st = d && d.state;
         const list = d ? d.check.employees.filter(e => e.issues.length || e.infos.length) : [];
         const okCount = d ? d.check.employees.length - list.length : 0;
-        const canClick = d && d.canConfirm && pending === 0 && d.결재설정;
+        const needPick = d && this._apNeedPick(d.결재선고르기, this.acPicks);
+        const canClick = d && d.canConfirm && pending === 0 && d.결재설정 && !needPick;
         return html`
           <div>
             <div class="page-head"><h2>출근부 확정</h2><p class="sub">지난달 출근부를 점검한 뒤 확정하면 바로 결재가 상신됩니다 (팀장 → 조직 설정의 결재선, ${(d ? d.결재방식 === 'bot' : this._ed() === 'slack') ? '슬랙에서 승인' : '결재함에서 승인 · 결재자에게 메일'}). 결재가 끝나야 다음 달 급여를 확정할 수 있습니다.</p></div>
@@ -5031,9 +5084,10 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
                   <tbody>${list.filter(e => e.infos.length).map(e => e.infos.map((i, k) => html`<tr>
                     <td style="font-weight:600; white-space:nowrap;">${k === 0 ? e.name : ''}</td><td style="white-space:nowrap;">${i.date.slice(5)}</td><td style="font-size:13px; color:#475569;">${i.msg}</td></tr>`))}</tbody></table></div>
               </div>` : ''}
+              ${this._apHasPick(d.결재선고르기) ? html`<div class="card" style="margin-bottom:12px;">${this._apPickUi(d.결재선고르기, this.acPicks, p => { this.acPicks = p; this.requestUpdate(); })}</div>` : ''}
               <div class="card" style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
                 <button class="btn btn-primary" ?disabled="${!canClick}" @click="${() => this._acConfirm()}">확정하고 결재 상신</button>
-                <span style="font-size:13.5px; color:#64748b;">${d.whyNot ? d.whyNot : !d.결재설정 ? (d.결재안내 || '결재 연결 설정이 없어 상신할 수 없습니다.') : pending ? '사유를 적지 않은 항목이 ' + pending + '건 남았습니다.' : total ? '모든 항목에 사유가 있습니다 — 예외로 확정됩니다.' : '점검을 모두 통과했습니다.'}</span>
+                <span style="font-size:13.5px; color:#64748b;">${d.whyNot ? d.whyNot : !d.결재설정 ? (d.결재안내 || '결재 연결 설정이 없어 상신할 수 없습니다.') : needPick ? '결재자를 골라 주세요.' : pending ? '사유를 적지 않은 항목이 ' + pending + '건 남았습니다.' : total ? '모든 항목에 사유가 있습니다 — 예외로 확정됩니다.' : '점검을 모두 통과했습니다.'}</span>
                 ${okCount ? html`<span style="margin-left:auto; font-size:12.5px; color:#94a3b8;">이상 없는 직원 ${okCount}명</span>` : ''}
               </div>
             `}
