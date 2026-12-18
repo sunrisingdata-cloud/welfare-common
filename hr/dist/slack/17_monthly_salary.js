@@ -58,7 +58,7 @@ function _saveMonthlySalaryCore_(records) {
     records.forEach(r => { targetKeys[r.empId + '|' + r.year + '|' + r.month] = true; });
     // 대시보드 보조금 집계(36_dashboard.js, 6시간 캐시)는 월급표가 바뀔 때만 달라지므로 여기서 비운다.
     Object.keys(records.reduce((m, r) => { m[r.year] = 1; return m; }, {})).forEach(y => {
-      try { CacheService.getScriptCache().remove('db:subsidy:' + y); } catch (e) {}
+      try { CacheService.getScriptCache().remove(_ck_('db:subsidy:' + y)); } catch (e) {}
     });
 
     // 기존 행 중 대상 키 삭제 (아래→위)

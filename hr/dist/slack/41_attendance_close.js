@@ -1,7 +1,7 @@
 // =========================================================================
 // 출근부 확정 — 전 월 출근부를 점검하고 확정하면 바로 결재 상신 (2026-11-24, 사용자 요청)
 //   행정담당자(전환 전에는 권한 '관리자')만 지난달 출근부를 확정할 수 있다. 확정하면 팀장 → 조직 설정의 결재선 순으로 결재한다
-//   (기본판: 앱 결재함·메일 / 슬랙판: 슬랙 결재 봇 — 80_slack_core.js).
+//   (기본: 앱 결재함·메일 / 슬랙 결재를 켠 기관: 슬랙 결재 봇 — 80_slackbot.js).
 //   · 점검 3가지 (모두 맞아야 확정, 안 맞는 항목은 본인이 사유를 적고 '예외'로 넘길 수 있다):
 //       ① 기록 — 재직 직원 전원의 근무일 출근·퇴근이 들어 있는가 (공휴일·종일휴가·외근 시간대로 면제되는 카드는 제외)
 //       ② 휴가 — 종일 휴가인 날 출퇴근이 찍혀 있지 않은가, 반차·시간연차는 근무 + 휴가 시간이 소정근로에 맞는가
@@ -123,7 +123,7 @@ function _acStdFn_(ss, year) {
 }
 // 그 달 시간외 한도(시간) — 제수당 설정(기본 월 한도, 한도를 바꾸는 기간이 있으면 그 기간의 한도). 0 = 한도 없음(미설정).
 function _acLimit_(year, month) {
-  const s = _buildSettingsFromSheet(year) || {};
+  const s = _buildSettingsRaw_(year) || {};
   const inChange = s.overtimeChangeStart && s.overtimeChangeEnd && month >= s.overtimeChangeStart && month <= s.overtimeChangeEnd;
   return Number(inChange ? (s.overtimeChangeLimit || 0) : (s.overtimeHourLimit || 0)) || 0;
 }
@@ -260,7 +260,7 @@ function _acPreviewLine_() {
 }
 
 function _acProp_(k) { try { return PropertiesService.getScriptProperties().getProperty(k) || ''; } catch (e) { return ''; } }
-// 결재 방식: 기본판 = 앱 안 결재(결재함·메일, 51_approval_store.js), 슬랙판 = 슬랙 결재 봇(80_slack_core.js 의 _slackAcSubmit_).
+// 결재 방식: 기본 = 앱 안 결재(결재함·메일, 51_approval_store.js), 슬랙 결재 켬 = 슬랙 결재 봇(80_slackbot.js 의 _slackAcSubmit_).
 function _acUseApp_() { return _appEdition_() === 'basic'; }
 function _acSetupProblem_() { return _acUseApp_() ? '' : _slackAcProblem_(); }          // 상신을 막는 설정 문제(슬랙판의 봇 연결 등) — 없으면 ''
 // 앱 결재가 한 단계 진행될 때마다 출근부 시트의 결재JSON·결재상태를 맞춘다 — 화면·급여 확정 조건(_acState_)·대체휴무가 예전처럼 이 시트를 읽는다.
@@ -382,7 +382,7 @@ function reopenAttendanceClose(year, month, reason) {
       sh.getRange(st.row, hm['결재JSON']).setValue(JSON.stringify(j));
       sh.getRange(st.row, hm['결재상태']).setValue('회수');
     }
-    const who = _rosterPerson_() || {}, by = who.name || (function () { try { return Session.getActiveUser().getEmail(); } catch (e) { return ''; } })();
+    const who = _rosterPerson_() || {}, by = who.name || (function () { try { return _whoEmail_(); } catch (e) { return ''; } })();
     sh.getRange(st.row, hm['해제일시']).setValue(_acNow_()); sh.getRange(st.row, hm['해제자']).setValue(by); sh.getRange(st.row, hm['해제사유']).setValue(reason.slice(0, 200));
     _ocSyncCore_(year, month);          // 이 달로 부여한 대체휴무를 거둔다(다시 완료되면 다시 부여)
     out = { success: true, message: year + '년 ' + month + '월 출근부 ' + (st.status === '완료' ? '확정을 해제' : '결재를 회수') + '했습니다. 고친 뒤 다시 확정하세요.' };

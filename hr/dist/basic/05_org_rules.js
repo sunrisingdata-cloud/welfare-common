@@ -33,7 +33,7 @@ var _INST_RULES_MEMO_ = null;          // 한 번 실행하는 동안 기억(시
 function _instRules_() {
   if (_INST_RULES_MEMO_) return _INST_RULES_MEMO_;
   var cache = null; try { cache = CacheService.getScriptCache(); } catch (e) {}
-  var hit = null; try { hit = cache && cache.get(INST_RULES_CACHE_KEY); } catch (e) {}
+  var hit = null; try { hit = cache && cache.get(_ck_(INST_RULES_CACHE_KEY)); } catch (e) {}
   if (hit) { try { return (_INST_RULES_MEMO_ = JSON.parse(hit)); } catch (e) {} }
   var kv = _profileRead_();          // 읽기에 실패하면 그대로 오류 — '모두 끔'으로 잘못 돌아가는 것보다 낫다(캐시에도 넣지 않는다)
   var out = {}, badKeys = [];
@@ -42,7 +42,7 @@ function _instRules_() {
     if (_instRuleOk_(r.kind, v)) out[r.key] = v; else { out[r.key] = ''; badKeys.push(r.key); }          // 모양이 틀린 값은 쓰지 않고 화면에 경고(_bad)
   });
   out._bad = badKeys;
-  try { if (cache) cache.put(INST_RULES_CACHE_KEY, JSON.stringify(out), 300); } catch (e) {}
+  try { if (cache) cache.put(_ck_(INST_RULES_CACHE_KEY), JSON.stringify(out), 300); } catch (e) {}
   return (_INST_RULES_MEMO_ = out);
 }
 function _instRule_(k) { return _instRules_()[k] || ''; }
@@ -52,7 +52,7 @@ function _instRuleNorm_(kind, v) {
   var d = new Date(v); if (isNaN(d.getTime())) return v;
   return Utilities.formatDate(d, 'Asia/Seoul', kind === 'date' ? 'yyyy-MM-dd' : kind === 'md' ? 'MM-dd' : 'yyyy-MM');
 }
-function _instRulesForget_() { _INST_RULES_MEMO_ = null; try { CacheService.getScriptCache().remove(INST_RULES_CACHE_KEY); } catch (e) {} }
+function _instRulesForget_() { _INST_RULES_MEMO_ = null; try { CacheService.getScriptCache().remove(_ck_(INST_RULES_CACHE_KEY)); } catch (e) {} }
 
 // ── 쓰는 곳에서 부르는 값 ──
 function _leaveCutoff_() { return _instRule_('회계연도휴가입사일') || '1900-01-01'; }          // 이 날짜 '전' 입사 = 회계연도 기준(비면 해당자 없음)
@@ -105,12 +105,12 @@ function saveOrgRules(r) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { success: false, message: '다른 저장이 진행 중입니다. 잠시 뒤 다시 해 주세요.' };
   try {
-    var who = ''; try { who = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+    var who = ''; try { who = _whoEmail_() || ''; } catch (e) {}
     upd['규칙수정일시'] = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss'); upd['규칙수정자'] = who;
     _profileSetKeys_(upd);
     SpreadsheetApp.flush();
     _instRulesForget_();
-    try { CacheService.getScriptCache().remove(PROFILE_CACHE_KEY); } catch (e) {}
+    try { CacheService.getScriptCache().remove(_ck_(PROFILE_CACHE_KEY)); } catch (e) {}
     return { success: true, rules: _instRules_() };
   } finally { lock.releaseLock(); }
 }
