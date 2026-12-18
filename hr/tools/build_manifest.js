@@ -2,16 +2,17 @@
 //   node tools/build_manifest.js <basic|slack|edu> <버전> ["변경 안내"]
 //   → dist/<판>/manifest.json + 그 판에 들어가는 파일 사본. 판 폴더를 https 로 열리는 곳에 올리고,
 //     기관의 스크립트 속성 UPDATE_MANIFEST_URL 에 그 판의 manifest.json 주소를 넣는다(기관의 판 = 이 주소).
-//   · basic(기본판): 80번대 slack 파일을 뺀다 → 앱 안 결재·메일.  · slack(슬랙판): 전부 넣는다 → 슬랙 결재 봇.
-//   · 업데이트는 프로젝트 코드를 목록 그대로 통째로 바꾸므로, 목록에 없는 파일은 지워진다(기본판 기관에 슬랙 파일이 생기지 않는다).
-//   · 목록에 edition 을 적는다 — 앱의 [업데이트]는 지금 판과 다른 목록이면 거절해야 한다(묶음 8에서 구현, 판 바꾸기는 별도 메뉴).
+//   · basic·slack: 2026-12-18 한 판으로 합쳤다 — 두 목록은 **같은 파일**(슬랙 코드 80_slackbot.js 포함, 평소 꺼짐)이고 edition 표시만 다르다.
+//     dist/slack 은 옛 주소 보존용이다. 새 기관에는 dist/basic 주소만 안내한다. 슬랙 결재는 기관 스크립트 속성 SLACK_APPROVAL_ON=Y 로 켠다.
+//     옛 업데이트 기능이 목록 edition 이 자기 판과 다르면, 또는 기본판 목록에 80_slack_ 로 시작하는 파일이 있으면 거절하므로 두 가지를 지킨다.
+//   · edu(교육판): 슬랙 파일을 뺀다. 업데이트는 목록에 없는 파일을 지운다.
 // ※ 보안: 허용 목록에 맞는 파일만 담는다(.clasprc.json 같은 로그인 파일은 어떤 이름이어도 안 들어감).
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
 const ALLOW = [/^appsscript\.json$/, /^index\.html$/, /^\d\d_[A-Za-z0-9_]+\.js$/];
-const SLACK_ONLY = /^8\d_slack_[A-Za-z0-9_]+\.js$/;
+const SLACK_ONLY = /^8\d_slack[A-Za-z0-9_]*\.js$/;          // 슬랙 코드 — 교육판에서만 뺀다
 const EDU_ONLY = /^9\d_edu_[A-Za-z0-9_]+\.js$/;          // 교육판 전용(입장·연습 파일·가짜 자료·교육 관리). 기본판·슬랙판 목록에는 들어가지 않는다.
 const EDITIONS = ['basic', 'slack', 'edu'];
 // 교육판은 메일·외부 주소 호출·앱 안 업데이트 권한을 아예 받지 않는다(코드가 실수로 보내려 해도 구글이 거절 — 설계 4.1).
@@ -27,7 +28,7 @@ function build(root, edition, version, notes) {
   const names = fs.readdirSync(root, { withFileTypes: true })
     .filter(d => d.isFile() && ALLOW.some(re => re.test(d.name)))
     .map(d => d.name)
-    .filter(n => edition === 'slack' || !SLACK_ONLY.test(n))          // edu 판도 슬랙 파일을 넣지 않는다
+    .filter(n => edition !== 'edu' || !SLACK_ONLY.test(n))
     .filter(n => edition === 'edu' || !EDU_ONLY.test(n))
     .sort();
   if (!names.includes('appsscript.json')) throw new Error('appsscript.json 이 없습니다.');
@@ -43,10 +44,10 @@ function build(root, edition, version, notes) {
     const bad = EDU_FORBIDDEN_SCOPES.filter(s => scopes.indexOf(s) >= 0);
     if (bad.length) throw new Error('교육판 권한 범위에 넣으면 안 되는 것이 있습니다: ' + bad.join(', '));
   }
-  // 기본판에 슬랙 코드가 섞이면 멈춘다(이름 규칙 8x_slack_ 을 벗어난 슬랙 파일·슬랙 코드를 잘못 넣은 경우). 04 설치 파일의 초기화 목록은 속성 이름만 적은 것이라 뺀다.
-  if (edition === 'basic') {
-    const leak = names.filter(f => /\.js$/.test(f) && /SUNRISING_BOT_(URL|SECRET)|_slackEditionMark_\s*\(\s*\)\s*\{/.test(fs.readFileSync(path.join(root, f), 'utf8').replace(/^.*SETUP_RESET_KEYS.*$/mg, '')));
-    if (leak.length) throw new Error('기본판에 슬랙 코드가 들어 있습니다: ' + leak.join(', ') + ' — 슬랙 코드는 8x_slack_ 파일로 옮기세요.');
+  // 옛 기본판 업데이트 기능은 /^8\d_slack_/ 파일이 든 기본판 목록을 거절한다(2026-12-18 이전 코드) — 그런 이름이 다시 생기면 멈춘다.
+  if (edition !== 'edu') {
+    const old = names.filter(f => /^8\d_slack_/.test(f));
+    if (old.length) throw new Error('옛 업데이트 기능이 거절하는 파일 이름입니다: ' + old.join(', ') + ' — 80_slackbot.js 처럼 80_slack_ 로 시작하지 않게 지어 주세요.');
   }
   if (names.includes('06_version.js') && !/var APP_VERSION = '[^']*';/.test(fs.readFileSync(path.join(root, '06_version.js'), 'utf8'))) throw new Error('06_version.js 에서 APP_VERSION 줄을 찾지 못했습니다.');
   const files = names.map(f => {

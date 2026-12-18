@@ -227,7 +227,7 @@ function _eduCacheForget_() { try { _roleCacheClearAll_(); } catch (e) {} }
 //   ③ 아래 이름 목록(설치·업데이트·트리거·관리자 명단) ④ 전역에 함수로 없는 것. 나머지는 지금 역할의 권한 검사(requireAdmin_ 등)가 그대로 지킨다.
 var EDU_DENY = {
   doGet: 1, onOpen: 1, setupInstall: 1, setupStatus: 1, setupWorkSheets: 1, setupBalanceCacheTrigger: 1, setupPromotionTrigger: 1,
-  migratePreview: 1, migrateRun: 1, updateApply: 1, updateCheck: 1, updateDiag: 1, updateRollback: 1, updateSwitchEdition: 1,
+  migratePreview: 1, migrateRun: 1, updateApply: 1, updateCheck: 1, updateDiag: 1, updateRollback: 1,
   addAdmin: 1, removeAdmin: 1, bootstrapAdmin: 1
 };
 function _eduAllowed_(name) {

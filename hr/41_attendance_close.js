@@ -1,7 +1,7 @@
 // =========================================================================
 // 출근부 확정 — 전 월 출근부를 점검하고 확정하면 바로 결재 상신 (2026-11-24, 사용자 요청)
 //   행정담당자(전환 전에는 권한 '관리자')만 지난달 출근부를 확정할 수 있다. 확정하면 팀장 → 조직 설정의 결재선 순으로 결재한다
-//   (기본판: 앱 결재함·메일 / 슬랙판: 슬랙 결재 봇 — 80_slack_core.js).
+//   (기본: 앱 결재함·메일 / 슬랙 결재를 켠 기관: 슬랙 결재 봇 — 80_slackbot.js).
 //   · 점검 3가지 (모두 맞아야 확정, 안 맞는 항목은 본인이 사유를 적고 '예외'로 넘길 수 있다):
 //       ① 기록 — 재직 직원 전원의 근무일 출근·퇴근이 들어 있는가 (공휴일·종일휴가·외근 시간대로 면제되는 카드는 제외)
 //       ② 휴가 — 종일 휴가인 날 출퇴근이 찍혀 있지 않은가, 반차·시간연차는 근무 + 휴가 시간이 소정근로에 맞는가
@@ -260,7 +260,7 @@ function _acPreviewLine_() {
 }
 
 function _acProp_(k) { try { return PropertiesService.getScriptProperties().getProperty(k) || ''; } catch (e) { return ''; } }
-// 결재 방식: 기본판 = 앱 안 결재(결재함·메일, 51_approval_store.js), 슬랙판 = 슬랙 결재 봇(80_slack_core.js 의 _slackAcSubmit_).
+// 결재 방식: 기본 = 앱 안 결재(결재함·메일, 51_approval_store.js), 슬랙 결재 켬 = 슬랙 결재 봇(80_slackbot.js 의 _slackAcSubmit_).
 function _acUseApp_() { return _appEdition_() === 'basic'; }
 function _acSetupProblem_() { return _acUseApp_() ? '' : _slackAcProblem_(); }          // 상신을 막는 설정 문제(슬랙판의 봇 연결 등) — 없으면 ''
 // 앱 결재가 한 단계 진행될 때마다 출근부 시트의 결재JSON·결재상태를 맞춘다 — 화면·급여 확정 조건(_acState_)·대체휴무가 예전처럼 이 시트를 읽는다.

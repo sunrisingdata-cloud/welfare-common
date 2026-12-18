@@ -37,9 +37,15 @@ function _whoEmail_() {
   try { return Session.getActiveUser().getEmail() || ''; } catch (e) { return ''; }
 }
 
-// 판(공용판 묶음 6, 2026-12-01): 슬랙판 파일(80_slack_*.js)이 들어 있으면 'slack', 없으면 'basic'(앱 안 결재·메일).
-//   판마다 업데이트 목록이 따로라 파일이 있느냐로 정해진다 — 설정값으로 바꾸지 않는다(한 기관에 결재 방식은 하나).
-function _appEdition_() { return typeof _slackEditionMark_ === 'function' ? 'slack' : 'basic'; }
+// 결재 방식(2026-12-18 한 판으로 합침): 슬랙 코드(80_slackbot.js)는 모든 기관에 들어 있고 평소엔 꺼져 있다.
+//   스크립트 속성 SLACK_APPROVAL_ON=Y 이고 봇 주소·비밀값(SUNRISING_BOT_URL·SECRET)이 둘 다 있을 때만 'slack'(슬랙 결재 봇),
+//   그 밖에는 'basic'(앱 안 결재·메일) — 켜 놓고 봇 값을 빠뜨려도 휴가 신청 길이 막히지 않는다. 교육판은 슬랙 파일이 없어 늘 'basic'.
+function _slackApprovalState_() {
+  var p; try { p = PropertiesService.getScriptProperties(); } catch (e) { return 'off'; }
+  if (typeof _slackEditionMark_ !== 'function' || p.getProperty('SLACK_APPROVAL_ON') !== 'Y') return 'off';
+  return p.getProperty('SUNRISING_BOT_URL') && p.getProperty('SUNRISING_BOT_SECRET') ? 'on' : 'missing';          // missing = 켰지만 봇 값 없음(앱 결재로 계속)
+}
+function _appEdition_() { return _slackApprovalState_() === 'on' ? 'slack' : 'basic'; }
 
 // 줄 번호 여러 개를 이어진 묶음마다 한 번에 지운다(아래부터) — 한 줄씩 지우면 줄마다 서버를 오간다.
 function _deleteRowsGrouped_(sheet, rowNums) {

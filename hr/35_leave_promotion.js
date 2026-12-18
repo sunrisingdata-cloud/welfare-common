@@ -205,9 +205,9 @@ function pr_mail1st(p) {
   _sendMail_({ to: p.email, subject: subject, htmlBody: html });
 }
 
-// 휴가 신청 방법 문구 — 기본판은 앱의 휴가 신청 화면, 슬랙판은 80_slack_core.js 의 문구
+// 휴가 신청 방법 문구 — 앱 결재면 앱의 휴가 신청 화면, 슬랙 결재가 켜져 있으면 80_slackbot.js 의 문구
 function _leaveHowHtml_(second) {
-  if (typeof _slackLeaveHowHtml_ === 'function') return _slackLeaveHowHtml_(second);
+  if (_appEdition_() === 'slack') return _slackLeaveHowHtml_(second);
   var where = '인사·회계 앱의 <strong>근태 › 휴가 › 휴가 신청</strong>';
   return second ? '지정된 날짜에 맞추어 ' + where + '에서 휴가를 신청해 주시기 바랍니다.' : where + '에서 신청하시거나, 본 메일에 회신해 주세요.';
 }

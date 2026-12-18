@@ -10,7 +10,7 @@
 //   함수 이름 끝에 밑줄이 없는 것은 시트 메뉴에서 부르기 위해서다. 웹 화면에서 부르면 getUi 가 실패해 아무것도 하지 않는다.
 // =========================================================================
 
-var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID', 'QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE', 'QNA_SEED_VER', 'QNA_SEED_DONE'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
+var SETUP_RESET_KEYS = ['SUPER_ADMIN_EMAILS', 'SERVICE_SS_ID', 'SUNRISING_BOT_URL', 'SUNRISING_BOT_SECRET', 'SLACK_APPROVAL_ON', 'WEBAPP_URL', 'DEPLOYMENT_ID', 'PREV_VERSION_NUMBER', 'BACKUP_FILE_ID', 'QNA_AI_KEY', 'QNA_AI_MODEL', 'QNA_AI_USE', 'QNA_INBOX_URL', 'QNA_INBOX_KEY', 'QNA_INBOX_USE', 'QNA_SEED_VER', 'QNA_SEED_DONE'];          // 업데이트 주소·구조 버전은 템플릿 것을 그대로 쓴다(같은 판·같은 시트 구조)
 var SETUP_CORE_SHEETS = ['직원명부', '호봉관리', '경력상세', '기본급', '제수당', '조직설정'];
 
 function onOpen() {
@@ -26,7 +26,6 @@ function onOpen() {
       .addItem('구조 점검(미리보기)', 'migratePreview')
       .addItem('구조 업데이트 실행', 'migrateRun')
       .addSeparator()
-      .addItem('판 바꾸기(기본판 ↔ 슬랙판)', 'updateSwitchEdition')
       .addItem('진단 기록(업데이트 전후 확인용)', 'updateDiag')
       .addToUi();
   } catch (e) {}
@@ -116,7 +115,7 @@ function _setupCheck_(ss) {
     adminCount: admins.length,
     orgNameSet: !!orgName,
     missingSheets: missing,
-    version: APP_VERSION, edition: _appEdition_(),
+    version: APP_VERSION, slack: _slackApprovalState_(),
     updateUrlSet: !!props.getProperty('UPDATE_MANIFEST_URL'), deploymentSet: !!props.getProperty('DEPLOYMENT_ID'),
     schema: Number(props.getProperty('SCHEMA_VERSION') || 0), schemaTarget: MIGRATIONS.length ? MIGRATIONS[MIGRATIONS.length - 1].n : 0
   };
@@ -127,7 +126,8 @@ function _setupReport_(st) {
     '· 마스터 관리자(편집기 명단): ' + st.adminCount + '명',
     '· 기관 이름: ' + (st.orgNameSet ? '입력됨' : '아직 없음(앱의 설정 › 기초 설정)'),
     '· 기본 시트: ' + (st.missingSheets.length ? '없는 시트 ' + st.missingSheets.join(', ') + ' — 템플릿 시트의 사본인지 확인해 주세요' : '모두 있음'),
-    '· 버전: ' + st.version + ' · ' + (st.edition === 'slack' ? '슬랙판' : '기본판') + ' · 구조 버전 ' + st.schema + '/' + st.schemaTarget + (st.schema < st.schemaTarget ? ' (메뉴 구조 업데이트 실행 필요)' : ''),
+    '· 버전: ' + st.version + ' · 구조 버전 ' + st.schema + '/' + st.schemaTarget + (st.schema < st.schemaTarget ? ' (메뉴 구조 업데이트 실행 필요)' : ''),
+    '· 결재: ' + (st.slack === 'on' ? '슬랙 결재 봇(켜짐)' : st.slack === 'missing' ? '앱 결재 — ⚠ 슬랙 결재를 켰지만 봇 주소·비밀값(SUNRISING_BOT_URL·SECRET)이 없어 쓰지 않음' : '앱 결재(슬랙 꺼짐)'),
     '· 업데이트 주소: ' + (st.updateUrlSet ? '있음' : '없음(업데이트를 받으려면 UPDATE_MANIFEST_URL)') + ' · 웹앱 배포 ID: ' + (st.deploymentSet ? '있음' : '없음(DEPLOYMENT_ID)')
   ].join('\n');
 }

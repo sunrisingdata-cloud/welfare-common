@@ -6235,7 +6235,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
             </div>
             <div class="nav-list">${this._renderNav()}</div>
             ${this._renderPreviewPick()}
-            <div class="side-foot"><button type="button" class="side-help" aria-label="도움말·질문 열기" @click=${() => this._qaToggle()}>도움말·질문</button>버전 ${(this.orgProfile && this.orgProfile.version) || "-"}${this._ed() === "slack" ? " · 슬랙판" : ""}<br><span style="opacity:.72">최신 주소만 사용</span></div>
+            <div class="side-foot"><button type="button" class="side-help" aria-label="도움말·질문 열기" @click=${() => this._qaToggle()}>도움말·질문</button>버전 ${(this.orgProfile && this.orgProfile.version) || "-"}${this._ed() === "slack" ? " · 슬랙 결재" : ""}<br><span style="opacity:.72">최신 주소만 사용</span></div>
           </nav>
 
           <main class="main-content">

@@ -10,14 +10,15 @@
 | `service-record/` | 서비스기록 | 준비 중 |
 | `performance/` | 성과관리 | 준비 중 |
 
-## 판(edition)
-- **기본판(basic)**: 슬랙 없이 앱 안 결재함 + 메일 알림
-- **슬랙판(slack)**: 슬랙 결재 봇과 함께 쓰는 기관용
+## 결재 방식
+- 기본은 앱 안 결재함과 메일 알림입니다.
+- 슬랙 결재 봇 코드도 함께 들어 있지만 꺼져 있습니다. 쓰려면 스크립트 속성 `SLACK_APPROVAL_ON` 에 `Y` 를 넣고 봇 주소·비밀값을 넣습니다(둘 중 하나라도 비면 앱 결재로 계속).
 
 ## 업데이트 받는 주소
-기관의 스크립트 속성 `UPDATE_MANIFEST_URL` 에 아래 중 하나를 넣습니다(판에 맞게).
-- 인사·회계 기본판: `https://raw.githubusercontent.com/sunrisingdata-cloud/welfare-common/main/hr/dist/basic/manifest.json`
-- 인사·회계 슬랙판: `https://raw.githubusercontent.com/sunrisingdata-cloud/welfare-common/main/hr/dist/slack/manifest.json`
+기관의 스크립트 속성 `UPDATE_MANIFEST_URL` 에 아래 주소를 넣습니다.
+- 인사·회계: `https://raw.githubusercontent.com/sunrisingdata-cloud/welfare-common/main/hr/dist/basic/manifest.json`
+
+예전에 안내한 `hr/dist/slack/manifest.json` 도 같은 내용으로 계속 둡니다(이미 넣은 기관용).
 
 앱은 이 저장소의 `hr/dist/` 아래에서만 업데이트를 받습니다. 각 앱 폴더의 README 에 자세한 구조와 규칙이 있습니다.
 
