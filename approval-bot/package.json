@@ -1,0 +1,13 @@
+{
+  "name": "sunrising-approval",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@slack/bolt": "^3.19.0",
+    "googleapis": "^144.0.0"
+  }
+}
