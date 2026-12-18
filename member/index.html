@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 기록</title>
+<style>
+  :root { --z:1.2; }
+  body { word-break:keep-all; overflow-wrap:anywhere; }          /* 한글은 낱말 중간에서 줄을 바꾸지 않는다 */
+  html, body { overscroll-behavior:none; }          /* 위에서 끌어내려 새로고침되면 쓰던 화면이 처음으로 돌아간다 */
+  html[data-z="s"] { --z:1; } html[data-z="m"] { --z:1.2; } html[data-z="l"] { --z:1.45; }
+  :root { --ink:#1f2a4a; --sub:#5b6a8c; --line:#dfe6f5; --bg1:#eef3ff; --bg2:#f3efff; --card:#fff; --acc:#3f6fe3; --acc2:#6d9bf5; --soft:rgba(126,168,232,.16); --teal:#25766f; --tealbg:rgba(79,196,187,.2); --pur:#5b4bb5; --purbg:rgba(143,126,232,.16); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:var(--ink); background:linear-gradient(160deg,var(--bg1),var(--bg2)); min-height:100vh; -webkit-text-size-adjust:100%; font-size:calc(16px*var(--z)); }
+  .wrap { max-width:560px; margin:0 auto; padding:14px 14px 40px; }
+  .zbar { display:flex; justify-content:flex-end; align-items:center; gap:6px; padding:2px 4px 10px; font-size:calc(12px*var(--z)); color:var(--sub); }
+  .zbar button { min-height:44px; min-width:44px; border:1.5px solid var(--line); background:#fff; color:var(--sub); border-radius:10px; padding:4px 11px; font:inherit; font-weight:800; cursor:pointer; line-height:1.2; }
+  .zbar button.on { background:var(--soft); border-color:var(--acc); color:var(--acc); }
+  .card { background:var(--card); border-radius:20px; padding:18px; margin-bottom:14px; box-shadow:0 2px 12px rgba(63,111,227,.08); }
+  .hero { background:linear-gradient(135deg,#6d9bf5,#3f6fe3); color:#fff; border-radius:22px; padding:20px 18px; margin-bottom:14px; }
+  .hero .big { font-size:calc(21px*var(--z)); font-weight:800; line-height:1.4; } .hero .small { font-size:calc(14px*var(--z)); opacity:.94; margin-top:6px; line-height:1.6; }
+  h1 { font-size:calc(19px*var(--z)); margin:0 0 8px; } .sub { color:var(--sub); font-size:calc(14px*var(--z)); line-height:1.7; }
+  .btn { display:block; width:100%; border:0; border-radius:16px; padding:16px; font:inherit; font-weight:800; font-size:calc(17px*var(--z)); color:#fff; background:linear-gradient(135deg,var(--acc2),var(--acc)); box-shadow:0 8px 22px rgba(63,111,227,.28); cursor:pointer; margin-top:12px; }
+  .btn:disabled { background:#cfd8ee; box-shadow:none; }
+  .btn.gho { background:#fff; color:var(--acc); border:1.5px solid var(--line); box-shadow:none; }
+  .btn.sm { display:inline-block; width:auto; padding:9px 16px; font-size:calc(14px*var(--z)); margin-top:0; }
+  input.code { width:100%; font:inherit; font-size:calc(30px*var(--z)); letter-spacing:.35em; text-align:center; padding:14px 8px; border:2px solid var(--line); border-radius:16px; outline:none; margin-top:10px; font-weight:800; }
+  input.code:focus { border-color:var(--acc); }
+  .dots { display:flex; justify-content:center; gap:16px; margin:16px 0 8px; min-height:30px; }
+  .dots i { width:22px; height:22px; border-radius:50%; border:2.5px solid var(--acc); display:block; } .dots i.on { background:var(--acc); }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+  .pad button { font:inherit; font-size:calc(26px*var(--z)); font-weight:800; padding:16px 0; border-radius:18px; border:1.5px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; min-height:calc(64px*var(--z)); touch-action:manipulation; }
+  .pad button:active { background:var(--soft); } .pad button.fn { font-size:calc(16px*var(--z)); color:var(--sub); } .pad button:disabled { opacity:.4; }
+  .msg { text-align:center; min-height:calc(24px*var(--z)); font-size:calc(15px*var(--z)); margin:6px 0; color:var(--pur); font-weight:700; line-height:1.5; }
+  .msg.ok { color:var(--teal); }
+  .group { font-size:calc(16px*var(--z)); font-weight:800; margin:18px 4px 8px; }
+  .doc { display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:14px 4px; border-top:1px solid var(--line); }
+  .doc:first-of-type { border-top:0; } .doc .t { flex:1; min-width:140px; font-weight:800; font-size:calc(17px*var(--z)); } .doc .n { width:100%; color:var(--sub); font-size:calc(13.5px*var(--z)); line-height:1.6; }
+  .pill { display:inline-block; padding:4px 11px; border-radius:999px; font-size:calc(13px*var(--z)); font-weight:800; }
+  .pill.ok { background:#2fae9f; color:#fff; } .pill.prog { background:var(--purbg); color:var(--pur); border:1.5px solid rgba(143,126,232,.5); }
+  .top { display:flex; align-items:center; gap:10px; margin-bottom:10px; } .top .logo { width:40px; height:40px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--acc); font-size:13px; box-shadow:0 2px 8px rgba(63,111,227,.15); flex:none; }
+  .top .t1 { font-weight:800; font-size:calc(17px*var(--z)); }
+  .pdfpage { display:block; width:100%; height:auto; background:#fff; border-radius:10px; box-shadow:0 2px 10px rgba(31,42,74,.15); margin:0 0 12px; }
+  #cover { position:fixed; inset:0; background:linear-gradient(160deg,var(--bg1),var(--bg2)); z-index:99; display:none; align-items:center; justify-content:center; color:var(--sub); font-weight:800; }
+  .step { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line); } .step:first-of-type { border-top:0; }
+  .step .no { flex:none; width:calc(32px*var(--z)); height:calc(32px*var(--z)); border-radius:50%; background:var(--acc); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:calc(16px*var(--z)); }
+  .step .tx { font-size:calc(16px*var(--z)); line-height:1.7; padding-top:2px; }
+  .menu { display:flex; gap:14px; align-items:center; width:100%; text-align:left; border:0; border-radius:20px; padding:22px 18px; margin-bottom:12px; font:inherit; color:var(--ink); cursor:pointer; min-height:calc(86px*var(--z)); }
+  .menu b { display:block; font-size:calc(21px*var(--z)); } .menu small { display:block; font-size:calc(14px*var(--z)); margin-top:3px; }
+  .menu svg { flex:none; width:calc(34px*var(--z)); height:calc(34px*var(--z)); fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .menu.m4 { background:#fdebd3; color:#8a4b12; } .menu.m1 { background:#dce8fc; color:#274c96; } .menu.m2 { background:#e8e3fb; color:#43349a; } .menu.m3 { background:#d9f1ee; color:#175e57; } .menu.m5 { background:#e0eef6; color:#1d5a78; }
+  /* ICF 자기점검(2026-12-07) — 0~3 고르기는 옛 ICF 앱의 단추 줄을 그대로(하나만 고르기), 고른 것을 다시 누르면 취소 */
+  .seg { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+  .seg button { font:inherit; font-size:calc(12.5px*var(--z)); line-height:1.35; padding:9px 3px; border-radius:12px; border:1.5px solid var(--line); background:#fff; color:var(--sub); cursor:pointer; min-height:calc(60px*var(--z)); touch-action:manipulation; }
+  .seg button.on { border-color:var(--acc); background:var(--soft); color:#2f55c4; font-weight:800; } .seg.neg button.on { border-color:rgba(143,126,232,.7); background:var(--purbg); color:var(--pur); }
+  .icq .q { font-size:calc(16px*var(--z)); margin:0 0 6px; } .icq .qno { display:inline-block; background:var(--soft); color:#2f55c4; border-radius:7px; padding:0 7px; font-size:calc(12px*var(--z)); font-weight:800; margin-right:4px; }
+  .envl { font-size:calc(13px*var(--z)); font-weight:800; margin:12px 0 2px; } .envl.pos { color:var(--teal); } .envl.neg { color:var(--pur); }
+  .icprog { position:sticky; top:0; z-index:5; padding:10px 14px; margin-bottom:12px; } .icprog .tx { text-align:right; font-size:calc(12.5px*var(--z)); color:var(--sub); }
+  @media (max-width:420px) { .seg { grid-template-columns:1fr 1fr; } }
+  .backbar { display:flex; gap:8px; margin-bottom:10px; align-items:center; }
+  .q { font-size:calc(18px*var(--z)); font-weight:800; line-height:1.5; margin:16px 0 4px; } .q:first-of-type { margin-top:6px; }
+  textarea, select { width:100%; font:inherit; font-size:calc(17px*var(--z)); border:2px solid var(--line); border-radius:14px; padding:12px; margin-top:8px; background:#fff; color:var(--ink); outline:none; }
+  textarea { min-height:calc(130px*var(--z)); line-height:1.6; resize:vertical; } textarea:focus, select:focus { border-color:var(--acc); }
+  input.line { width:100%; font:inherit; font-size:calc(17px*var(--z)); border:2px solid var(--line); border-radius:14px; padding:12px; margin-top:8px; outline:none; }
+  .picks { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .picks.one { grid-template-columns:1fr; }
+  .picks label { display:flex; gap:10px; align-items:center; border:2px solid var(--line); border-radius:14px; padding:12px; font-size:calc(17px*var(--z)); font-weight:700; cursor:pointer; }
+  .picks label.on { border-color:var(--acc); background:var(--soft); } .picks input { width:calc(22px*var(--z)); height:calc(22px*var(--z)); flex:none; accent-color:var(--acc); }
+  .picks small { display:block; font-weight:400; color:var(--sub); font-size:calc(13px*var(--z)); }
+  .bar { height:10px; border-radius:999px; background:#e6ecfa; overflow:hidden; margin:8px 0 2px; } .bar i { display:block; height:100%; background:var(--acc); }
+  .refbox { background:var(--tealbg); color:#17544e; border-radius:14px; padding:12px; margin-top:10px; font-size:calc(14.5px*var(--z)); line-height:1.7; }
+  .goalbox { background:var(--soft); border-radius:14px; padding:14px; font-size:calc(16px*var(--z)); line-height:1.7; margin-top:8px; overflow-wrap:anywhere; }
+  .goalbox .garea { display:inline-block; background:var(--acc); color:#fff; border-radius:999px; padding:3px 12px; font-weight:800; font-size:calc(14px*var(--z)); }
+  .goalbox .gtext { font-weight:800; font-size:calc(18px*var(--z)); line-height:1.6; margin-top:8px; white-space:pre-wrap; }
+  .goalbox .plabel { margin-top:14px; padding-top:12px; border-top:1.5px solid rgba(126,168,232,.45); font-weight:800; color:var(--acc); }
+  .goalbox ul { margin:6px 0 0; padding-left:20px; } .goalbox li { margin:8px 0; }
+  .ans { padding:10px 0; border-top:1px solid var(--line); } .ans:first-of-type { border-top:0; } .ans .k { color:var(--sub); font-size:calc(13.5px*var(--z)); line-height:1.6; } .ans .v { font-size:calc(16px*var(--z)); line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .ans .v.empty { color:var(--pur); }
+  .num { border-radius:18px; padding:14px 16px; margin-bottom:12px; } .num .l { font-size:calc(14px*var(--z)); font-weight:800; } .num .v { font-size:calc(30px*var(--z)); font-weight:800; line-height:1.3; }
+  .num ul { list-style:none; padding:0; margin:6px 0 0; font-size:calc(16px*var(--z)); line-height:1.9; } .num.g { background:#d9f1ee; color:#175e57; } .num.d { background:#dce8fc; color:#274c96; }
+  .foot { text-align:center; font-size:calc(12px*var(--z)); color:var(--sub); line-height:1.7; margin-top:10px; }
+  /* 머리 카드·입력칸(2026-11-28, 사용자 요청 — 서비스기록과 같은 모양): 파랑→보라 그라데이션 머리 카드, 머리 카드가 없는 화면은 맨 위 이름 줄이 머리 카드. 입력칸은 연한 바탕 */
+  .hero, #app:not(:has(.hero)) > .top { background:radial-gradient(circle 80px at 94% -6%, rgba(255,255,255,.14) 99%, transparent 100%), radial-gradient(circle 62px at 66% 114%, rgba(255,255,255,.11) 99%, transparent 100%), linear-gradient(135deg,#5b8def 0%,#4272e6 50%,#5a55c9 100%); color:#fff; box-shadow:0 14px 30px rgba(63,111,227,.26); }
+  #app:not(:has(.hero)) > .top { border-radius:22px; padding:18px; margin-bottom:14px; }
+  .card { border-radius:22px; box-shadow:0 1px 2px rgba(100,116,139,.05), 0 10px 28px rgba(100,116,139,.09); }
+  textarea, select, input.line, input.code { background:#f3f6fd; border-color:transparent; }
+  textarea:focus, select:focus, input.line:focus, input.code:focus { background:#fff; border-color:var(--acc); box-shadow:0 0 0 4px rgba(63,111,227,.13); }
+  .picks label { background:#f3f6fd; border-color:transparent; } .picks label.on { background:var(--soft); border-color:var(--acc); }
+</style>
+<!-- 드롭다운·날짜 고르기는 늘 흰 바탕(2026-11-28 사용자) — 컴퓨터가 어두운 화면이어도 -->
+<meta name="color-scheme" content="light">
+<style>:root { color-scheme: light; } select option, select optgroup { background: #fff; color: #1f2a4a; }</style>
+</head>
+<body data-inst="<?= INST ?>" data-page="<?= PAGE ?>">
+<div id="cover">잠겨 있어요</div>
+<div class="wrap"><div class="zbar" id="zbar">글자 크기 <button data-z="s" aria-label="글자 크기 작게" style="font-size:13px" onclick="window.__zset('s')">가</button><button data-z="m" aria-label="글자 크기 보통" style="font-size:17px" onclick="window.__zset('m')">가</button><button data-z="l" aria-label="글자 크기 크게" style="font-size:22px" onclick="window.__zset('l')">가</button></div>
+<div id="app"><div class="card" style="text-align:center;color:var(--sub);padding:36px 10px">불러오는 중…</div></div></div>
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const call = (fn, args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error((e && e.message) || String(e)))).rpc(fn, args));
+  const NET = '인터넷 연결을 확인하고 다시 눌러 주세요.';
+
+  /* 저장 — 이 화면은 구글 틀 안이라 아이폰이 저장한 것을 지운다. 그래서 접속 페이지(바깥 화면)에 맡긴다: 연결 열쇠(t)·글자 크기(z)·아이콘 안내 봤음(h).
+     바깥 화면이 접속 페이지가 아니면 말이 닿지 않는다 → 새 주소로 안내한다. */
+  const INST = document.body.dataset.inst, PAGE = document.body.dataset.page;          // 서버가 넣는 기관 이름·접속 페이지 주소(스크립트 속성)
+  const PAGE_ORIGIN = PAGE ? new URL(PAGE).origin : '';
+  const store = { t: '', z: '', h: '', c: '' }; let host = null, askNo = 0; const waiting = {};
+  window.addEventListener('message', e => { const m = e.data; if (e.origin !== PAGE_ORIGIN || !m || m.sr !== 'mem' || !waiting[m.id]) return; waiting[m.id](m); delete waiting[m.id]; });
+  function ask(op, data, ms) {
+    return new Promise(done => {
+      if (!PAGE_ORIGIN) return done(null);          // 접속 페이지가 설정되지 않았으면 바로 '새 주소' 안내로
+      const id = ++askNo; waiting[id] = done;
+      setTimeout(() => { if (waiting[id]) { delete waiting[id]; done(null); } }, ms || 3000);
+      try { window.top.postMessage({ sr: 'mem', id, op, data }, PAGE_ORIGIN); } catch (e) {}
+    });
+  }
+  const keep = r => { if (r && r.data) { store.t = r.data.t || ''; store.z = r.data.z || ''; store.h = r.data.h || ''; store.c = r.data.c || ''; } };
+
+  /* 글자 크기 — 기본은 보통보다 크게. 고른 크기는 이 폰에 기억한다 */
+  const zSet = (v, save) => { document.documentElement.setAttribute('data-z', v); document.querySelectorAll('#zbar button').forEach(b => b.classList.toggle('on', b.dataset.z === v)); if (save !== false) { store.z = v; if (host) ask('save', { z: v }); } };
+  window.__zset = zSet; zSet('m', false);
+
+  /* 기기 열쇠(토큰)는 이 폰에만 */
+  const tokGet = () => store.t;
+  const tokSet = async t => { const r = await ask('save', { t }); if (!r || !r.ok || !r.data || r.data.t !== t) return false; store.t = t; return true; };
+  const tokClear = () => { store.t = ''; ask('save', { t: null }); };
+  const storageOk = () => !!(host && host.ok);
+  /* 기관 기기 열쇠(c) — 직원이 등록해 준 기관 태블릿·PC. 있으면 이 기기는 ICF 점검만 열린다(폰 연결 열쇠 t 는 지운다) */
+  let CENTER = false, pinTimer = null;
+  const cSet = async c => { const r = await ask('save', { c }); if (!r || !r.ok || !r.data || r.data.c !== c) return false; store.c = c; return true; };
+  const cClear = () => { store.c = ''; CENTER = false; ask('save', { c: null }); };
+
+  let session = '', userName = '', idleTimer = null, hiddenAt = 0, IDLE = 180000;
+  let seen = {};          // 이번에 열어서 받은 목록·활동(화면 메모리에만) — 다시 들어갈 때 바로 보여 주고 뒤에서 새로 받는다. 잠그거나 다시 로그인하면 모두 지운다
+  let SG = null;          // 서명 중인 문서(화면 메모리에만): { id, item, picks, memo, active, resume } — 아래 '서명' 절
+  let SM = null;          // 쓰고 있는 소감(화면 메모리에만): { active, dirty } — 아래 '소감 쓰기' 절
+  let IC = null;          // 점검 중인 ICF(화면 메모리에만 — 폰·기관 기기에 저장하지 않는다. 서버 임시저장으로만 이어 쓴다): { 이름, 문항, sc, answers, memo, date, dirty, active, act, timer } — 아래 'ICF 자기점검' 절
+  let W = null;          // 쓰고 있는 일지(화면 메모리에만 — 폰에 저장하지 않는다). 잠겼다 풀려도 이어 쓴다
+  const app = $('#app');
+  function head(t1) { return `<div class="top"><div class="logo" role="img" aria-label="${esc(INST)}">기록</div><div class="t1">${esc(t1 || '내 기록')}</div></div>`; }
+  function footNote(first) { return `<div class="foot">${first ? `${(W && W.writing) || (SG && SG.active) || (SM && SM.active) || (IC && IC.active && !CENTER) ? '10분' : '3분'} 동안 아무것도 안 하면 자동으로 잠겨요.<br>` : ''}${esc(INST)}</div>`; }
+
+  /* 자동 잠금: 3분 무동작, 다른 앱에 다녀오면(10초 넘게) 잠근다 */
+  function armIdle() { if (IC && IC.active) IC.act = true; clearTimeout(idleTimer); if (session) idleTimer = setTimeout(() => lock('오래 쓰지 않아서 잠겼어요.'), (W && W.writing) || (SG && SG.active) || (SM && SM.active) || (IC && IC.active && !CENTER) ? 600000 : IDLE); }          // 기관 기기는 ICF 도 3분
+  ['touchstart', 'click', 'keydown', 'input', 'scroll'].forEach(ev => document.addEventListener(ev, armIdle, { passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => {
+    const c = $('#cover');
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (CENTER && IC && IC.active && session) { lock('다른 화면으로 가서 처음 화면으로 돌아왔어요.'); return; } if (session) { c.style.display = 'flex'; if (W && W.writing) saveW(false); if (IC && IC.active && IC.dirty) icSave(false); } }
+    else { c.style.display = 'none'; if (session && hiddenAt && Date.now() - hiddenAt > 10000) lock('다른 화면을 보고 와서 잠겼어요.'); hiddenAt = 0; }
+  });
+  function lock(msg) {
+    const s = session; if (SM) SM.active = false; if (W && W.writing) W.resume = true; if (W) W.writing = false; if (SG && SG.active) { SG.resume = true; SG.active = false; }
+    const saved = (s && IC && IC.dirty) ? icSave(false) : (s && W && W.dirty) ? saveW(false) : (s && SM && SM.dirty) ? smSaveAll() : Promise.resolve();          // 잠그기 전에 쓰던 글을 저장해 본다
+    session = ''; seen = {}; clearTimeout(idleTimer); $('#cover').style.display = 'none'; if (s) saved.then(() => call('memLogout', [s])).catch(() => {}); if (IC) { IC.active = false; clearInterval(IC.timer); } if (CENTER) { screenCenterList(msg || ''); IC = null; return; } IC = null; screenLock(msg || ''); }
+  function relock(r) {          // 서버가 '세션이 닫혔다'고 하면 이유에 맞는 화면으로
+    session = ''; seen = {}; clearTimeout(idleTimer); if (W && W.writing) W.resume = true; if (W) W.writing = false; if (SG && SG.active) { SG.resume = true; SG.active = false; }
+    if (CENTER) { IC = null; if (r && r.기기끊김) { cClear(); return screenCenterRegister(r.message); } return screenCenterList((r && r.message) || '화면이 닫혔어요. 이름을 다시 골라 주세요.'); }
+    if (IC) { IC.active = false; clearInterval(IC.timer); IC = null; }
+    if (r && r.끊김) { tokClear(); return screenConnect(r.message); }
+    if (r && r.중지) return screenStopped(r.message);
+    return screenLock((r && r.message) || '화면이 잠겼어요. 비밀번호를 다시 눌러 주세요.');
+  }
+
+  /* ── 숫자 키패드(4자리) ── 한 자리씩 누르고 4자리가 되면 onDone(pin). 키보드 숫자도 된다 */
+  function keypad(onDone, shuffle) {
+    let pin = '', busy = false; const dots = $('.dots'), pad = $('.pad');          // busy = 확인하는 동안 다시 누른 숫자는 받지 않는다(두 번 보내져 틀린 횟수가 두 번 세어지지 않게)
+    const draw = () => { dots.innerHTML = [0, 1, 2, 3].map(i => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join(''); };
+    const rnd = n => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } };
+    const build = () => {          // shuffle = 기관 기기: 숫자판 순서를 누를 때마다 섞는다(어깨너머로 본 손가락 위치로 숫자를 알아내지 못하게)
+      const d = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']; if (shuffle) for (let i = 9; i > 0; i--) { const j = rnd(i + 1); const t = d[i]; d[i] = d[j]; d[j] = t; }
+      pad.innerHTML = d.slice(0, 9).map(k => `<button data-k="${k}">${k}</button>`).join('') + `<button class="fn" disabled></button><button data-k="${d[9]}">${d[9]}</button><button class="fn" data-k="del">지우기</button>`;
+    };
+    const press = k => {
+      if (busy) return;
+      if (k === 'del') pin = pin.slice(0, -1); else if (/^\d$/.test(k) && pin.length < 4) pin += k;
+      draw(); if (pin.length === 4) { const p = pin; pin = ''; busy = true; setTimeout(async () => { draw(); try { await onDone(p); } finally { busy = false; if (shuffle) build(); } }, 120); }
+    };
+    build();
+    pad.onclick = e => { const b = e.target.closest('button[data-k]'); if (b) press(b.dataset.k); };
+    window.onkeydown = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); };
+    draw(); return { reset() { pin = ''; draw(); if (shuffle) build(); } };
+  }
+  const setMsg = (t, ok) => { const m = $('.msg'); if (m) { m.textContent = t || ''; m.className = 'msg' + (ok ? ' ok' : ''); } };
+
+  /* ── 1) 처음 연결 — 코드 → 비밀번호 두 번 ── */
+  function screenConnect(msg) {
+    window.onkeydown = null; W = null; SG = null; IC = null;
+    if (!storageOk()) { app.innerHTML = head() + `<div class="card"><h1>이 화면에서는 쓸 수 없어요</h1><div class="sub">이 폰의 브라우저가 연결 정보를 저장하지 못하게 막혀 있어요(사생활 보호 모드 등).<br>크롬이나 사파리의 일반 창에서 다시 열어 주세요.</div></div>`; return; }
+    app.innerHTML = head() + `<div class="hero"><div class="big">처음 쓰시나요?</div><div class="small">직원에게 받은 <b>연결 코드 6자리</b>를 넣어 주세요.<br>처음 한 번만 하면 돼요.</div></div>
+      <div class="card"><input class="code" id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off"><div aria-live="polite" class="msg">${esc(msg || '')}</div><button class="btn" id="next" disabled>다음</button></div><button class="btn gho" id="centerreg">기관 태블릿·PC로 등록하기 (직원용)</button>${footNote()}`;
+    $('#centerreg').onclick = () => screenCenterRegister('');
+    const inp = $('#code'), btn = $('#next'); inp.focus();
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); btn.disabled = inp.value.length !== 6; };
+    btn.onclick = () => screenPinSetup(inp.value);
+  }
+  function screenPinSetup(code) {
+    let first = '';
+    app.innerHTML = head() + `<div class="card"><h1 id="pt">사용할 비밀번호를 정해요</h1><div class="sub" id="ps">숫자 4자리를 눌러 주세요. 앱을 열 때마다 이 숫자를 눌러요.</div><div class="dots"></div><div aria-live="polite" class="msg"></div><div class="pad"></div></div>${footNote()}`;
+    const kp = keypad(async pin => {
+      if (!first) { first = pin; $('#pt').textContent = '한 번 더 눌러 주세요'; $('#ps').textContent = '방금 정한 숫자를 다시 눌러 주세요.'; setMsg(''); return; }
+      if (pin !== first) { first = ''; $('#pt').textContent = '다시 정해요'; $('#ps').textContent = '숫자 4자리를 눌러 주세요.'; setMsg('두 번이 서로 달라요. 처음부터 다시 눌러 주세요.'); return; }
+      setMsg('연결하는 중…', true); $('.pad').style.opacity = '.5';
+      try {
+        const r = await call('memPair', [code, pin]);
+        if (!r || !r.success) { first = ''; $('.pad').style.opacity = ''; $('#pt').textContent = '연결하지 못했어요'; setMsg((r && r.message) || '연결하지 못했어요.'); const b = document.createElement('button'); b.className = 'btn gho'; b.textContent = '코드를 다시 넣기'; b.onclick = () => screenConnect(''); $('.card').appendChild(b); return; }
+        if (!(await tokSet(r.token))) { app.innerHTML = head() + `<div class="card"><h1>저장하지 못했어요</h1><div class="sub">이 브라우저가 연결 정보를 저장하지 못해요. 크롬이나 사파리의 일반 창에서 다시 열어 주세요. 직원에게 새 코드를 받아야 해요.</div></div>`; return; }
+        session = r.session; seen = {}; userName = r.이름 || ''; armIdle(); screenHome_(true);
+      } catch (e) { first = ''; $('.pad').style.opacity = ''; setMsg(NET); }
+    });
+  }
+
+  /* ── 2) 잠금 — 앱을 열 때마다 비밀번호 4자리 ── */
+  function screenLock(msg) {
+    if (!tokGet()) return screenConnect(msg);
+    app.innerHTML = head() + `<div class="card"><h1>비밀번호를 눌러 주세요</h1><div class="sub">숫자 4자리를 눌러요.</div><div class="dots"></div><div aria-live="polite" class="msg">${esc(msg || '')}</div><div class="pad"></div></div>${footNote()}`;
+    keypad(async pin => {
+      setMsg('확인하는 중…', true); $('.pad').style.opacity = '.5';
+      try {
+        const r = await call('memLogin', [tokGet(), pin]);
+        $('.pad').style.opacity = '';
+        if (r && r.success) { session = r.session; seen = {}; userName = r.이름 || ''; armIdle(); if (W && (W.resume || W.dirty)) { W.resume = false; return screenWrite(); } if (SG && SG.resume) { SG.resume = false; return screenSign(); } return screenHome_(false); }
+        if (r && r.끊김) { tokClear(); return screenConnect(r.message); }
+        if (r && r.중지) return screenStopped(r.message);
+        if (r && r.잠김) return screenLocked(r.message);
+        setMsg((r && r.message) || '맞지 않아요.');
+      } catch (e) { $('.pad').style.opacity = ''; setMsg(NET); }
+    });
+  }
+  function screenLocked(msg) { window.onkeydown = null; app.innerHTML = head() + `<div class="card"><h1>잠겼어요</h1><div class="sub">${esc(msg || '비밀번호를 5번 틀려 잠겼어요. 직원에게 알려 주세요.')}</div><button class="btn gho" onclick="location.reload()">다시 해 보기</button></div>${footNote()}`; }
+  function screenStopped(msg) { window.onkeydown = null; app.innerHTML = head() + `<div class="card"><h1>지금은 쓸 수 없어요</h1><div class="sub">${esc(msg || '직원에게 문의해 주세요.')}</div></div>${footNote()}`; }
+
+  /* ── 홈 화면에 추가 안내(2026-11-26) — 폰 바탕화면에 아이콘을 만들어 두면 다음부터 아이콘만 누르면 된다 ── */
+  const hGet = () => store.h === '1';
+  const hSet = () => { store.h = '1'; ask('save', { h: '1' }); };
+  function isStandalone() { return !!(host && host.standalone); }
+  function platform() { const ua = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(ua)) return 'android'; return 'other'; }
+  const SHARE_SVG = '<svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:middle" fill="none" stroke="#3f6fe3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  function stepsHtml(title, steps) { return `<div class="card"><h1>${title}</h1>${steps.map((s, i) => `<div class="step"><span class="no">${i + 1}</span><div class="tx">${s}</div></div>`).join('')}</div>`; }
+  function screenHome() {
+    window.onkeydown = null; const pf = platform();
+    const ios = stepsHtml('아이폰이에요', ['<b>사파리</b>(파란 나침반 모양)에서 이 화면을 열어 주세요. 다른 앱 안에서 열었다면 <b>사파리로 열기</b>를 눌러요.', `화면 아래 가운데의 <b>공유 버튼</b> ${SHARE_SVG} (네모에서 화살표가 위로 나온 모양)을 눌러요.`, '목록을 위로 밀어서 <b>홈 화면에 추가</b>를 눌러요.', '오른쪽 위의 <b>추가</b>를 누르면 바탕화면에 아이콘이 생겨요.']);
+    const and = stepsHtml('안드로이드(갤럭시 등)예요', ['<b>크롬</b>에서 이 화면을 열어 주세요.', '오른쪽 위의 <b>⋮</b>(점 세 개)를 눌러요.', '<b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 눌러요.', '<b>추가</b>(또는 <b>설치</b>)를 누르면 바탕화면에 아이콘이 생겨요.']);
+    app.innerHTML = head() + `<div class="hero"><div class="big">바탕화면에 아이콘 만들기</div><div class="small">아이콘을 만들어 두면 다음부터 <b>아이콘만 누르고 숫자 4자리</b>만 누르면 돼요.</div></div>
+      ${pf === 'ios' ? ios : pf === 'android' ? and : ios + and}
+      <div class="card"><div class="sub">아이콘이 없어졌거나 폰을 바꾸었을 때는 직원에게 말씀해 주세요. 주소를 다시 알려 드려요.</div></div>
+      <button class="btn" id="homeok">알겠어요</button>${footNote()}`;
+    $('#homeok').onclick = () => { hSet(); screenHome_(false); };
+  }
+
+  /* ── 3) 첫 화면 — 일지 작성하기 · 내 활동 보기 · ICF 자기점검 (2026-12-09: '일지 보기'를 뺐다 — 가족이 폰을 볼 때 문제가 될 수 있어 다 쓰고 서명한 일지는 앱에서 열 수 없다. 소감·서명은 '일지 작성하기' 안으로) ── */
+  const ICON = {
+    doc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l11-11-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    act: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    chk: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 6H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-2"/><path d="M9 14l2 2 4-4"/></svg>'
+  };
+  const backbar = (label) => `<div class="backbar"><button class="btn gho sm" id="back">← ${esc(label || '처음으로')}</button></div>`;
+  const loading = t => `<div class="card" style="text-align:center;color:var(--sub)">${esc(t || '불러오는 중…')}</div>`;
+  // 서버 요청 + 실패·잠김 처리. 화면이 그 사이 바뀌었으면 null (늦게 온 답이 다른 화면을 덮지 않게)
+  let screenNo = 0;
+  async function load(fn, args, box) {
+    const no = screenNo; let r;
+    try { r = await call(fn, args); } catch (e) { if (no === screenNo && $(box)) $(box).innerHTML = `<div class="card sub">${esc(NET)}</div>`; return null; }
+    if (no !== screenNo) return null;
+    if (!r || !r.success) { if (r && r.잠김세션) { relock(r); return null; } if ($(box)) $(box).innerHTML = `<div class="card sub">${esc((r && r.message) || '불러오지 못했어요.')}</div>`; return null; }
+    return r;
+  }
+  function enter() { screenNo++; clearTimeout(pinTimer); if (IC) { IC.active = false; clearInterval(IC.timer); } window.onkeydown = null; if (W) W.writing = false; if (SG) SG.active = false; if (SM) SM.active = false; window.scrollTo(0, 0); armIdle(); }
+  async function screenHome_(first) {
+    enter();
+    const showHome = !isStandalone() && platform() !== 'ios';          // 아이폰은 접속 페이지가 연결 전에 아이콘을 만들게 한다(연결한 뒤 만들면 다시 연결해야 해서 여기서는 권하지 않는다)
+    app.innerHTML = head() + `<div class="hero"><div class="big">${esc(userName ? userName + ' 님' : '안녕하세요')}</div><div class="small">${first ? '연결이 끝났어요. ' : ''}무엇을 할까요?</div></div>
+      <button class="menu m2" id="m2">${ICON.pen}<span><b>일지 작성하기</b><small id="c2">월별기록 · 소그룹 소감 · 서명</small></span></button>
+      <button class="menu m3" id="m3">${ICON.act}<span><b>내 활동 보기</b><small>내가 한 활동과 목표</small></span></button>
+      <button class="menu m5" id="m5">${ICON.chk}<span><b>ICF 자기점검</b><small>나의 상황을 점검해요</small></span></button>
+      ${showHome && !hGet() ? `<div class="card" id="homecard" style="border:1.5px solid rgba(126,168,232,.6)"><h1>바탕화면에 아이콘을 만들어 두세요</h1><div class="sub">다음부터 아이콘만 누르면 바로 열려요. 1분이면 돼요.</div><button class="btn" id="homeopen">방법 보기</button><button class="btn gho" id="homelater">나중에</button></div>` : ''}
+      ${showHome && hGet() ? `<button class="btn gho" id="homeopen">홈 화면에 추가하는 법</button>` : ''}
+      <button class="btn gho" id="lockbtn">지금 잠그기</button>${footNote(true)}`;
+    $('#m2').onclick = () => screenTasks(); $('#m3').onclick = () => screenActivity(''); $('#m5').onclick = () => screenIcf();
+    $('#lockbtn').onclick = () => lock('');
+    const ho = $('#homeopen'); if (ho) ho.onclick = () => screenHome();
+    const hl = $('#homelater'); if (hl) hl.onclick = () => { hSet(); screenHome_(false); };
+    const counts = () => {
+      if (!seen.tasks) return;
+      const n = todoCount();
+      $('#c2').textContent = n ? `지금 할 일 ${n}건이 있어요.` : '지금 쓸 일지가 없어요';
+    };
+    counts();
+    const r = await load('memHome', [session], '#nobox'); if (!r) return;
+    seen.signs = r.서명 || []; seen.tasks = r.일지 || []; seen.sogam = r.소감 || []; counts();
+  }
+
+  /* ── 소감 쓰기(2026-12-07) — 직원이 소그룹 일지에 참석자로 넣은 모임(오늘·어제)의 내 소감. 보내면 고칠 수 없다 ── */
+  function sgCard(x) {
+    const sent = x.상태 === '보냄';
+    return `<div class="card"><h1>${esc(x.프로그램명 || '소그룹 모임')}</h1><div class="sub">${esc(x.일시)} 모임${sent ? ' · 직원에게 보냈어요' : ''}</div>
+      <textarea aria-label="오늘 모임에서 느낀 점" data-id="${esc(x.id)}" maxlength="1000" ${sent ? 'readonly' : ''} placeholder="오늘 모임에서 느낀 점을 자유롭게 써 주세요">${esc(x.소감)}</textarea>
+      ${sent ? '' : `<div aria-live="polite" class="msg" data-m="${esc(x.id)}"></div><button class="btn gho" data-act="save" data-id="${esc(x.id)}">저장해 두기</button><button class="btn" data-act="send" data-id="${esc(x.id)}">직원에게 보내기</button>`}</div>`;
+  }
+  async function smSave(id, send) {
+    const ta = document.querySelector('textarea[data-id="' + id + '"]'), m = document.querySelector('.msg[data-m="' + id + '"]'); if (!ta) return;
+    if (send && !confirm('직원에게 보내면 고칠 수 없어요. 보낼까요?')) return;
+    let x; try { x = await call('memSogamSave', [session, id, ta.value, !!send]); } catch (e) { if (m) m.textContent = NET; return; }
+    if (!x || !x.success) { if (x && x.잠김세션) return relock(x); if (m) m.textContent = (x && x.message) || '저장하지 못했어요.'; return; }
+    const it = (seen.sogam || []).find(y => y.id === id); if (it) { it.상태 = x.상태; it.소감 = ta.value; }
+    if (SM) SM.dirty = false;
+    if (send) return screenSogam('직원에게 보냈어요.'); if (m) { m.textContent = '저장했어요.'; m.className = 'msg ok'; }
+  }
+  function smSaveAll() { const ps = []; document.querySelectorAll('textarea[data-id]:not([readonly])').forEach(ta => { const it = (seen.sogam || []).find(y => y.id === ta.dataset.id); if (it && it.소감 !== ta.value) ps.push(call('memSogamSave', [session, ta.dataset.id, ta.value, false]).catch(() => {})); }); return Promise.all(ps); }
+  async function screenSogam(note) {
+    enter(); SM = { active: true, dirty: false }; armIdle();
+    const draw = () => {
+      const list = seen.sogam || [];
+      $('#sg').innerHTML = list.length ? list.map(sgCard).join('') : `<div class="card sub">지금 쓸 소감이 없어요.<br>직원이 소그룹 일지에 참석자로 넣으면 여기에 나와요.</div>`;
+    };
+    app.innerHTML = head() + backbar('일지 작성하기') + `<div class="hero"><div class="big">소감 쓰기</div><div class="small">모임에서 느낀 점을 써요. 쓰다가 멈춰도 저장돼요.</div></div>${note ? `<div class="card" style="color:var(--teal);font-weight:800;line-height:1.7">${esc(note)}</div>` : ''}<div id="sg"></div>${footNote()}`;
+    $('#back').onclick = () => smSaveAll().then(() => screenTasks());
+    draw();
+    $('#sg').oninput = () => { if (SM) SM.dirty = true; };
+    $('#sg').onclick = e => { const b = e.target.closest('button[data-act]'); if (b) smSave(b.dataset.id, b.dataset.act === 'send'); };
+    const r = await load('memHome', [session], '#nobox'); if (!r) return;
+    const typing = SM && SM.dirty; seen.sogam = r.소감 || []; if (!typing) draw();          // 쓰는 중인 글은 덮어쓰지 않는다
+  }
+
+  /* ── 4) 서명할 문서 보기 — 서명을 기다리는 문서만(월별기록·재사정·중간평가·연말평가, memSignPdf). PDF 를 쪽마다 그림으로 그려 폰 폭에 맞춘다(pdf.js). 못 그릴 때만 파일로 받기 ── */
+  let pdfjsP = null;
+  function loadPdfJs() {
+    if (pdfjsP) return pdfjsP;
+    pdfjsP = new Promise((ok, no) => {
+      if (window.pdfjsLib) return ok(window.pdfjsLib);
+      const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); } catch (e) { no(e); } };
+      s.onerror = () => no(new Error('pdf.js')); document.head.appendChild(s);
+    }); pdfjsP.catch(() => { pdfjsP = null; });
+    return pdfjsP;
+  }
+  const b64ToBytes = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  async function screenDoc(kind, id, item) {
+    enter(); const no = screenNo;          // 그 사이 다른 화면으로 갔으면 늦게 온 문서를 그리지 않는다
+    app.innerHTML = head() + `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn gho sm" id="back">← 일지 작성하기</button><span style="flex:1"></span><button class="btn gho sm" id="save" style="display:none">파일로 저장</button></div>
+      <div class="card" style="padding:12px"><h1 style="margin-bottom:2px">${esc(kind)}</h1><div class="sub">${esc((item && (item.제목 || item.날짜)) || '')}</div></div><div id="pages"><div class="card" style="text-align:center;color:var(--sub)">문서를 불러오는 중…</div></div><div id="signarea"></div>${footNote()}`;
+    $('#back').onclick = () => screenTasks();
+    let r; try { r = await call('memSignPdf', [session, id]); } catch (e) { if (no === screenNo) $('#pages').innerHTML = `<div class="card sub">${esc(NET)}</div>`; return; }
+    if (no !== screenNo) return;
+    if (!r || !r.success) { if (r && r.잠김세션) return relock(r); $('#pages').innerHTML = `<div class="card sub">${esc((r && r.message) || '문서를 열지 못했어요.')}</div>`; return; }
+    const bytes = b64ToBytes(r.b64), blob = new Blob([bytes], { type: 'application/pdf' });
+    const save = $('#save'); save.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = kind + '_' + (item && (item.날짜 || item.id) || id) + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); };
+    try {
+      const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: bytes.slice() }).promise; if (no !== screenNo) return;
+      const box = $('#pages'); box.innerHTML = '';
+      const width = box.clientWidth || 360, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (let p = 1; p <= pdf.numPages && no === screenNo; p++) {
+        const page = await pdf.getPage(p), v1 = page.getViewport({ scale: 1 }), scale = (width / v1.width) * dpr, vp = page.getViewport({ scale });
+        const cv = document.createElement('canvas'); cv.className = 'pdfpage'; cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height); box.appendChild(cv);
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      }
+      if (item && item.서명 && no === screenNo) { $('#signarea').innerHTML = signBoxHtml(item); wireSignBox(item); }          // 문서를 다 읽은 맨 아래에 서명칸
+    } catch (e) { if (no === screenNo) save.style.display = ''; if (no === screenNo) $('#pages').innerHTML = `<div class="card"><div class="sub">화면에서 바로 열지 못했어요. 위의 <b>파일로 저장</b>을 눌러 폰에서 열어 본 뒤, 서명은 여기서 해요.</div></div>`; if (no === screenNo && item && item.서명) { $('#signarea').innerHTML = signBoxHtml(item); wireSignBox(item); } }
+  }
+
+  /* ── 5) 일지 작성하기 ── */
+  const T = v => String(v == null ? '' : v).trim();
+  // 지금 할 일 수 — 서명할 월별기록 + 안 보낸 소감 + 안 보낸 월별기록
+  const todoCount = () => (seen.signs || []).length + (seen.sogam || []).filter(x => x.상태 !== '보냄').length + (seen.tasks || []).filter(t => t.상태 !== '보냄').length;
+  async function screenTasks(note) {
+    enter();
+    app.innerHTML = head() + backbar() + `<div class="hero"><div class="big">일지 작성하기</div><div class="small">직원이 요청한 일지와 소그룹 소감을 쓰고, 서명이 필요한 일지에 서명해요. 쓰다가 멈춰도 저장돼요.</div></div>${note ? `<div class="card" style="color:var(--teal);font-weight:800;line-height:1.7">${esc(note)}</div>` : ''}<div id="tasks">${loading()}</div>${footNote()}`;
+    $('#back').onclick = () => screenHome_(false);
+    if (seen.tasks) drawTasks();
+    const r = await load('memHome', [session], seen.tasks ? '#nobox' : '#tasks'); if (!r) return;
+    seen.signs = r.서명 || []; seen.tasks = r.일지 || []; seen.sogam = r.소감 || []; drawTasks();
+  }
+  // 일지 이름 — 월별기록은 "11월 월별기록", 재사정·중간평가·연말평가는 문서 이름 그대로 "2026년 연말평가"
+  const taskTitle = t => (t.종류 || '월별기록') === '월별기록' ? `${t.월}월 월별기록` : `${t.연도}년 ${t.종류}`;
+  function drawTasks() {
+    const el = $('#tasks'), signs = seen.signs || [], sogam = seen.sogam || [], list = seen.tasks || [];
+    const sgOpen = sogam.filter(x => x.상태 !== '보냄').length;
+    let h = '';
+    if (signs.length) h += `<div class="group">서명해 주세요</div>` + signs.map(d => `<div class="card"><h1>${esc(d.제목)} ${esc(d.종류 || '월별기록')}</h1>
+      <div class="sub">직원과 함께 쓴 내용을 읽고 서명해요.</div><button class="btn" data-sign="${esc(d.id)}">읽고 서명하기</button></div>`).join('');
+    if (sogam.length) h += `<div class="group">소그룹 소감</div><div class="card"><h1>모임 소감 ${sogam.length}건</h1>
+      <div class="sub">${sgOpen ? `아직 보내지 않은 소감이 ${sgOpen}건 있어요.` : '모두 직원에게 보냈어요.'}</div><button class="btn ${sgOpen ? '' : 'gho'}" data-sogam="1">${sgOpen ? '소감 쓰기' : '보낸 소감 보기'}</button></div>`;
+    ['월별기록', '재사정', '중간평가', '연말평가'].forEach(kind => { const part = list.filter(t => (t.종류 || '월별기록') === kind); if (part.length) h += `<div class="group">${kind}</div>` + part.map(t => `<div class="card"><h1>${taskTitle(t)}</h1>
+      <div class="sub">${t.상태 === '보냄' ? '직원이 내용을 정리하고 있어요.' : t.상태 === '작성중' ? '내가 쓰는 중이에요.' : '아직 쓰지 않았어요.'}</div>
+      <button class="btn ${t.상태 === '보냄' ? 'gho' : ''}" data-id="${esc(t.id)}">${t.상태 === '보냄' ? '보낸 글 보기' : t.상태 === '작성중' ? '이어서 쓰기' : '쓰기'}</button></div>`).join(''); });
+    el.innerHTML = h || `<div class="card sub">지금 쓸 일지가 없어요.<br>직원이 요청하면 여기에 나와요.</div>`;
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.sign) { const it = signs.find(x => x.id === b.dataset.sign); if (it) screenDoc(it.종류 || '월별기록', it.id, it); return; }
+      if (b.dataset.sogam) return screenSogam();
+      if (b.dataset.id) openTask(b.dataset.id);
+    };
+  }
+  async function openTask(id) {
+    enter();
+    app.innerHTML = head() + loading('일지를 여는 중…');
+    const no = screenNo; let r;
+    try { r = await call('memTask', [session, id]); } catch (e) { if (no === screenNo) screenTasks(); return; }
+    if (no !== screenNo) return;
+    if (!r || !r.success) { if (r && r.잠김세션) return relock(r); W = null; app.innerHTML = head() + backbar('목록') + `<div class="card sub">${esc((r && r.message) || '열지 못했어요.')}</div>`; $('#back').onclick = () => screenTasks(); return; }
+    const ans = r.답변 || {}; ans.목표 = (r.양식.목표 || []).map((g, i) => Object.assign({ 달성도: '', 달성률: '', 실천노력: '', 보완점: '' }, (ans.목표 || [])[i] || {}));
+    const pages = []; let goalsAdded = false;
+    const addGoals = () => { goalsAdded = true; (r.양식.목표 || []).forEach((g, i) => pages.push({ goal: i, 제목: `내 목표 ${i + 1}` })); };
+    const gpos = Number.isInteger(r.양식.목표위치) ? r.양식.목표위치 : -1;          // 직원 양식에서 목표 칸이 놓인 자리(그 앞에 오는 화면 수) — 없는 옛 요청은 예전처럼 마지막 '나누고 싶은 고민' 앞
+    r.양식.단계.forEach((s, k) => { if (!goalsAdded && (gpos >= 0 ? k === gpos : s.항목.some(f => f.k === '개인적고민'))) addGoals(); pages.push(s); });
+    if (!goalsAdded) addGoals();
+    const at = r.상태 === '작성중' ? Math.min(Math.max(Number(ans.위치) || 0, 0), pages.length) : 0;          // 쓰다가 멈춘 화면부터 이어서(마지막까지 썼으면 확인 화면)
+    W = { id: r.id, 월: r.월, 제목: taskTitle(r), 상태: r.상태, form: r.양식, ans, pages, ref: r.참고 || {}, step: at, dirty: false, writing: false, chain: Promise.resolve(), refWait: r.상태 !== '보냄' && r.종류 === '월별기록' };          // 지난달 활동 참고는 월별기록만
+    if (W.상태 === '보냄') return screenReview(); screenWrite(); if (r.종류 === '월별기록') loadRef(W);
+  }
+  // 지난달 활동(참고) — 일지를 먼저 보여 주고 뒤에서 받아, 보고 있는 화면의 참고 칸만 바꾼다(쓰던 글칸은 건드리지 않는다)
+  async function loadRef(w) {
+    let x = null; try { x = await call('memTaskRef', [session, w.id]); } catch (e) {}
+    w.refWait = false; if (x && x.success) w.ref = x.참고;
+    const el = $('#ref'); if (W === w && el) el.innerHTML = refHtml(el.dataset.kind);
+  }
+  // 저장 — 한 번에 하나씩 차례로. 성공하면 true
+  function saveW(send) {
+    const w = W; if (!w || !session) return Promise.resolve(false);
+    const sid = session;
+    w.chain = w.chain.then(async () => {
+      if (!send && !w.dirty) return true;
+      const snap = JSON.stringify(w.ans); w.dirty = false;
+      try {
+        const r = await call('memTaskSave', [sid, w.id, JSON.parse(snap), !!send]);
+        if (r && r.success) { w.상태 = r.상태; delete seen.tasks; return true; }
+        w.dirty = true; w.error = (r && r.message) || '저장하지 못했어요.';
+        if (r && r.잠김세션 && W === w && session === sid) relock(r);
+        return false;
+      } catch (e) { w.dirty = true; w.error = NET; return false; }
+    });
+    return w.chain;
+  }
+  setInterval(() => { if (W && W.writing && W.dirty && session) saveW(false).then(ok => { const m = $('#saved'); if (m) m.textContent = ok ? '저장했어요' : ''; }); }, 40000);
+
+  const scoreSelect = (key, val, min, low, high, pct) => pct
+    ? `<select data-score="${esc(key)}" aria-label="달성률"><option value="">달성률 고르기 (0~100%)</option>${Array.from({ length: 11 }, (_, i) => i * 10).map(n => `<option value="${n}" ${String(val) === String(n) ? 'selected' : ''}>${n}%</option>`).join('')}</select>`
+    : `<select data-score="${esc(key)}" aria-label="점수"><option value="">점수 고르기 (${min}~10)</option>${Array.from({ length: 11 - min }, (_, i) => i + min).map(n => `<option value="${n}" ${String(val) === String(n) ? 'selected' : ''}>${n}점${n === min && low ? ' · ' + esc(low) : ''}${n === 10 && high ? ' · ' + esc(high) : ''}</option>`).join('')}</select>`;
+  const guide = g => g ? `<div class="sub">${esc(g).replace(/\n/g, '<br>')}</div>` : '';
+  function fieldHtml(f) {
+    const v = W.ans[f.k];
+    let h = `<div class="q">${esc(f.label)}</div>${guide(f.guide)}`;
+    if (f.t === 'emotions' || f.t === 'checks') {
+      const sel = String(v || '').split(', ').filter(Boolean);
+      h += `<div class="picks ${f.t === 'checks' ? 'one' : ''}">${f.opts.map(o => `<label class="${sel.includes(o) ? 'on' : ''}"><input type="checkbox" data-pick="${esc(f.k)}" value="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}><span>${esc(o)}${f.desc && f.desc[o] ? `<small>${esc(f.desc[o])}</small>` : ''}</span></label>`).join('')}</div>`;
+      if (f.t === 'emotions') h += `<div aria-live="polite" class="msg" id="cnt-${esc(f.k)}">${sel.length}개 골랐어요${f.min ? ` (${f.min}~${f.max}개)` : ''}</div><input class="line" data-text="${esc(f.k)}_기타" maxlength="60" placeholder="여기에 없는 감정이 있으면 적어요" value="${esc(W.ans[f.k + '_기타'] || '')}">`;
+      else if (f.other) h += `<input class="line" data-text="${esc(f.k)}_기타" maxlength="200" placeholder="'기타'를 골랐으면 내용을 적어요" value="${esc(W.ans[f.k + '_기타'] || '')}">`;
+    } else if (f.t === 'radio') h += `<div class="picks one">${f.opts.map(o => `<label class="${v === o ? 'on' : ''}"><input type="radio" name="r-${esc(f.k)}" data-radio="${esc(f.k)}" value="${esc(o)}" ${v === o ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+    else if (f.t === 'scale10') h += scoreSelect(f.k, v, f.min != null ? f.min : 1, f.low, f.high);
+    else {
+      h += `<textarea aria-label="${esc(f.label)}" data-text="${esc(f.k)}" maxlength="2000" placeholder="여기에 적어요">${esc(v || '')}</textarea>`;
+      if (f.none) h += `<div class="picks one"><label class="${v === f.none ? 'on' : ''}"><input type="checkbox" data-none="${esc(f.k)}" value="${esc(f.none)}" ${v === f.none ? 'checked' : ''}><span>${esc(f.none)}</span></label></div>`;
+    }
+    return h;
+  }
+  function refHtml(kind) {
+    const x = W.ref && W.ref[kind]; if (!x && W.refWait) return '<div class="refbox">지난달 활동을 불러오는 중…</div>'; if (!x || x.숨김) return '';
+    const n = kind === '소그룹' ? x.총 : x.날수;
+    return `<div class="refbox"><b>${W.ref.월}월에 내가 한 ${kind === '소그룹' ? '소그룹 활동' : '일 중심의 일과'}</b><br>${n ? `${kind === '소그룹' ? n + '번' : n + '일'} — ${(x.목록 || []).map(i => esc(i.이름) + ' ' + i.횟수 + '번').join(', ')}` : '기록이 없어요.'}</div>`;
+  }
+  // 계획은 줄바꿈이나 "- " 로 나눠 목록으로
+  const planItems = t => String(t || '').split(/\n+/).flatMap(l => l.split(/\s(?=-\s)/)).map(l => l.replace(/^\s*[-•*·]\s*/, '').trim()).filter(Boolean);
+  function goalCard(g) {
+    const items = planItems(g.계획);
+    return `<div class="goalbox">${g.순위 ? `<span class="garea">${esc(g.순위)}</span>` : ''}<div class="gtext">${esc(g.목표)}</div>
+      ${items.length ? `<div class="plabel">계획</div><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+  }
+  function goalHtml(i) {
+    const g = W.form.목표[i], a = W.ans.목표[i], q = W.form.목표문구 || '이 목표를 얼마나 이루었나요?';          // 물음 문구는 직원 양식의 것(옛 요청은 예전 문구)
+    if (W.form.목표눈금 === '%') return `${goalCard(g)}
+      <div class="q">${esc(q)}</div>${scoreSelect('g' + i, a.달성률, 0, '', '', true)}`;
+    return `${goalCard(g)}
+      <div class="q">${esc(q)}</div>${scoreSelect('g' + i, a.달성도, 0, '전혀 못 했다', '다 이뤘다')}
+      <div class="q">이번 달 이 목표를 위해 한 일이나 노력한 점</div><textarea aria-label="이번 달 이 목표를 위해 한 일이나 노력한 점" data-goal="${i}:실천노력" maxlength="1000" placeholder="여기에 적어요">${esc(a.실천노력)}</textarea>
+      <div class="q">다음 달에 더 해 볼 것</div><textarea aria-label="다음 달에 더 해 볼 것" data-goal="${i}:보완점" maxlength="1000" placeholder="여기에 적어요">${esc(a.보완점)}</textarea>`;
+  }
+  function screenWrite() {
+    if (!W) return screenTasks();
+    enter(); W.writing = true; armIdle();
+    W.ans.위치 = W.step;
+    if (W.step >= W.pages.length) return screenReview();
+    const p = W.pages[W.step], last = W.step === W.pages.length - 1;
+    app.innerHTML = head(W.제목) + `<div class="card"><div class="sub">${W.step + 1} / ${W.pages.length}${p.항목 && p.항목.length === 1 && p.항목[0].label === p.제목 ? '' : ' · ' + esc(p.제목)}</div><div class="bar"><i style="width:${Math.round((W.step + 1) / W.pages.length * 100)}%"></i></div>
+      ${p.goal != null ? goalHtml(p.goal) : (p.참고 ? `<div id="ref" data-kind="${esc(p.참고)}">${refHtml(p.참고)}</div>` : '') + p.항목.map(fieldHtml).join('')}
+      <div aria-live="polite" class="msg" id="werr"></div>
+      <button class="btn" id="next">${last || W.fix ? '저장하고 확인하기' : '저장하고 다음'}</button>
+      ${W.step ? '<button class="btn gho" id="prev">← 이전</button>' : ''}
+      <button class="btn gho" id="later">나중에 이어 쓰기</button><div aria-live="polite" class="msg ok" id="saved"></div></div>${footNote()}`;
+    const card = $('.card');
+    const touch = () => { W.dirty = true; const m = $('#saved'); if (m) m.textContent = ''; };
+    card.oninput = e => {
+      const el = e.target;
+      if (el.dataset.text) { W.ans[el.dataset.text] = el.value; const none = card.querySelector(`input[data-none="${el.dataset.text}"]`); if (none && none.checked) { none.checked = false; none.closest('label').classList.remove('on'); } touch(); }
+      else if (el.dataset.goal) { const [i, k] = el.dataset.goal.split(':'); W.ans.목표[Number(i)][k] = el.value; touch(); }
+    };
+    card.onchange = e => {
+      const el = e.target;
+      if (el.dataset.score) { const k = el.dataset.score; if (/^g\d+$/.test(k)) W.ans.목표[Number(k.slice(1))][W.form.목표눈금 === '%' ? '달성률' : '달성도'] = el.value; else W.ans[k] = el.value; touch(); }
+      else if (el.dataset.radio) { const k = el.dataset.radio; W.ans[k] = el.value; card.querySelectorAll(`input[data-radio="${k}"]`).forEach(c => c.closest('label').classList.toggle('on', c.checked)); touch(); }
+      else if (el.dataset.pick) {
+        const k = el.dataset.pick, f = p.항목.find(x => x.k === k); let sel = String(W.ans[k] || '').split(', ').filter(Boolean);
+        if (el.checked) { if (f.max && sel.length >= f.max) { el.checked = false; $('#werr').textContent = `${f.max}개까지 고를 수 있어요.`; return; } sel.push(el.value); if (f.only) sel = el.value === f.only ? [f.only] : sel.filter(x => x !== f.only); }
+        else sel = sel.filter(x => x !== el.value);
+        W.ans[k] = f.opts.filter(o => sel.includes(o)).join(', '); $('#werr').textContent = '';
+        card.querySelectorAll(`input[data-pick="${k}"]`).forEach(c => { c.checked = sel.includes(c.value); c.closest('label').classList.toggle('on', c.checked); });
+        const n = $('#cnt-' + k); if (n) n.textContent = `${sel.length}개 골랐어요${f.min ? ` (${f.min}~${f.max}개)` : ''}`; touch();
+      } else if (el.dataset.none) {
+        const k = el.dataset.none, ta = card.querySelector(`textarea[data-text="${k}"]`);
+        W.ans[k] = el.checked ? el.value : ''; if (ta) ta.value = W.ans[k]; el.closest('label').classList.toggle('on', el.checked); touch();
+      }
+    };
+    const go = async to => {
+      const btns = card.querySelectorAll('button'); btns.forEach(b => b.disabled = true); $('#saved').textContent = '저장하는 중…';
+      const w = W; w.ans.위치 = to === null ? (w.fix ? w.pages.length : w.step) : to; w.dirty = true;          // 어느 화면까지 갔는지도 저장
+      const ok = await saveW(false);
+      if (W !== w || !session) return;
+      if (!ok) { btns.forEach(b => b.disabled = false); $('#saved').textContent = ''; $('#werr').textContent = w.error || '저장하지 못했어요.'; return; }
+      if (to === null) return screenTasks('저장했어요. 다음에 이어서 쓸 수 있어요.');
+      W.step = to; screenWrite();
+    };
+    $('#next').onclick = () => go(W.fix ? W.pages.length : W.step + 1);          // 확인 화면에서 [고치기]로 왔으면 고친 뒤 바로 확인 화면으로(2026-12-18, 뒤 질문을 다시 거치지 않게)
+    const pv = $('#prev'); if (pv) pv.onclick = () => go(W.step - 1);
+    $('#later').onclick = () => go(null);
+  }
+  // 확인하고 보내기 (이미 보낸 일지는 보기만)
+  function screenReview() {
+    enter(); const sent = W.상태 === '보냄'; W.writing = !sent; W.fix = false; armIdle();
+    let empty = 0;
+    const row = (k, v, page) => { if (!T(v)) empty++; return `<div class="ans"><div class="k">${esc(k)}</div><div class="v ${T(v) ? '' : 'empty'}">${T(v) ? esc(v) : '비어 있어요'}</div>${sent ? '' : `<button class="btn gho sm" data-step="${page}">고치기</button>`}</div>`; };
+    const body = W.pages.map((p, i) => p.goal != null
+      ? (g => { const a = W.ans.목표[p.goal], head = `<div class="group">${esc(p.제목)}</div>${goalCard(g)}`; if (W.form.목표눈금 === '%') return head + row(W.form.목표문구 || '달성률', a.달성률 === '' ? '' : a.달성률 + '%', i); return head + row('점수', a.달성도 === '' ? '' : a.달성도 + '점', i) + row('한 일이나 노력한 점', a.실천노력, i) + row('다음 달에 더 해 볼 것', a.보완점, i); })(W.form.목표[p.goal])
+      : `<div class="group">${esc(p.제목)}</div>` + p.항목.map(f => { const etc = T(W.ans[f.k + '_기타']); let v = T(W.ans[f.k]); if (f.t === 'scale10' && v) v += '점'; if (etc) v = v ? v + ' / ' + etc : etc; return row(f.label, v, i); }).join('')).join('');
+    app.innerHTML = head(W.제목) + backbar(sent ? '목록' : '나중에 보내기') + `<div class="hero"><div class="big">${sent ? '직원에게 보낸 글이에요' : '확인하고 보내요'}</div><div class="small">${sent ? '고치고 싶으면 직원에게 말씀해 주세요.' : '보낸 다음에는 직원에게 말해야 고칠 수 있어요.'}</div></div>
+      <div class="card">${body}</div>
+      ${sent ? '' : `<div aria-live="polite" class="msg" id="werr">${empty ? `비어 있는 칸이 ${empty}개 있어요. 그대로 보내도 돼요.` : ''}</div><button class="btn" id="send">직원에게 보내기</button>`}${footNote()}`;
+    $('#back').onclick = async () => { if (!sent) await saveW(false); if (session) screenTasks(); };
+    if (sent) return;
+    app.querySelectorAll('button[data-step]').forEach(b => b.onclick = () => { W.step = Number(b.dataset.step); W.dirty = true; W.fix = true; screenWrite(); });
+    $('#send').onclick = async () => {
+      const b = $('#send'), w = W; b.disabled = true; b.textContent = '보내는 중…';
+      const ok = await saveW(true);
+      if (W !== w || !session) return;
+      if (!ok) { b.disabled = false; b.textContent = '직원에게 보내기'; $('#werr').textContent = w.error || '보내지 못했어요.'; return; }
+      W = null; screenTasks('직원에게 보냈어요. 고마워요.');
+    };
+  }
+
+  /* ── 5-2) 서명 — '일지 작성하기'에서 서명이 필요한 월별기록을 열면 문서(서명용 미리보기 PDF) 맨 아래에 서명칸이 붙는다(사용자 결정 2026-12-02). 문구는 수평 톤(사용자 확인) ── */
+  const SG_REASONS = ['내용을 잘 모르겠어요', '내용이 사실과 달라요', '지금은 서명하고 싶지 않아요', '직원과 만나서 하고 싶어요'];
+  // 서명 그림 — 서버 한도(45,000자)를 넘으면 절반 크기로 줄여 보낸다
+  function padPng(cv) { let u = cv.toDataURL('image/png'); for (let k = 0; k < 3 && u.length > 44000; k++) { const t = document.createElement('canvas'); t.width = Math.floor(cv.width / (2 * (k + 1))); t.height = Math.floor(cv.height / (2 * (k + 1))); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); u = t.toDataURL('image/png'); } return u; }
+  function screenSign() { if (!SG) return screenTasks(); screenDoc(SG.item.종류 || '월별기록', SG.item.id, SG.item); }          // 잠겼다 풀린 뒤 그 문서로 돌아온다
+  // 문서 맨 아래 — 서명이 필요할 때만 서명칸, 이미 했으면 안내
+  function signBoxHtml(item) {
+    const st = item.서명.상태;
+    if (st === '서명완료') return `<div class="card"><h1>서명까지 마쳤어요</h1><div class="sub">직원이 확인하면 끝나요.</div></div>`;
+    if (st === '거부의사') return `<div class="card"><h1>이야기하고 싶다고 전했어요</h1><div class="sub">직원이 연락해요.</div></div>`;
+    return `<div class="card" id="signbox"><div class="q" style="line-height:1.7">읽어 본 내용에 동의하면 아래에 서명해요.</div>
+      <canvas id="pad" style="display:block;width:100%;height:220px;margin-top:10px;background:#fff;border:2px solid var(--line);border-radius:14px;touch-action:none"></canvas>
+      <button class="btn gho" id="clr">지우고 다시</button><div aria-live="polite" class="msg" id="serr"></div>
+      <button class="btn" id="sign">서명하기</button>
+      <div style="text-align:center;margin-top:14px"><a href="#" id="talk" style="color:var(--sub);font-size:calc(14px*var(--z))">서명하기 전에 직원과 이야기하고 싶어요</a></div></div>`;
+  }
+  function wireSignBox(item) {
+    const cv = $('#pad'); if (!cv) return;
+    SG = SG && SG.id === item.id ? SG : { id: item.id, item, picks: [], memo: '' }; SG.item = item; SG.active = true; armIdle();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 320, h = 220;
+    cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr); const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111';
+    let drawing = false, inked = 0, lx = 0, ly = 0;
+    const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    cv.onpointerdown = e => { drawing = true; cv.setPointerCapture(e.pointerId); [lx, ly] = pos(e); ctx.beginPath(); ctx.arc(lx, ly, 1.5, 0, 6.3); ctx.fill(); inked++; e.preventDefault(); };
+    cv.onpointermove = e => { if (!drawing) return; const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(x, y); ctx.stroke(); lx = x; ly = y; inked += 3; e.preventDefault(); };
+    cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+    $('#clr').onclick = () => { ctx.clearRect(0, 0, w, h); inked = 0; $('#serr').textContent = ''; };
+    $('#talk').onclick = e => { e.preventDefault(); screenSignTalk(); };
+    $('#sign').onclick = async () => {
+      if (inked < 12) { $('#serr').textContent = '서명을 먼저 해요.'; return; }
+      const btns = $('#signbox').querySelectorAll('button'); btns.forEach(b => b.disabled = true); $('#serr').textContent = '저장하는 중…';
+      const s = SG; let res;
+      try { res = await call('memSignSubmit', [session, s.id, padPng(cv)]); } catch (e) { btns.forEach(b => b.disabled = false); $('#serr').textContent = NET; return; }
+      if (SG !== s) return;
+      if (res && res.잠김세션) return relock(res);
+      if (!res || !res.success) { btns.forEach(b => b.disabled = false); $('#serr').textContent = (res && res.message) || '저장하지 못했어요.'; return; }
+      SG = null; delete seen.signs; screenTasks('서명했어요. 고마워요.');
+    };
+  }
+  function screenSignTalk() {
+    enter(); SG.active = true; armIdle();
+    app.innerHTML = head('이야기하고 싶어요') + `<div class="card"><h1>어떤 점이 마음에 걸리나요?</h1><div class="sub">눈에 띄는 것을 골라요.</div>
+      <div class="picks one">${SG_REASONS.map(o => `<label class="${SG.picks.includes(o) ? 'on' : ''}"><input type="checkbox" value="${esc(o)}" ${SG.picks.includes(o) ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>
+      <div class="q">다른 이유 <small style="font-weight:400;color:var(--sub)">(쓰지 않아도 돼요)</small></div><textarea id="memo" maxlength="200" placeholder="여기에 적어요">${esc(SG.memo)}</textarea>
+      <div aria-live="polite" class="msg" id="terr"></div>
+      <button class="btn" id="send">이야기하고 싶다고 전하기</button><button class="btn gho" id="back2">돌아가기</button></div>${footNote()}`;
+    app.querySelector('.picks').onchange = e => { const el = e.target; SG.picks = SG.picks.filter(x => x !== el.value); if (el.checked) SG.picks.push(el.value); el.closest('label').classList.toggle('on', el.checked); };
+    $('#memo').oninput = e => { SG.memo = e.target.value; };
+    $('#back2').onclick = () => screenSign();
+    $('#send').onclick = async () => {
+      if (!SG.picks.length && !SG.memo.trim()) { $('#terr').textContent = '마음에 걸리는 점을 하나 골라요.'; return; }
+      const btns = app.querySelectorAll('button'); btns.forEach(b => b.disabled = true); $('#terr').textContent = '전하는 중…';
+      const s = SG; let res;
+      try { res = await call('memSignPause', [session, s.id, s.picks, s.memo]); } catch (e) { btns.forEach(b => b.disabled = false); $('#terr').textContent = NET; return; }
+      if (SG !== s) return;
+      if (res && res.잠김세션) return relock(res);
+      if (!res || !res.success) { btns.forEach(b => b.disabled = false); $('#terr').textContent = (res && res.message) || '전하지 못했어요.'; return; }
+      SG = null; delete seen.signs; screenTasks('전달됐어요. 직원이 연락해요.');
+    };
+  }
+
+  /* ── 6) 내 활동 보기 ── */
+  async function screenActivity(month) {
+    enter();
+    app.innerHTML = head() + backbar() + `<div class="hero"><div class="big">내 활동 보기</div><div class="small">내가 참여한 활동과 내 목표예요.</div></div>
+      <div class="card" id="monbox"><div class="sub">불러오는 중…</div></div><div id="a-g"></div><div id="a-d"></div><div id="a-goal"></div><div id="a-h"></div>${footNote()}`;
+    $('#back').onclick = () => screenHome_(false);
+    const no = screenNo;
+    const label = m => `${m.slice(0, 4)}년 ${Number(m.slice(5))}월`;
+    const lis = a => a && a.length ? `<ul>${a.map(i => `<li>${esc(i.이름)} <b>${i.횟수}번</b></li>`).join('')}</ul>` : '';
+    const num = (cls, title, x, unit, key) => !x ? '' : x.오류 ? `<div class="num ${cls}"><div class="l">${title}</div>지금은 불러오지 못했어요.</div>`
+      : x.숨김 ? `<div class="num ${cls}"><div class="l">${title}</div>이 기록은 앱에서 보여 드리기 어려워요. 궁금하면 직원에게 물어보세요.</div>`
+      : `<div class="num ${cls}"><div class="l">${title}</div><div class="v">${x[key]}${unit}</div>${lis(x.목록)}</div>`;
+    const waitBox = (cls, title) => `<div class="num ${cls}"><div class="l">${title}</div>불러오는 중…</div>`;
+    $('#a-g').innerHTML = waitBox('g', '소그룹 활동'); $('#a-d').innerHTML = waitBox('d', '일 중심의 일과');
+    $('#a-goal').innerHTML = `<div class="card"><h1>내 목표 점수</h1><div class="sub">불러오는 중…</div></div>`;
+    let monthDrawn = false, locked = false;
+    const draw = (part, r) => {
+      const mm = Number(r.달.slice(5));
+      if (!monthDrawn) {
+        monthDrawn = true;
+        $('#monbox').innerHTML = `<label class="sub" for="mon">달 고르기</label><select id="mon">${r.달목록.map(m => `<option value="${m}" ${m === r.달 ? 'selected' : ''}>${label(m)}</option>`).join('')}</select>`;
+        $('#mon').onchange = e => screenActivity(e.target.value);
+      }
+      if (part === '소그룹') $('#a-g').innerHTML = num('g', `${mm}월 소그룹 활동`, r.소그룹, '번', '총');
+      else if (part === '일과') $('#a-d').innerHTML = num('d', `${mm}월 일 중심의 일과`, r.일과, '일', '날수');
+      else if (part === '목표') {
+        const goals = Array.isArray(r.목표) && r.목표.length ? r.목표.map(g => `<div class="ans"><div class="v" style="font-weight:800">${esc(g.목표)}</div><div class="v">${g.점수.map(p => `${p.월}월 ${p.점}점`).join(' → ')}</div></div>`).join('') : `<div class="sub">${r.목표 && r.목표.오류 ? '지금은 불러오지 못했어요.' : '올해 기록한 목표 점수가 아직 없어요.'}</div>`;
+        $('#a-goal').innerHTML = `<div class="card"><h1>내 목표 점수 (${r.달.slice(0, 4)}년)</h1>${goals}</div>`;
+      } else $('#a-h').innerHTML = Array.isArray(r.건강) && r.건강.length ? `<div class="card"><h1>몸 측정</h1>${r.건강.map(h => `<div class="ans"><div class="k">${esc(h.이름)} · ${esc(h.날짜)}</div><div class="v"><b>${esc(h.값)}${esc(h.단위)}</b>${h.이전값 != null ? ` <span class="sub">(전에는 ${esc(h.이전값)}${esc(h.단위)})</span>` : ''}</div></div>`).join('')}</div>` : '';
+    };
+    const ids = { 소그룹: '#a-g', 일과: '#a-d', 목표: '#a-goal', 건강: '#a-h' };
+    await Promise.all(Object.keys(ids).map(async part => {
+      const key = 'act:' + month + ':' + part, old = seen[key];
+      if (old) draw(part, old);          // 전에 본 달은 바로 보여 주고 뒤에서 바꾼다
+      let r; try { r = await call('memActivity', [session, month, part]); } catch (e) { if (no === screenNo && !old) $(ids[part]).innerHTML = `<div class="card sub">${esc(NET)}</div>`; return; }
+      if (no !== screenNo || locked) return;
+      if (!r || !r.success) { if (r && r.잠김세션) { locked = true; return relock(r); } if (!old) $(ids[part]).innerHTML = `<div class="card sub">${esc((r && r.message) || '불러오지 못했어요.')}</div>`; return; }
+      if (r[part] && r[part].오류) { if (old) return; } else seen[key] = r;
+      draw(part, r);
+    }));
+  }
+
+  /* ── ICF 자기점검(2026-12-07) — 옛 ICF 앱을 합쳤다. 폰은 로그인한 세션으로, 기관 태블릿·PC 는 명단 → 숫자판 → 점검(점검만 열린다) ── */
+  const ICQ_GROUPS = [['정신기능', '정신기능 — 도움이 필요한 정도를 골라 주세요'], ['활동과참여', '활동과 참여 — 도움이 필요한 정도를 골라 주세요'], ['환경요인', '환경요인 — 회복에 준 긍정적인 영향과 부정적인 영향을 각각 골라 주세요']];
+  const icTotal = () => IC.문항.reduce((n, q) => n + (q.유형 === '환경' ? 2 : 1), 0);
+  const icMsg = (t, ok) => { const m = $('#icmsg'); if (m) { m.textContent = t || ''; m.className = 'msg' + (ok ? ' ok' : ''); } };
+  function icProg() { if (!IC || !$('#icp')) return; const a = Object.keys(IC.answers).length, t = icTotal(); $('#icp').style.width = Math.round(a / t * 100) + '%'; $('#ict').textContent = a + ' / ' + t + '문항'; }
+  async function icSave(manual) {          // 임시저장. 기관 화면은 활동이 있을 때 40초마다 불러 서버 세션(3분)을 이어 준다
+    if (!IC || !session) return false;
+    let r; try { r = await call('memIcfSave', [session, IC.answers, IC.memo]); } catch (e) { if (manual) icMsg(NET); return false; }
+    if (!r || !r.success) { if (r && r.잠김세션) { relock(r); return false; } if (manual) icMsg((r && r.message) || '저장하지 못했어요.'); return false; }
+    if (IC) IC.dirty = false; if (manual) icMsg('임시저장했어요(' + r.건수 + '문항). 나중에 이어서 쓸 수 있어요.', true); return true;
+  }
+  function centerEnd(msg) {          // 기관 기기: 세션을 닫고 처음 화면(명단)으로 — 쓰던 글은 서버 임시저장에만 남는다
+    const s = session; session = ''; seen = {}; clearTimeout(idleTimer); if (IC) { IC.active = false; clearInterval(IC.timer); } IC = null; if (s) call('memLogout', [s]).catch(() => {}); screenCenterList(msg || '');
+  }
+  async function icExit() { if (IC && IC.dirty) await icSave(false); if (CENTER) centerEnd(''); else { IC = null; screenHome_(false); } }
+  async function screenIcf() {
+    enter(); app.innerHTML = head('ICF 자기점검') + loading('불러오는 중…') + footNote();
+    const no = screenNo; let r; const fail = t => { app.innerHTML = head('ICF 자기점검') + backbar() + `<div class="card sub">${esc(t)}</div>${footNote()}`; $('#back').onclick = () => (CENTER ? centerEnd('') : screenHome_(false)); };
+    try { r = await call('memIcfStart', [session]); } catch (e) { if (no === screenNo) fail(NET); return; }
+    if (no !== screenNo) return;
+    if (!r || !r.success) { if (r && r.잠김세션) return relock(r); return fail((r && r.message) || '불러오지 못했어요.'); }
+    IC = { active: true, act: false, dirty: false, 이름: r.이름, 문항: r.문항, sc: { 능력: r.척도_능력, 환경: r.척도_환경 }, answers: {}, memo: '', date: r.오늘 || '', timer: null };
+    let note = ''; if (r.draft) { IC.answers = Object.assign({}, r.draft.응답); IC.memo = r.draft.메모 || ''; note = '임시저장한 응답 ' + Object.keys(IC.answers).length + '문항을 불러왔어요.'; }
+    IC.timer = setInterval(() => { if (IC && IC.active && session && IC.act) { IC.act = false; icSave(false); } }, 40000);
+    armIdle(); icRender(note);
+  }
+  function icRender(note) {
+    const seg = (q, key, neg) => { const sc = q.유형 === '능력' ? IC.sc.능력 : IC.sc.환경; return `<div class="seg${neg ? ' neg' : ''}" data-key="${key}">${sc.map(o => `<button type="button" data-v="${o.값}" class="${IC.answers[key] === o.값 ? 'on' : ''}">${o.값}<br>${esc(o.라벨)}</button>`).join('')}</div>`; };
+    const groups = ICQ_GROUPS.map(([g, label]) => { const items = IC.문항.filter(q => q.구분 === g); if (!items.length) return ''; return `<div class="group">${esc(label)}</div>` + items.map(q => `<div class="card icq" data-q="${esc(q.No)}"><div class="q"><span class="qno">${esc(q.No)}</span>${esc(q.문항)}${q.필수 ? ' <span style="color:var(--pur)">*</span>' : ' <span class="sub">(선택)</span>'}</div>${q.유형 === '환경' ? `<div class="envl pos">긍정적인 영향</div>${seg(q, String(q.No), false)}<div class="envl neg">부정적인 영향</div>${seg(q, q.No + '_neg', true)}` : seg(q, String(q.No), false)}</div>`).join(''); }).join('');
+    app.innerHTML = head('ICF 자기점검') + backbar(CENTER ? '끝내기' : '처음으로') + `<div class="hero"><div class="big">${esc(IC.이름)} 님</div><div class="small">지금 나의 상황에 가장 가까운 것을 골라 주세요. <b>*</b> 는 꼭 골라야 해요. 고른 것을 다시 누르면 취소돼요.</div></div>
+      ${note ? `<div class="card" style="color:var(--teal);font-weight:800;line-height:1.7">${esc(note)}</div>` : ''}
+      <div class="card icprog"><div class="bar"><i id="icp" style="width:0"></i></div><div class="tx" id="ict"></div></div>
+      <div class="card"><div class="sub">점검한 날 <span style="font-size:calc(12.5px*var(--z))">(오늘 날짜가 들어 있어요. 다른 날에 한 점검이면 바꿔 주세요)</span></div><input type="date" class="line" id="icd" min="2026-01-01" value="${esc(IC.date)}"></div>
+      <div id="icbox">${groups}</div>
+      <div class="card"><div class="sub">추가로 남기고 싶은 이야기가 있으면 적어 주세요(선택)</div><textarea id="icm" aria-label="추가로 남기고 싶은 이야기" maxlength="2000">${esc(IC.memo)}</textarea></div>
+      <div aria-live="polite" class="msg" id="icmsg"></div>
+      <button class="btn gho" id="icsave">임시저장하기</button><button class="btn" id="icsend">제출하기</button>${footNote()}`;
+    icProg(); $('#back').onclick = () => icExit();
+    $('#icbox').onclick = e => { const b = e.target.closest('.seg button'); if (!b || !IC) return; const box = b.parentNode, key = box.dataset.key, v = Number(b.dataset.v); if (IC.answers[key] === v) delete IC.answers[key]; else IC.answers[key] = v; box.querySelectorAll('button').forEach(x => x.classList.toggle('on', Number(x.dataset.v) === IC.answers[key])); IC.dirty = true; icMsg(''); icProg(); };
+    $('#icd').onchange = e => { IC.date = e.target.value; }; $('#icm').oninput = e => { IC.memo = e.target.value; IC.dirty = true; };
+    $('#icsave').onclick = () => icSave(true); $('#icsend').onclick = () => icSend();
+  }
+  async function icSend() {
+    const miss = IC.문항.filter(q => q.필수 && (IC.answers[q.No] === undefined || (q.유형 === '환경' && IC.answers[q.No + '_neg'] === undefined)));
+    if (miss.length) { icMsg('아직 안 고른 필수 문항이 ' + miss.length + '개 있어요. (예: ' + miss[0].No + '번)'); const el = document.querySelector('[data-q="' + miss[0].No + '"]'); if (el) el.scrollIntoView({ block: 'center' }); return; }
+    if (!confirm('제출하면 고칠 수 없어요. 제출할까요?')) return;
+    const b = $('#icsend'); b.disabled = true; icMsg('제출하는 중…', true);
+    let r; try { r = await call('memIcfSubmit', [session, { 응답: IC.answers, 메모: IC.memo, 작성일: IC.date }]); } catch (e) { b.disabled = false; return icMsg(NET); }
+    if (!r || !r.success) { b.disabled = false; if (r && r.잠김세션) return relock(r); return icMsg((r && r.message) || '제출하지 못했어요.'); }
+    clearInterval(IC.timer); IC.active = false; IC.dirty = false; IC = null;
+    if (CENTER) { session = ''; clearTimeout(idleTimer); }          // 기관 세션은 서버가 제출하면서 끝냈다
+    app.innerHTML = head('ICF 자기점검') + `<div class="hero"><div class="big">제출이 끝났어요</div><div class="small">${CENTER ? '다음 분을 위해 화면을 지웠어요.' : '응답해 주셔서 고마워요. 담당 직원과 결과를 함께 살펴볼 거예요.'}</div></div><button class="btn" id="icdone">처음으로</button>${footNote()}`;
+    $('#icdone').onclick = () => (CENTER ? screenCenterList('') : screenHome_(false));
+    if (CENTER) pinTimer = setTimeout(() => screenCenterList(''), 15000);
+  }
+
+  /* ── 기관 태블릿·PC(2026-12-07) — 등록 → 명단 → 숫자 4자리(숫자판은 누를 때마다 섞임) → ICF 점검만. 문서·일지·소감은 이 기기에서 열리지 않는다 ── */
+  function screenCenterRegister(msg) {
+    enter(); window.onkeydown = null;
+    if (!storageOk()) { app.innerHTML = head() + `<div class="card"><h1>이 화면에서는 쓸 수 없어요</h1><div class="sub">이 브라우저가 연결 정보를 저장하지 못하게 막혀 있어요. 일반 창에서 다시 열어 주세요.</div></div>`; return; }
+    app.innerHTML = head('기관 기기 등록') + `<div class="hero"><div class="big">기관 태블릿·PC로 등록</div><div class="small">직원이 만든 <b>등록 코드 6자리</b>를 넣어 주세요.<br>이 기기에서는 <b>ICF 자기점검만</b> 할 수 있어요.</div></div>
+      <div class="card"><input class="code" id="ccode" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off"><div aria-live="polite" class="msg">${esc(msg || '')}</div><button class="btn" id="cnext" disabled>등록하기</button></div>
+      <button class="btn gho" id="cback">돌아가기</button>${footNote()}`;
+    const inp = $('#ccode'), btn = $('#cnext'); inp.focus();
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); btn.disabled = inp.value.length !== 6; };
+    $('#cback').onclick = () => (store.c ? screenCenterList('') : screenConnect(''));
+    btn.onclick = async () => {
+      btn.disabled = true; setMsg('등록하는 중…', true); let r;
+      try { r = await call('memCenterRegister', [inp.value]); } catch (e) { btn.disabled = false; return setMsg(NET); }
+      if (!r || !r.success) { btn.disabled = false; return setMsg((r && r.message) || '등록하지 못했어요.'); }
+      if (!(await cSet(r.c))) { btn.disabled = false; return setMsg('이 브라우저가 저장하지 못했어요. 일반 창에서 다시 열고 직원에게 새 코드를 받아 주세요.'); }
+      CENTER = true; if (store.t) tokClear(); screenCenterList('');
+    };
+  }
+  async function screenCenterList(msg) {
+    enter(); session = ''; IC = null;
+    app.innerHTML = head('ICF 자기점검') + `<div class="hero"><div class="big">ICF 자기점검</div><div class="small">내 이름을 눌러 주세요. 그다음 <b>내 기록 숫자 4자리</b>를 눌러요.</div></div>
+      ${msg ? `<div class="card" style="color:var(--pur);font-weight:800;line-height:1.7">${esc(msg)}</div>` : ''}
+      <div class="card"><input class="line" id="cq" placeholder="이름 찾기" autocomplete="off" style="margin-top:0"><div id="cl" style="margin-top:10px">${loading()}</div></div>
+      <button class="btn gho" id="cfirst">처음 하는 회원 (폰이 없어요)</button>${footNote()}`;
+    $('#cfirst').onclick = () => screenCenterFirst('');
+    const no = screenNo; let r; try { r = await call('memCenterStart', [store.c]); } catch (e) { if (no === screenNo && $('#cl')) $('#cl').innerHTML = `<div class="sub">${esc(NET)}</div><button class="btn gho" id="cretry">다시 해 보기</button>`, $('#cretry').onclick = () => screenCenterList(''); return; }
+    if (no !== screenNo) return;
+    if (!r || !r.success) {
+      if (r && r.기기끊김) { cClear(); return screenCenterRegister(r.message); }
+      $('#cl').innerHTML = `<div class="sub">${esc((r && r.message) || '불러오지 못했어요.')}</div><button class="btn gho" id="cretry">다시 해 보기</button>`; $('#cretry').onclick = () => screenCenterList(''); return;
+    }
+    const names = r.명단 || [];
+    const draw = () => { const q = $('#cq').value.trim(), list = names.filter(x => !q || x.이름.indexOf(q) >= 0); $('#cl').innerHTML = list.length ? list.map(x => `<button class="btn gho" data-id="${esc(x.id)}" style="margin-top:8px;text-align:left">${esc(x.이름)}</button>`).join('') : `<div class="sub">${names.length ? '찾는 이름이 없어요.' : '지금 이 기기로 점검할 수 있는 회원이 없어요. 직원에게 문의해 주세요.'}</div>`; };
+    $('#cq').oninput = draw; draw();
+    $('#cl').onclick = e => { const b = e.target.closest('button[data-id]'); if (b) screenCenterPin(b.dataset.id, (names.find(x => x.id === b.dataset.id) || {}).이름 || ''); };
+  }
+  /* 폰 없는 회원 처음 등록(2026-12-09) — 직원이 서비스기록에서 만든 연결 코드 6자리 → 숫자 4자리 두 번 → 바로 점검. 폰에는 아무것도 저장하지 않는다 */
+  function screenCenterFirst(msg) {
+    enter();
+    app.innerHTML = head('ICF 자기점검') + backbar('이름 목록으로') + `<div class="hero"><div class="big">처음 하는 회원</div><div class="small">직원에게 받은 <b>연결 코드 6자리</b>를 넣어 주세요.<br>다음에는 이름을 누르고 숫자 4자리만 누르면 돼요.</div></div>
+      <div class="card"><input class="code" id="fcode" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off"><div aria-live="polite" class="msg">${esc(msg || '')}</div><button class="btn" id="fnext" disabled>다음</button></div>${footNote()}`;
+    $('#back').onclick = () => screenCenterList('');
+    const inp = $('#fcode'), btn = $('#fnext'); inp.focus();
+    inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); btn.disabled = inp.value.length !== 6; };
+    btn.onclick = () => screenCenterFirstPin(inp.value);
+  }
+  function screenCenterFirstPin(code) {
+    enter(); let first = '';
+    app.innerHTML = head('ICF 자기점검') + backbar('이름 목록으로') + `<div class="card"><h1 id="pt">내 숫자 4자리를 정해요</h1><div class="sub" id="ps">다음부터 이 기기에서 이름을 누른 뒤 이 숫자를 눌러요.</div><div class="dots"></div><div aria-live="polite" class="msg"></div><div class="pad"></div></div>${footNote()}`;
+    $('#back').onclick = () => screenCenterList('');
+    pinTimer = setTimeout(() => screenCenterList(''), 120000);          // 자리를 뜨면 2분 뒤 처음 화면으로
+    const kp = keypad(async pin => {
+      if (!first) { first = pin; $('#pt').textContent = '한 번 더 눌러 주세요'; $('#ps').textContent = '방금 정한 숫자를 다시 눌러 주세요.'; setMsg(''); return; }
+      if (pin !== first) { first = ''; $('#pt').textContent = '다시 정해요'; $('#ps').textContent = '숫자 4자리를 눌러 주세요.'; setMsg('두 번이 서로 달라요. 처음부터 다시 눌러 주세요.'); return; }
+      setMsg('등록하는 중…', true); $('.pad').style.opacity = '.5';
+      try {
+        const r = await call('memCenterPair', [store.c, code, pin]); $('.pad').style.opacity = '';
+        if (r && r.success) { clearTimeout(pinTimer); session = r.session; armIdle(); return screenIcf(); }
+        if (r && r.기기끊김) { cClear(); return screenCenterRegister(r.message); }
+        if (r && r.시간밖) return screenCenterList(r.message);
+        return screenCenterFirst((r && r.message) || '등록하지 못했어요.');
+      } catch (e) { $('.pad').style.opacity = ''; first = ''; setMsg(NET); }
+    }, true);
+  }
+  function screenCenterPin(id, name) {
+    enter();
+    app.innerHTML = head('ICF 자기점검') + backbar('이름 다시 고르기') + `<div class="card"><h1>${esc(name)} 님</h1><div class="sub">내 기록에서 정한 숫자 4자리를 눌러 주세요.</div><div class="dots"></div><div aria-live="polite" class="msg"></div><div class="pad"></div></div>${footNote()}`;
+    $('#back').onclick = () => screenCenterList('');
+    pinTimer = setTimeout(() => screenCenterList(''), 60000);          // 이름만 눌러 놓고 자리를 뜨면 1분 뒤 처음 화면으로
+    keypad(async pin => {
+      setMsg('확인하는 중…', true); $('.pad').style.opacity = '.5';
+      try {
+        const r = await call('memCenterLogin', [store.c, id, pin]); $('.pad').style.opacity = '';
+        if (r && r.success) { session = r.session; armIdle(); return screenIcf(); }
+        if (r && r.기기끊김) { cClear(); return screenCenterRegister(r.message); }
+        if (r && (r.잠김 || r.시간밖)) return screenCenterList(r.message);
+        setMsg((r && r.message) || '맞지 않아요.');
+      } catch (e) { $('.pad').style.opacity = ''; setMsg(NET); }
+    }, true);
+  }
+
+  /* ── 시작 — 접속 페이지에서 저장해 둔 것을 받아, 열쇠가 있으면 잠금 화면, 없으면 처음 연결 ── */
+  function screenMoved() {
+    app.innerHTML = head() + `<div class="card"><h1>새 주소에서 열어 주세요</h1><div class="sub">앱 주소가 바뀌었어요. 아래 단추를 누른 다음, 화면 안내를 따라 바탕화면 아이콘을 새로 만들어 주세요.</div><a class="btn" href="${PAGE}" target="_top" style="text-align:center;text-decoration:none">새 주소로 가기</a></div><button class="btn gho" id="again">다시 시도</button>`;
+    $('#again').onclick = () => boot();
+  }
+  async function boot() {
+    app.innerHTML = '<div class="card" style="text-align:center;color:var(--sub);padding:36px 10px">불러오는 중…</div>';
+    let r = null; for (let i = 0; i < 3 && !r; i++) r = await ask('load', null, 2000);
+    if (!r) return screenMoved();
+    host = { ok: !!r.ok, standalone: !!r.standalone }; keep(r); if (store.z) zSet(store.z, false);
+    if (store.c) { CENTER = true; if (store.t) tokClear(); return screenCenterList(''); }          // 기관 기기 — ICF 점검만(폰 연결 열쇠는 지운다)
+    tokGet() ? screenLock('') : screenConnect('');
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

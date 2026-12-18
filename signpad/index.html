@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title><?= INST ?> 서명 패드</title>
+<style>
+  :root { --ink:#1f2a4a; --mu:#64748b; --line:#d7e0ee; --acc:#3f6fe3; --bg:#f1f5fb; --card:#fff; --soft:rgba(126,168,232,.16); --warn:#7c5ad0; --ok:#0f766e; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:'Pretendard Variable',Pretendard,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; -webkit-text-size-adjust:100%; }
+  body { min-height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:12px 20px; font-size:14px; color:var(--mu); }
+  header b { color:var(--ink); font-size:15px; }
+  header .dot { width:9px; height:9px; border-radius:50%; background:#cbd5e1; }
+  header .dot.on { background:#4fc4bb; }
+  main { flex:1; width:100%; max-width:920px; margin:0 auto; padding:8px 20px 40px; }
+  .card { background:var(--card); border-radius:18px; padding:28px 30px; box-shadow:0 2px 14px rgba(70,100,160,.10); }
+  .center { text-align:center; padding:70px 24px; }
+  h1 { font-size:30px; margin:0 0 10px; color:var(--ink); }
+  h2 { font-size:24px; margin:0 0 6px; }
+  .mu { color:var(--mu); }
+  .big { font-size:20px; line-height:1.7; }
+  .icon { font-size:64px; line-height:1; margin-bottom:14px; }
+  input.code { font-size:40px; letter-spacing:12px; text-align:center; width:100%; max-width:360px; padding:14px 10px; border:2px solid var(--line); border-radius:14px; outline:none; }
+  input.code:focus { border-color:var(--acc); }
+  button { font:inherit; cursor:pointer; border:1.5px solid var(--line); background:#fff; color:var(--ink); border-radius:14px; padding:14px 22px; font-size:18px; }
+  button.pri { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:700; }
+  button.dim { color:var(--mu); }
+  button:disabled { opacity:.55; }
+  .err { color:var(--warn); font-size:16px; margin-top:12px; min-height:22px; }
+  .doc { margin-bottom:22px; }
+  .doc h1 { font-size:28px; }
+  .doc .sub { font-size:18px; color:var(--mu); margin-bottom:6px; }
+  .blk-h { margin:26px 0 8px; padding-bottom:6px; border-bottom:2px solid var(--acc); font-size:22px; font-weight:800; color:#3b5aa6; }
+  .blk-kv { margin:14px 0; }
+  .blk-kv .k { font-size:16px; font-weight:700; color:#475569; margin-bottom:3px; }
+  .blk-kv .v { font-size:20px; line-height:1.75; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; }
+  .blk-p { font-size:20px; line-height:1.75; white-space:pre-wrap; margin:10px 0; }
+  .score { display:flex; align-items:center; gap:12px; margin:10px 0; font-size:19px; }
+  .score .bar { flex:1; max-width:360px; height:12px; background:#e2e8f0; border-radius:6px; overflow:hidden; }
+  .score .bar i { display:block; height:100%; background:var(--acc); border-radius:6px; }
+  .goal { border:1.5px solid var(--line); border-radius:14px; padding:14px 18px; margin:12px 0; background:#fbfdff; }
+  .goal .t { font-size:21px; font-weight:800; margin-bottom:6px; }
+  .goal .r { font-size:18px; line-height:1.65; margin:3px 0; white-space:pre-wrap; }
+  .goal .r b { color:#475569; display:inline-block; min-width:96px; }
+  .sign { border-top:2px solid var(--line); margin-top:34px; padding-top:22px; }
+  .agree { display:flex; align-items:center; gap:12px; font-size:20px; font-weight:700; margin-bottom:12px; cursor:pointer; }
+  .agree input { width:28px; height:28px; accent-color:var(--acc); }
+  .sighint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(63,111,227,.35); font-size:26px; pointer-events:none; }
+  canvas { width:100%; height:300px; border:2px solid #6d9bf5; border-radius:14px; background:#fff; touch-action:none; display:block; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .row .sp { flex:1; }
+  .hint { font-size:15px; color:var(--mu); }
+  .tag { display:inline-block; background:var(--soft); color:#3b5aa6; border-radius:999px; padding:3px 12px; font-size:14px; font-weight:700; }
+</style>
+<!-- 드롭다운·날짜 고르기는 늘 흰 바탕(2026-11-28 사용자) — 컴퓨터가 어두운 화면이어도 -->
+<meta name="color-scheme" content="light">
+<style>:root { color-scheme: light; } select option, select optgroup { background: #fff; color: #1f2a4a; }</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><b id="hname">서명 패드</b><span id="hstat" class="mu"></span><span style="flex:1"></span><span id="hclock"></span></header>
+<main id="app"></main>
+<script>
+(function () {
+  'use strict';
+  var LS = { get: function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del: function (k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  var app = document.getElementById('app'), dot = document.getElementById('dot'), hname = document.getElementById('hname'), hstat = document.getElementById('hstat'), hclock = document.getElementById('hclock');
+  var token = LS.get('sp_token'), padName = LS.get('sp_name'), view = '', cur = null, timer = null, lastActive = Date.now(), lastTouch = Date.now(), SLEEP_MS = 30 * 60 * 1000, LOCK_MS = 3 * 60 * 1000, errCount = 0;
+
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (res, rej) { google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(e); }).rpc(fn, args); });
+  }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), props[k]); else n.setAttribute(k, props[k]); });
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function mount(node) { app.innerHTML = ''; app.appendChild(node); window.scrollTo(0, 0); }
+  function setHeader() { hname.textContent = padName ? padName : '서명 패드'; }
+  function msgOf(e) { return (e && e.message) ? String(e.message).replace(/^Error:\s*/, '') : '연결을 확인해 주세요.'; }
+  setInterval(function () { var d = new Date(); hclock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }, 10000);
+
+  // ── 등록 화면 ──
+  function showPair(msg) {
+    view = 'pair'; clearTimeout(timer); cur = null; dot.className = 'dot'; hstat.textContent = '';
+    var inp = el('input', { class: 'code', type: 'text', inputmode: 'numeric', maxlength: '6', placeholder: '000000', autocomplete: 'off', 'aria-label': '등록 번호 6자리' });
+    var err = el('div', { class: 'err', role: 'alert', text: msg || '' }), btn = el('button', { class: 'pri', text: '패드 등록' });
+    function go() {
+      var c = inp.value.replace(/\D/g, '');
+      if (c.length !== 6) { err.textContent = '6자리 숫자를 입력해 주세요.'; return; }
+      btn.disabled = true; err.textContent = '';
+      call('padPair', c).then(function (r) { token = r.token; padName = r.이름; LS.set('sp_token', token); LS.set('sp_name', padName); setHeader(); showIdle(); })
+        .catch(function (e) { btn.disabled = false; err.textContent = msgOf(e); });
+    }
+    btn.addEventListener('click', go); inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    mount(el('div', { class: 'card center' }, [el('div', { class: 'icon', 'aria-hidden': 'true', text: '🖊️' }), el('h1', { text: '서명 패드 등록' }),
+      el('p', { class: 'mu big', text: '직원이 서비스기록의 [관리 → 서명 패드]에서 알려 주는 6자리 번호를 입력해 주세요.' }), inp, el('div', null, [err]), el('div', { style: 'margin-top:14px' }, [btn])]));
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 200);
+  }
+
+  // ── 대기 화면 ──
+  function showIdle() {
+    view = 'idle'; cur = null; lastActive = Date.now(); setHeader();
+    mount(el('div', { class: 'card center' }, [el('div', { class: 'icon', 'aria-hidden': 'true', text: '📋' }), el('h1', { text: '서명할 문서가 오면 여기에 나타나요' }),
+      el('p', { class: 'mu big', text: '직원이 문서를 보내면 자동으로 화면이 바뀌어요.' })]));
+    schedule(300);
+  }
+  function showSleep() {
+    view = 'sleep'; clearTimeout(timer); dot.className = 'dot'; hstat.textContent = '쉬는 중';
+    var wake = el('div', { class: 'card center', style: 'cursor:pointer' }, [el('div', { class: 'icon', 'aria-hidden': 'true', text: '😴' }), el('h1', { text: '화면을 누르면 다시 시작해요' }), el('p', { class: 'mu big', text: '오랫동안 사용하지 않아 쉬고 있어요.' })]);
+    wake.addEventListener('click', function () { showIdle(); });
+    mount(wake);
+  }
+  function showMsg(icon, title, sub, backMs) {
+    view = 'msg'; clearTimeout(timer);
+    mount(el('div', { class: 'card center' }, [el('div', { class: 'icon', 'aria-hidden': 'true', text: icon }), el('h1', { text: title }), sub ? el('p', { class: 'mu big', text: sub }) : null]));
+    setTimeout(function () { if (view === 'msg') showIdle(); }, backMs || 4000);
+  }
+
+  // ── 본인 확인 화면 — 문서에는 개인 정보가 있어서, 직원이 패드를 회원에게 건넨 뒤 회원이 직접 [문서 보기]를 눌러야 내용이 나타난다(다른 사람이 지나가다 보지 않게). 오래 만지지 않으면 다시 이 화면으로 돌아온다.
+  function maskName(n) { n = String(n || '').trim(); return n ? n.charAt(0) + new Array(n.length).join('○') : '회원'; }
+  function showConfirm(r) {
+    view = 'confirm'; cur = r; lastTouch = Date.now();
+    var go = el('button', { class: 'pri', text: '본인입니다 · 문서 보기', style: 'padding:20px 40px;font-size:22px' });
+    go.addEventListener('click', function () { showRequest(r); });
+    mount(el('div', { class: 'card center' }, [el('div', { class: 'icon', 'aria-hidden': 'true', text: '🔒' }), el('h1', { text: maskName(r.회원명) + ' 님께 서명 요청이 왔어요' }),
+      el('p', { class: 'mu big', text: (r.제목 || '문서') + (r.요청직원명 ? ' · ' + r.요청직원명 + ' 직원' : '') }),
+      el('p', { class: 'mu', style: 'font-size:18px;margin:6px 0 26px', text: '본인이면 아래 버튼을 눌러 주세요.' }), go]));
+    schedule(6000);
+  }
+
+  // ── 문서 + 서명 화면 ──
+  function renderBlocks(c) {
+    var box = el('div', { class: 'doc' }, [el('h1', { text: c.title || '' }), c.sub ? el('div', { class: 'sub', text: c.sub }) : null]);
+    (c.blocks || []).forEach(function (b) {
+      if (b.t === 'h') box.appendChild(el('div', { class: 'blk-h', text: b.x || '' }));
+      else if (b.t === 'kv') box.appendChild(el('div', { class: 'blk-kv' }, [el('div', { class: 'k', text: b.k || '' }), el('div', { class: 'v', text: b.v || '' })]));
+      else if (b.t === 'p') box.appendChild(el('div', { class: 'blk-p', text: b.x || '' }));
+      else if (b.t === 'score') {
+        var max = Number(b.max) || 10, v = Number(b.v);
+        box.appendChild(el('div', { class: 'score' }, [el('span', { text: b.k || '' }), el('span', { class: 'bar' }, [el('i', { style: 'width:' + Math.max(0, Math.min(100, (isNaN(v) ? 0 : v) / max * 100)) + '%' })]), el('b', { text: (b.v === '' || b.v == null ? '-' : b.v) + ' / ' + max })]));
+      } else if (b.t === 'goal') {
+        var rows = [];
+        [['계획', b.계획], ['지원 요청', b.지원], ['달성', b.달성], ['평가', b.평가], ['이번 달 실천', b.실천], ['다음 달 보완', b.보완]].forEach(function (p) { if (p[1]) rows.push(el('div', { class: 'r' }, [el('b', { text: p[0] }), String(p[1])])); });
+        box.appendChild(el('div', { class: 'goal' }, [el('div', { class: 't', text: (b.n ? b.n + '  ' : '') + (b.목표 || '(목표 없음)') })].concat(rows)));
+      }
+    });
+    return box;
+  }
+  function exportPng(canvas) {
+    var sizes = [[480, 160], [400, 134], [320, 107], [260, 87]], i, c, x, url = '';
+    for (i = 0; i < sizes.length; i++) {
+      c = document.createElement('canvas'); c.width = sizes[i][0]; c.height = sizes[i][1]; x = c.getContext('2d');
+      x.drawImage(canvas, 0, 0, c.width, c.height); url = c.toDataURL('image/png');
+      if (url.length <= 44000) return url;
+    }
+    return '';
+  }
+  function showRequest(r) {
+    view = 'request'; cur = r; lastActive = Date.now(); lastTouch = Date.now();
+    var content = {}; try { content = JSON.parse(r.내용 || '{}'); } catch (e) { content = { title: r.제목, blocks: [{ t: 'p', x: '문서 내용을 불러오지 못했습니다. 직원에게 알려 주세요.' }] }; }
+    if (!content.title) content.title = r.제목;
+    if (!content.sub) content.sub = r.회원명 ? r.회원명 + ' 님' : '';
+    var canvas = el('canvas', { 'aria-label': '서명하는 칸' }), hint = el('div', { class: 'sighint', 'aria-hidden': 'true', text: '여기에 서명해 주세요' }), ink = 0, drawing = false, last = null;
+    var agree = el('input', { type: 'checkbox' }), err = el('div', { class: 'err', role: 'alert' });
+    var ok = el('button', { class: 'pri', text: '서명 완료', style: 'padding:16px 34px;font-size:20px' }), redo = el('button', { text: '다시 쓰기' }), no = el('button', { class: 'dim', text: '서명하지 않을게요' });
+    function fit() {
+      var r2 = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1, w = Math.round(r2.width * d), h = Math.round(r2.height * d);
+      if (canvas.width !== w || canvas.height !== h) { if (ink > 0) err.textContent = '화면 크기가 바뀌어 서명이 지워졌어요. 다시 서명해 주세요.'; canvas.width = w; canvas.height = h; ink = 0; hint.style.display = ''; }
+    }
+    function pos(e) { var r2 = canvas.getBoundingClientRect(); return [(e.clientX - r2.left) * canvas.width / r2.width, (e.clientY - r2.top) * canvas.height / r2.height]; }
+    canvas.addEventListener('pointerdown', function (e) { fit(); canvas.setPointerCapture(e.pointerId); drawing = true; hint.style.display = 'none'; last = pos(e); var x = canvas.getContext('2d'); x.fillStyle = '#111827'; x.beginPath(); x.arc(last[0], last[1], 2.2 * (window.devicePixelRatio || 1), 0, 7); x.fill(); ink++; e.preventDefault(); });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing) return; var x = canvas.getContext('2d'), p = pos(e); x.strokeStyle = '#111827'; x.lineWidth = 3.4 * (window.devicePixelRatio || 1); x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; ink++; e.preventDefault();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (n) { canvas.addEventListener(n, function () { drawing = false; }); });
+    redo.addEventListener('click', function () { canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); ink = 0; hint.style.display = ''; err.textContent = ''; });
+    ok.addEventListener('click', function () {
+      if (!agree.checked) { err.textContent = '내용을 확인하고 동의하는 칸을 먼저 눌러 주세요.'; return; }
+      if (ink < 6) { err.textContent = '아래 칸에 서명해 주세요.'; return; }
+      var png = exportPng(canvas); if (!png) { err.textContent = '서명이 너무 복잡합니다. 지우고 조금 단순하게 다시 써 주세요.'; return; }
+      ok.disabled = redo.disabled = no.disabled = true; ok.textContent = '보내는 중이에요…'; err.textContent = '';
+      call('padSubmit', token, r.요청ID, png).then(function () { showMsg('✓', '서명이 완료되었어요', '감사합니다. 직원의 화면에 반영됩니다.', 4000); })
+        .catch(function (e) { ok.disabled = redo.disabled = no.disabled = false; ok.textContent = '서명 완료'; err.textContent = msgOf(e); });
+    });
+    no.addEventListener('click', function () {
+      if (!confirm('서명하지 않고 돌아갈까요? 직원에게 서명하지 않았다고 전달됩니다.')) return;
+      call('padDecline', token, r.요청ID, '회원이 서명하지 않음').then(function () { showMsg('👋', '서명하지 않았습니다', '직원이 안내해 드립니다.', 3500); })
+        .catch(function (e) { err.textContent = msgOf(e); });
+    });
+    var sign = el('div', { class: 'sign' }, [
+      el('label', { class: 'agree' }, [agree, el('span', { text: '위 내용을 확인했고 동의합니다.' })]),
+      el('div', { style: 'position:relative' }, [canvas, hint]),
+      el('div', { class: 'row' }, [redo, no, el('span', { class: 'sp' }), ok]),
+      err
+    ]);
+    mount(el('div', { class: 'card' }, [renderBlocks(content), sign]));
+    setTimeout(fit, 50);
+    schedule(6000);
+  }
+
+  // ── 대기 요청 확인 반복 ──
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(tick, ms); }
+  function tick() {
+    if (!token || (view !== 'idle' && view !== 'request' && view !== 'confirm' && view !== 'msg')) return;
+    if (document.hidden) { schedule(5000); return; }
+    if (view === 'idle' && Date.now() - lastActive > SLEEP_MS) { showSleep(); return; }
+    if (view === 'request' && cur && Date.now() - lastTouch > LOCK_MS) { showConfirm(cur); return; }          // 오래 만지지 않으면 문서를 가린다
+    var want = (view === 'request' || view === 'confirm') && cur ? cur.요청ID : '';
+    call('padPoll', token, want).then(function (r) {
+      errCount = 0; dot.className = 'dot on'; hstat.textContent = '연결됨';
+      if (r.revoked) { LS.del('sp_token'); LS.del('sp_name'); token = ''; padName = ''; setHeader(); showPair('이 패드의 등록이 해제되었어요. 새 번호로 다시 등록해 주세요.'); return; }
+      if (r.이름 && r.이름 !== padName) { padName = r.이름; LS.set('sp_name', padName); setHeader(); }
+      if (view === 'request' || view === 'confirm') {
+        if (r.cancelled) { showMsg('⏹️', '서명 요청이 끝났습니다', '직원이 요청을 취소했거나 시간이 지났습니다.', 3500); return; }
+        schedule(6000); return;
+      }
+      if (view === 'idle' && r.request) { showConfirm(r.request); return; }
+      schedule(4000);
+    }).catch(function (e) { errCount++; dot.className = 'dot'; hstat.textContent = '연결 확인 중…'; schedule(Math.min(30000, 5000 * errCount)); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && view === 'request' && cur) { showConfirm(cur); return; } if (!document.hidden && (view === 'idle' || view === 'request' || view === 'confirm')) { lastActive = Date.now(); schedule(300); } });
+  document.addEventListener('pointerdown', function () { if (view === 'idle') lastActive = Date.now(); if (view === 'request') lastTouch = Date.now(); }, true);
+
+  setHeader();
+  if (token) showIdle(); else showPair();
+})();
+</script>
+</body>
+</html>
