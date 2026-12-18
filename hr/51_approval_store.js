@@ -37,11 +37,12 @@ function _apDocRows_() {
   if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(16, Math.min(sh.getLastColumn(), AP_DOC_HEADERS.length))).getValues();
 }
-// 지금 차례에 부재 규칙을 적용한다(진행 중일 때만). applicant = {id, team}
+// 지금 차례에 부재 규칙을 적용한다(진행 중일 때만). applicant = {id, team, position}
+//   직급 방식이면 윗사람 줄은 결재 시작 직급부터 위로(여럿인 직급은 문서의 j.picks, 없으면 그 직급은 건너뜀). 부재 엔진(50_)은 그대로.
 function _apSettle_(j, applicant, emp) {
   if (!j || j.state !== '진행') return j;
   var org = _orgRules_();
-  var chain = _apChainOf_(applicant.id, org.leaderOf(applicant.team), org.line, _apValid_(emp));
+  var chain = org.rank.on ? _orgRankChain_(applicant, emp, j.picks) : _apChainOf_(applicant.id, org.leaderOf(applicant.team), org.line, _apValid_(emp));
   var r = _apReroute_(j, chain, _apLeaveFacts_(_apDocRows_()), _apToday_(), emp);
   return r || j;
 }
@@ -142,26 +143,28 @@ function _apPendingRemove_(docId) {
     if (String(r[0]) === String(docId)) sh.getRange(i + 2, 1, 1, AP_PENDING_HEADERS.length).clearContent();          // 빈칸으로(줄은 남김)
   });
 }
-// 신청한 사람이 결재선 맨 위인가 — 그때만 '본인 전결'. (결재선이 없으면 자기 팀 팀장일 때)
+// 신청한 사람이 결재선 맨 위인가 — 그때만 '본인 전결'. (결재선이 없으면 자기 팀 팀장일 때) 직급 방식은 직급 목록의 맨 위 직급일 때.
 function _apIsTop_(me) {
   var org = _orgRules_(), line = org.line || [];
+  if (org.rank.on) return _orgRankIsTop_(me);
   return line.length ? String(line[line.length - 1]) === String(me.id) : String(org.leaderOf(me.team)) === String(me.id);
 }
 
 // ── 신청(종류별 신청 함수가 부른다). me = _myEmp_() 결과 { id, name, team, position }
-function _apStart_(kind, me, content) {
+function _apStart_(kind, me, content, picks) {
   if (!AP_KINDS[kind]) throw new Error('알 수 없는 문서 종류입니다: ' + kind);
   if (_appEdition_() === 'slack') return { success: false, message: '이 기관은 슬랙 결재 앱으로 신청합니다. 슬랙에서 신청해 주세요.' };          // 슬랙판: 신청 길은 슬랙 하나(이미 올라와 있던 앱 결재는 결재함에서 끝까지 처리 가능)
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { success: false, message: '다른 결재가 처리 중입니다. 잠시 뒤 다시 해 주세요.' };
   var r;
-  try { r = _apStartCore_(kind, me, content); } finally { lock.releaseLock(); }
+  try { r = _apStartCore_(kind, me, content, picks); } finally { lock.releaseLock(); }
   if (r.rec && r.rec.j.state === '진행') _apNotify_('request', r.rec, r.emp);          // 메일은 잠금을 푼 뒤
   return r.out;
 }
 // 신청의 본체 — 부르는 쪽이 이미 스크립트 잠금을 잡고 있어야 한다(출근부 확정처럼 자기 잠금 안에서 결재를 시작하는 경우).
 //   메일은 보내지 않는다: 돌려받은 rec·emp 로 잠금을 푼 뒤 _apNotify_('request', rec, emp) 를 부를 것. → { out: 화면에 줄 결과, rec, emp }
-function _apStartCore_(kind, me, content) {
+//   picks = {직급: 직원ID} — 직급 방식에서 같은 직급에 후보가 여럿일 때 신청자가 고른 결재자(서버가 후보 안인지 다시 확인, 결재JSON 의 picks 로 남긴다).
+function _apStartCore_(kind, me, content, picks) {
   var K = AP_KINDS[kind];
   if (!K) throw new Error('알 수 없는 문서 종류입니다: ' + kind);
   var fail = function (m) { return { out: { success: false, message: m } }; };
@@ -170,11 +173,15 @@ function _apStartCore_(kind, me, content) {
   var bad = K.validate ? K.validate(content, me) : '';          // 잠금 안에서 확인(잔여 등은 동시에 두 건을 내면 어긋날 수 있다)
   if (bad) return fail(bad);
   var emp = _apEmployees_();
-  var approvers = _orgApprovers_(me.id, me.team, K.doc, _apValid_(emp));
+  var ln = _orgLineFor_(me, K.doc, emp, picks);          // 직급 방식이면 직급 규칙, 아니면 옛 결재선
+  if (ln.error) return fail(ln.error);
+  var approvers = ln.ids;
   // 결재자가 없을 때 본인 전결은 결재선 맨 위 사람만. 그 밖(팀장 미지정·결재선 사람 퇴사 등)은 봇처럼 막는다(자동 승인 방지).
-  if (!approvers.length && !_apIsTop_(me)) return fail('결재자를 찾을 수 없습니다. 설정 › 조직 설정의 팀장과 결재선을 확인해 주세요.');
+  if (!approvers.length && !_apIsTop_(me)) return fail(_orgRules_().rank.on ? '결재자를 찾을 수 없습니다. 설정 › 조직 설정의 직급과 직원 정보(직급)를 확인해 주세요.' : '결재자를 찾을 수 없습니다. 설정 › 조직 설정의 팀장과 결재선을 확인해 주세요.');
   var now = _apNow_();
-  var j = _apSettle_(_apNewJson_(me, approvers, emp, now), me, emp);
+  var j0 = _apNewJson_(me, approvers, emp, now);
+  if (_orgRules_().rank.on) j0.picks = ln.used;          // 고른 결재자(없으면 빈 칸) — 부재 규칙이 윗사람을 찾을 때 쓴다
+  var j = _apSettle_(j0, me, emp);
   var rec = { docId: _apNewId_(), kind: kind, applicantId: me.id, applicantName: me.name, team: me.team || '', rank: me.position || '',
     content: content, j: j, history: [{ at: now, by: me.id, act: '신청' }], applyTime: now };
   if (j.state === '완료') { _apRunHook_(K, 'onDone', rec, { emp: emp }); rec.history.push({ at: now, by: me.id, act: '본인 전결' }); }
@@ -218,7 +225,7 @@ function approvalAct(docId, action, opinion, expectedCursor) {
     before = rec.j;
     event = t.event;
     var team = (emp[rec.applicantId] || {}).team || rec.team;          // 부재 규칙은 지금 팀 기준(봇과 같음)
-    var j = event === 'next' ? _apSettle_(t.j, { id: rec.applicantId, team: team }, emp) : t.j;
+    var j = event === 'next' ? _apSettle_(t.j, { id: rec.applicantId, team: team, position: (emp[rec.applicantId] || {}).position || rec.rank }, emp) : t.j;
     var done = Object.assign({}, rec, { j: j });
     if (event === 'done') _apRunHook_(K, 'onDone', done, { emp: emp });
     if (event === 'rejected') _apRunHook_(K, 'onReject', done, { emp: emp });
@@ -232,6 +239,13 @@ function approvalAct(docId, action, opinion, expectedCursor) {
   else if (event === 'done' || event === 'rejected') _apNotify_('result', rec, emp);
   else if (event === 'withdrawn') _apNotify_('withdrawn', rec, emp, before.line[before.cursor]);
   return { success: true, state: rec.j.state, event: event };
+}
+
+// ── 신청 화면용 결재선 미리보기 — 직급 방식이면 { rank:true, steps:[{rank, name, candidates:[{id,name,team}]}] }(candidates 가 있으면 신청자가 고른다), 아니면 { rank:false }
+//   doc = 조직 설정의 문서 이름('휴가'·'외근'·'출근부 확정' …). 신청할 때 picks {직급: 직원ID} 로 돌려받고 서버가 후보 안인지 다시 확인한다.
+function getApprovalPreview(doc) {
+  var me = _myEmp_();
+  return _orgPreviewFor_(me, String(doc || ''), _apEmployees_());
 }
 
 // ── 결재함(화면) — 내가 결재할 것 / 내가 올린 것(최근 50건)
