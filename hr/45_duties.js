@@ -9,8 +9,12 @@ const DUTY_SHEET = '업무분장';
 const DUTY_HEADERS = ['연도', '칸순서', '직원ID', '이름', '팀', '카드순서', '사업명', '세부업무JSON', '수정일시', '수정자'];
 
 function _dutyCanEdit_() { return isAdmin_() || _dutyLeads_((_rosterPerson_() || {}).id); }
-// 팀장이거나 결재선에 있는 직원
-function _dutyLeads_(empId) { const org = _orgRules_(); return !!empId && (org.ledTeams(empId).length > 0 || org.line.indexOf(empId) !== -1); }
+// 팀장이거나 결재선에 있는 직원. 직급 방식 기관은 '결재 시작 직급 이상'(2026-12-18 사용자 결정)
+function _dutyLeads_(empId) {
+  const org = _orgRules_();
+  if (org.rank.on) return !!empId && _orgRankAtLeast_(_apEmployees_()).indexOf(String(empId)) !== -1;
+  return !!empId && (org.ledTeams(empId).length > 0 || org.line.indexOf(empId) !== -1);
+}
 
 function _dutyRows_() { return _pcRows_(DUTY_SHEET, DUTY_HEADERS); }
 
@@ -48,7 +52,7 @@ function getDuties(year, asId) {
 }
 
 function saveDuties(year, columns, version) {
-  if (!_dutyCanEdit_()) throw new Error('업무 분장은 팀장와 결재선에 있는 직원만 고칠 수 있습니다.' + _whoForError_());
+  if (!_dutyCanEdit_()) throw new Error((_orgRules_().rank.on ? '업무 분장은 팀장과 결재 시작 직급 이상인 직원만' : '업무 분장은 팀장과 결재선에 있는 직원만') + ' 고칠 수 있습니다.' + _whoForError_());
   const y = parseInt(year, 10);
   if (!(y >= 2000 && y <= 2100)) return { success: false, message: '연도를 확인하세요.' };
   if (!Array.isArray(columns)) return { success: false, message: '저장할 내용이 없습니다.' };

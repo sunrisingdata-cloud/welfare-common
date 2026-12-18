@@ -227,7 +227,7 @@ function getAttendanceCloseCheck(year, month, tolMin) {
   else if (state.locked) whyNot = state.status === '완료' ? '이미 결재가 완료된 달입니다.' : '결재가 진행 중입니다.';
   else if (!who.id) whyNot = '직원명부에 등록된 계정으로만 확정(상신)할 수 있습니다.';
   return { year: year, month: month, tolMin: tol, 한도: check.limit, state: state, check: { employees: check.employees, summary: check.summary }, canConfirm: !whyNot, whyNot: whyNot,
-    line: who.id && isStaff_() ? _acPreviewLine_() : [], 결재설정: !_acSetupProblem_(), 결재안내: _acSetupProblem_(), 결재방식: _acUseApp_() ? 'app' : 'bot' };
+    line: who.id && isStaff_() ? _acPreviewLine_() : [], 결재선고르기: who.id && isStaff_() ? _orgPreviewFor_(who, '출근부 확정', _apEmployees_()) : { rank: false, steps: [] }, 결재설정: !_acSetupProblem_(), 결재안내: _acSetupProblem_(), 결재방식: _acUseApp_() ? 'app' : 'bot' };
 }
 
 // ── 결재 라인: 확정자 → 확정자 팀의 팀장 → 조직 설정의 결재선 ───────────────────────────
@@ -243,9 +243,8 @@ function _acRoster_() {
   return out;
 }
 // 결재자는 조직 설정(_orgApprovers_). 직급코드 = 결재자의 직급(화면·슬랙 표시용)
-function _acBuildLine_(author, roster) {
-  const valid = {}; roster.forEach(function (e) { valid[e.id] = true; });
-  const ids = _orgApprovers_(author.id, author.team, '출근부 확정', valid);
+function _acBuildLine_(author, roster, picks) {
+  const ids = _orgLineFor_(author, '출근부 확정', _apEmployees_(), picks).ids;          // 직급 방식이면 직급 규칙(고른 결재자 picks), 아니면 옛 결재선
   const line = [{ step: 0, 직급코드: author.position || '행정담당', empId: author.id, name: author.name, act: '작성', at: _acNow_(), opinion: '' }];
   ids.forEach(function (id) {
     const e = roster.filter(function (x) { return x.id === id; })[0];
@@ -302,7 +301,7 @@ function _acSummary_(year, month, check, exceptions, tol) {
 }
 // ── 확정 + 상신 ────────────────────────────────────────────────────────
 //   exceptions = [{ id, reason }] — 점검에서 안 맞은 항목을 본인이 판단해 예외로 넘기는 것. 안 맞는 항목마다 사유가 있어야 확정된다.
-function confirmAttendanceClose(year, month, tolMin, exceptions) {
+function confirmAttendanceClose(year, month, tolMin, exceptions, picks) {          // picks = {직급: 직원ID}(직급 방식에서 고를 결재자)
   requireHrWrite_();
   if (!isStaff_()) return { success: false, message: AC_ONLY_STAFF };
   const ymv = _acYM_(year, month); year = ymv.year; month = ymv.month;
@@ -328,11 +327,14 @@ function confirmAttendanceClose(year, month, tolMin, exceptions) {
       });
     });
     if (missing.length) return { success: false, message: '맞지 않는 항목 ' + missing.length + '건에 사유(예외 처리)가 없습니다: ' + missing.slice(0, 5).join(', ') + (missing.length > 5 ? ' …' : '') };
-    const line = _acBuildLine_(who, _acRoster_());
+    const pk = _orgLineFor_(who, '출근부 확정', _apEmployees_(), picks);
+    if (pk.error) return { success: false, message: pk.error };
+    const line = _acBuildLine_(who, _acRoster_(), picks);
     if (line.length < 2) return { success: false, message: '결재자가 없습니다. 설정 › 조직 설정에서 팀장와 결재선을 저장해 주세요.' };
     const round = state.round + 1;
     docId = 'AC-' + year + _acPad_(month) + '-' + round;
     const j = { state: '진행', cap: line[line.length - 1].직급코드, line: line, cursor: 1, updatedAt: _acNow_() };
+    if (_orgRules_().rank.on) j.picks = pk.used;          // 고른 결재자(결재JSON 에 picks 로 남김)
     const sh = _acSheet_();
     sh.appendRow([docId, year, month, round, who.id, who.name, _acNow_(), tol,
       JSON.stringify({ 직원수: check.summary.직원수, 이상건수: check.summary.이상건수, 확인건수: check.summary.확인건수, 분류: check.summary.분류, 한도: check.limit }),
@@ -341,7 +343,7 @@ function confirmAttendanceClose(year, month, tolMin, exceptions) {
     sh.getRange(rowNo, 1).setNumberFormat('@');
     if (_acUseApp_()) {          // 앱 안 결재(공용 기본판) — 같은 잠금 안에서 시작, 메일은 잠금을 푼 뒤
       try {
-        started = _apStartCore_('출근부확정', { id: who.id, name: who.name, team: who.team, position: who.position }, { year: year, month: month, acDocId: docId, summary: _acSummary_(year, month, check, used, tol) });
+        started = _apStartCore_('출근부확정', { id: who.id, name: who.name, team: who.team, position: who.position }, { year: year, month: month, acDocId: docId, summary: _acSummary_(year, month, check, used, tol) }, picks);
       } catch (e) {          // 중간 오류 — 출근부 줄을 지우고, 결재함에 문서가 이미 저장됐으면 닫는다(달이 '결재중'으로 잠긴 채 남지 않게)
         console.error('출근부 결재 시작 실패: ' + e);
         sh.deleteRow(rowNo); rowNo = 0;

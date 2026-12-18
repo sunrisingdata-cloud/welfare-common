@@ -58,5 +58,5 @@ function submitFieldRequest(f) {
   var me = _myEmp_();
   var b = _frBuild_(f);
   if (b.error) return { success: false, message: b.error };
-  return _apStart_('외근', me, b.content);
+  return _apStart_('외근', me, b.content, f && f.picks);          // f.picks = {직급: 직원ID}(직급 방식에서 고를 결재자)
 }
