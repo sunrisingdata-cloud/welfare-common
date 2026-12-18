@@ -1,0 +1,6 @@
+# Apps Script 로 올릴 파일만. dev/(로컬 시험)·마크다운 제외
+**/**
+!*.js
+!index.html
+!appsscript.json
+dev/**

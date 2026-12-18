@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="org" content="<?= orgName ?>"><meta name="foot" content="<?= footJson ?>">
+<title><?= orgName ? orgName + ' ' : '' ?>서류 제출</title>
+<style>
+  :root { --z:1.2; }
+  html[data-z="s"] { --z:1; }
+  html[data-z="m"] { --z:1.2; }
+  html[data-z="l"] { --z:1.45; }
+  :root {
+    --ink:#1f2a4a; --sub:#5b6a8c; --line:#dfe6f5; --bg1:#eef3ff; --bg2:#f3efff; --card:#ffffff;
+    --acc:#3f6fe3; --acc2:#6d9bf5; --soft:rgba(126,168,232,.16); --teal:#25766f; --tealbg:rgba(79,196,187,.18); --pur:#5b4bb5; --purbg:rgba(143,126,232,.14);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; color:var(--ink); background:linear-gradient(160deg,var(--bg1),var(--bg2)); min-height:100vh; -webkit-text-size-adjust:100%; }
+  .zbar { display:flex; justify-content:flex-end; align-items:center; gap:6px; padding:2px 6px 8px; font-size:calc(12px*var(--z)); color:var(--sub); }
+  .zbar button { min-height:44px; min-width:44px; border:1.5px solid var(--line); background:#fff; color:var(--sub); border-radius:10px; padding:4px 11px; font:inherit; font-weight:800; cursor:pointer; line-height:1.2; }
+  .zbar button.on { background:var(--soft); border-color:var(--acc); color:var(--acc); }
+  .stage { display:flex; justify-content:center; padding:14px 12px 40px; }
+  .phone { width:100%; max-width:560px; background:rgba(255,255,255,.55); border-radius:28px; padding:14px; box-shadow:0 18px 50px rgba(63,111,227,.16); }
+  .top { display:flex; align-items:center; gap:10px; padding:6px 6px 14px; }
+  .logo { width:38px; height:38px; border-radius:12px; background:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; color:var(--acc); font-size:calc(13px*var(--z)); box-shadow:0 2px 8px rgba(63,111,227,.15); flex:none; }
+  .top .t1 { font-weight:800; font-size:calc(17px*var(--z)); } .top .t2 { font-size:calc(12.5px*var(--z)); color:var(--sub); }
+  .card { background:var(--card); border-radius:18px; padding:16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(63,111,227,.07); }
+  .card h2 { font-size:calc(15px*var(--z)); margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .num { width:22px; height:22px; border-radius:50%; background:var(--soft); color:var(--acc); font-size:calc(12px*var(--z)); display:inline-flex; align-items:center; justify-content:center; font-weight:800; }
+  .hello { background:linear-gradient(135deg,#5385ee,#3f6fe3); color:#fff; }
+  .hello .big { font-size:calc(19px*var(--z)); font-weight:800; line-height:1.4; } .hello .small { font-size:calc(13px*var(--z)); margin-top:6px; line-height:1.6; }
+  .clause, details .body, .intro, .notice { word-break:keep-all; overflow-wrap:anywhere; }
+  .clause { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); font-size:calc(14.5px*var(--z)); line-height:1.75; }
+  .clause.first { border-top:0; padding-top:2px; }
+  .clause .n { flex:none; width:24px; height:24px; border-radius:8px; background:var(--soft); color:var(--acc); font-weight:800; font-size:calc(12.5px*var(--z)); display:flex; align-items:center; justify-content:center; margin-top:2px; }
+  label.fl { display:block; font-size:calc(12.5px*var(--z)); font-weight:700; color:var(--sub); margin:12px 0 6px; }
+  input[type=text], input[type=date], select, textarea { display:block; width:100%; max-width:100%; min-width:0; border:1.5px solid var(--line); border-radius:12px; padding:12px 13px; font:inherit; font-size:calc(16px*var(--z)); color:var(--ink); background:#fff; }
+  select { -webkit-appearance:none; appearance:none; background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%235b6a8c' stroke-width='2' stroke-linecap='round'/></svg>") no-repeat right 12px center; padding-right:32px; }
+  .dates { display:grid; grid-template-columns:1.35fr 1fr 1fr; gap:8px; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 3px rgba(63,111,227,.12); }
+  textarea { min-height:110px; resize:vertical; line-height:1.6; }
+  .ro { background:#f5f8ff; border:1.5px dashed var(--line); border-radius:12px; padding:11px 13px; font-size:calc(15px*var(--z)); display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  .ro small { color:var(--sub); font-size:calc(11.5px*var(--z)); white-space:nowrap; }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .seg button { border:1.5px solid var(--line); background:#fff; color:var(--sub); border-radius:12px; padding:13px 8px; font:inherit; font-weight:700; font-size:calc(15px*var(--z)); cursor:pointer; }
+  .seg button.on { background:var(--soft); border-color:var(--acc); color:var(--acc); }
+  .seg button.on.no { background:var(--purbg); border-color:#8f7ee8; color:var(--pur); }
+  .chk { display:flex; gap:11px; align-items:flex-start; padding:12px; border-radius:14px; background:#f5f8ff; cursor:pointer; font-size:calc(14.5px*var(--z)); line-height:1.6; font-weight:600; margin-top:6px; }
+  .chk input { width:22px; height:22px; margin-top:1px; accent-color:var(--acc); flex:none; }
+  details { border-top:1px solid var(--line); padding:10px 0; } details.first { border-top:0; }
+  summary { cursor:pointer; font-weight:700; font-size:calc(14.5px*var(--z)); list-style:none; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  summary::after { content:'펼치기'; font-size:calc(12px*var(--z)); color:var(--acc); font-weight:600; flex:none; } details[open] summary::after { content:'접기'; }
+  details .body { font-size:calc(13.5px*var(--z)); line-height:1.8; color:#33406a; padding-top:8px; }
+  .notice { background:var(--purbg); color:var(--pur); border-radius:12px; padding:10px 12px; font-size:calc(13px*var(--z)); line-height:1.65; margin-top:10px; }
+  .row { padding:12px 0; border-top:1px solid var(--line); } .row.first { border-top:0; padding-top:0; }
+  .row .rl { font-weight:700; font-size:calc(14.5px*var(--z)); margin-bottom:8px; }
+  .row .seg button { padding:10px 6px; font-size:calc(14px*var(--z)); }
+  .row input[type=text] { margin-top:8px; }
+  .link { background:none; border:0; color:var(--acc); font-weight:700; font-size:calc(13px*var(--z)); cursor:pointer; padding:0; }
+  .sigwrap { border:1.5px dashed #b6c6ee; border-radius:14px; background:#fbfcff; position:relative; }
+  canvas { display:block; width:100%; height:150px; touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .sigph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--sub); pointer-events:none; font-size:calc(14px*var(--z)); text-align:center; padding:0 10px; }
+  .sigtools .link { border:1.5px solid var(--line); background:#fff; border-radius:12px; min-height:44px; padding:0 16px; color:var(--sub); }
+  .sigtools { display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:calc(12.5px*var(--z)); color:var(--sub); }
+  .submit { width:100%; border:0; border-radius:16px; padding:16px; font:inherit; font-size:calc(17px*var(--z)); font-weight:800; color:#fff; background:linear-gradient(135deg,#5385ee,var(--acc)); box-shadow:0 8px 22px rgba(63,111,227,.3); cursor:pointer; }
+  .submit:disabled { background:#cfd8ee; box-shadow:none; cursor:not-allowed; }
+  .hint { text-align:center; font-size:calc(12.5px*var(--z)); color:var(--sub); margin:8px 0 2px; min-height:18px; }
+  .err { text-align:center; font-size:calc(13.5px*var(--z)); color:var(--pur); margin:8px 0; }
+  .foot { text-align:center; font-size:calc(11.5px*var(--z)); color:var(--sub); line-height:1.7; padding:8px 4px 4px; }
+  .done { text-align:center; padding:34px 18px; }
+  .done .ok { width:64px; height:64px; border-radius:50%; background:var(--tealbg); color:var(--teal); font-size:calc(32px*var(--z)); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+  .done .ok.info { background:var(--purbg); color:var(--pur); }
+  .done h2 { justify-content:center; font-size:calc(19px*var(--z)); } .done p { color:var(--sub); font-size:calc(14px*var(--z)); line-height:1.7; }
+  .sum { text-align:left; background:#f5f8ff; border-radius:14px; padding:12px 14px; font-size:calc(13.5px*var(--z)); line-height:1.9; margin-top:14px; }
+  .intro { font-size:calc(14px*var(--z)); line-height:1.8; color:#33406a; }
+</style>
+<!-- 드롭다운·날짜 고르기는 늘 흰 바탕(2026-11-28 사용자) — 컴퓨터가 어두운 화면이어도 -->
+<meta name="color-scheme" content="light">
+<style>:root { color-scheme: light; } select option, select optgroup { background: #fff; color: #1f2a4a; }</style>
+</head>
+<body>
+<script>window.__T__ = <?!= tokenJson ?>;</script>
+<div class="stage"><div class="phone" id="phone"><div class="card" style="text-align:center;color:#5b6a8c;padding:40px 10px">불러오는 중…</div></div></div>
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nl = s => esc(s).replace(/\n/g, '<br>');
+  const T = window.__T__ || '';
+  const call = (fn, args) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error((e && e.message) || String(e)))).rpc(fn, args));
+  const ymdKo = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Number(m[1]) + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일' : String(s); };
+  const fill = (t, n) => String(t || '').replace(/\{회원명\}/g, n);
+  const meta = n => ((document.querySelector('meta[name=' + n + ']') || {}).content || '');
+  const ORG = meta('org') || '기관';
+  const FOOT = (() => { try { return JSON.parse(meta('foot') || '[]'); } catch (e) { return []; } })();
+  const footHtml = () => FOOT.map(l => { const m = String(l).match(/^전화 (.+)$/); return m ? '전화 <a href="tel:' + esc(m[1].replace(/[^0-9+]/g, '')) + '">' + esc(m[1]) + '</a>' : esc(l); }).join('<br>');
+  const fillHtml = (t, n) => esc(t).split('{회원명}').join('<b>' + esc(n) + '</b>');
+
+  /* 글자 크기 — 기본은 '보통보다 큼'. 아이폰은 기기의 글자 크기 설정을 웹 화면에 반영하지 않는 경우가 많아서(2026-11-25 시험: 글자가 너무 작다) 화면 안에서 직접 고르게 한다. 고른 값은 이 기기에 기억. */
+  const ZKEY = 'sub_z';
+  const zGet = () => { try { return localStorage.getItem(ZKEY) || 'm'; } catch (e) { return 'm'; } };
+  const zSet = v => { document.documentElement.setAttribute('data-z', v); try { localStorage.setItem(ZKEY, v); } catch (e) {} $$('.zbar button').forEach(b => b.classList.toggle('on', b.dataset.z === v)); };
+  const zbar = () => `<div class="zbar">글자 크기 <button data-z="s" aria-label="글자 작게" style="font-size:13px" onclick="window.__zset('s')">가</button><button data-z="m" aria-label="글자 보통" style="font-size:17px" onclick="window.__zset('m')">가</button><button data-z="l" aria-label="글자 크게" style="font-size:22px" onclick="window.__zset('l')">가</button></div>`;
+  window.__zset = zSet; document.documentElement.setAttribute('data-z', zGet());
+  function frame(title, sub, body, foot) {
+    return zbar() + `<div class="top"><div class="logo" role="img" aria-label="${esc(ORG)}">${esc(ORG.charAt(0))}</div><div><div class="t1">${esc(title)}</div>${sub ? `<div class="t2">${esc(sub)}</div>` : ''}</div></div>${body}` +
+      `<div class="foot">${(foot || []).map(esc).join('<br>')}</div>`;
+  }
+  function message(icon, cls, h, p) {
+    $('#phone').innerHTML = `<div class="top"><div class="logo" role="img" aria-label="${esc(ORG)}">${esc(ORG.charAt(0))}</div><div><div class="t1">${esc(ORG)}</div></div></div><div class="card done"><div class="ok ${cls}">${icon}</div><h2>${esc(h)}</h2><p>${p}</p></div><div class="foot">${footHtml()}</div>`;
+  }
+
+  /* ── 서명 칸 ── 화면 크기와 상관없이 같은 비율(5:2)로 보내고, 글자 수 한도(45,000)를 넘으면 더 작게 줄여 다시 만든다.
+        아이폰에서 첫 터치가 먹지 않던 문제(2026-11-25 시험) — 포인터 이벤트 대신 터치·마우스 이벤트를 직접 처리하고(터치는 passive:false 로 스크롤을 막음),
+        그리기 시작할 때마다(아직 아무것도 안 그렸다면) 칸의 실제 크기에 맞춰 다시 잡는다. */
+  function sigPad(box, onChange) {
+    box.innerHTML = `<div class="sigwrap"><canvas role="img" aria-label="서명 칸"></canvas><div class="sigph">여기에 손가락이나 펜으로 서명해 주세요</div></div><div class="sigtools"><span>서명은 제출할 때만 저장돼요</span><button class="link" type="button">지우고 다시</button></div>`;
+    const c = $('canvas', box), ph = $('.sigph', box), ctx = c.getContext('2d'); let drawing = false, has = false, lastW = 0, lastH = 0;
+    const fit = () => {
+      const r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+      if (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1 && c.width) return;
+      lastW = r.width; lastH = r.height; c.width = Math.round(r.width * 2); c.height = Math.round(r.height * 2);
+      ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1f2a4a';
+    };
+    const sizeIt = () => { const w = c.getBoundingClientRect().width; if (w) c.style.height = Math.round(w * 0.4) + 'px'; fit(); };          // 비율 5:2 (aspect-ratio 를 모르는 브라우저에서도)
+    sizeIt(); setTimeout(sizeIt, 0); setTimeout(sizeIt, 300);
+    const phText = ph.textContent;
+    const onSize = () => {          // 서명한 뒤 폭이 바뀌면(폰 가로·세로 돌림) 그림이 찌그러지므로 지우고 다시 받는다
+      if (!has) return sizeIt();
+      if (Math.abs(c.getBoundingClientRect().width - lastW) < 1) return;
+      has = false; ph.style.display = ''; ph.textContent = '화면이 돌아가서 서명을 지웠어요. 다시 해 주세요.'; onChange(false); sizeIt();
+    };
+    window.addEventListener('resize', onSize);
+    if (window.ResizeObserver) { try { new ResizeObserver(onSize).observe(c); } catch (x) {} }
+    const at = (cx, cy) => { const r = c.getBoundingClientRect(); return [cx - r.left, cy - r.top]; };
+    const start = (cx, cy) => { if (!has) sizeIt(); drawing = true; const [x, y] = at(cx, cy); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.01, y + 0.01); ctx.stroke(); };
+    const move = (cx, cy) => { if (!drawing) return; const [x, y] = at(cx, cy); ctx.lineTo(x, y); ctx.stroke(); if (!has) { has = true; ph.style.display = 'none'; onChange(true); } };
+    const end = () => { drawing = false; };
+    c.addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; if (t) start(t.clientX, t.clientY); }, { passive: false });
+    c.addEventListener('touchmove', e => { e.preventDefault(); const t = e.touches[0]; if (t) move(t.clientX, t.clientY); }, { passive: false });
+    c.addEventListener('touchend', end); c.addEventListener('touchcancel', end);
+    c.addEventListener('mousedown', e => { start(e.clientX, e.clientY); }); window.addEventListener('mousemove', e => { if (drawing) move(e.clientX, e.clientY); }); window.addEventListener('mouseup', end);
+    $('.link', box).onclick = () => { ctx.clearRect(0, 0, c.width, c.height); has = false; ph.style.display = ''; ph.textContent = phText; onChange(false); };
+    box.sigData = () => {
+      if (!has) return '';
+      for (const [w, h] of [[600, 240], [450, 180], [300, 120]]) {
+        const o = document.createElement('canvas'); o.width = w; o.height = h; const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(c, 0, 0, w, h);
+        const u = o.toDataURL('image/png'); if (u.length <= 44000) return u;
+      }
+      return '';
+    };
+  }
+
+  const state = { busy: false };
+  function wireSubmit(buildAnswers, summaryOf, sigBox) {
+    $('#go').onclick = async () => {
+      if (state.busy) return; const sig = sigBox.sigData(); if (!sig) { $('#hint').textContent = '서명이 너무 복잡해요. 지우고 다시 간단히 서명해 주세요.'; return; }
+      state.busy = true; const b = $('#go'), old = b.textContent; b.disabled = true; b.textContent = '제출하는 중…'; $('#hint').textContent = '';
+      try {
+        const r = await call('subSubmit', [T, buildAnswers(), sig]);
+        if (r && r.success) return doneView(r.요약 || []);
+        if (r && r.이미) return message('i', 'info', '이미 낸 서류예요', '다시 보내지 않아도 돼요.<br>이 화면은 닫아도 돼요.');
+        $('#hint').innerHTML = `<span class="err">${esc((r && r.message) || '보내지 못했어요.')}</span>`;
+      } catch (e) { console.error(e); $('#hint').innerHTML = `<span class="err">보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</span>`; }
+      state.busy = false; b.textContent = old; check();
+    };
+  }
+  function doneView(lines) {
+    $('#phone').innerHTML = `<div class="top"><div class="logo" role="img" aria-label="${esc(ORG)}">${esc(ORG.charAt(0))}</div><div><div class="t1">${esc(ORG)}</div></div></div><div class="card done"><div class="ok">✓</div><h2>보냈어요</h2><p>담당 사회사업가에게 전달됐어요.<br>이 화면은 닫아도 돼요.</p><div class="sum">${lines.map(esc).join('<br>')}</div></div>`;
+    window.scrollTo(0, 0);
+  }
+  let check = () => {};
+
+  /* ── 1. 가족협약서 ── */
+  function viewFamily(d) {
+    const f = d.양식, n = d.회원명, rels = d.관계목록;
+    $('#phone').innerHTML = frame(f.제목, f.부제 + ' · ' + d.연도, `
+    <div class="card hello"><div class="big">${esc(fill(f.인사, n))}</div><div class="small">${esc(f.인사작게)}</div></div>
+    <div class="card"><h2><span class="num">1</span>협 약 서</h2>
+      <div class="intro" style="color:var(--ink);font-size:calc(14.5px*var(--z));margin:0 0 4px">${fillHtml(f.서문, n)}</div>
+      ${f.조항.map((t, i) => `<div class="clause${i ? '' : ' first'}"><span class="n">${i + 1}</span><div>${esc(t)}</div></div>`).join('')}
+      <label class="chk"><input type="checkbox" id="agree"> ${esc(f.동의문)}</label>
+    </div>
+    <div class="card"><h2><span class="num">2</span>보호자 정보</h2>
+      <label class="fl" for="gname" style="margin-top:0">보호자 성명</label><input type="text" id="gname" placeholder="이름을 입력해 주세요" autocomplete="name" maxlength="30">
+      <label class="fl" for="rel">회원과의 관계</label>
+      <select id="rel"><option value="">선택해 주세요</option>${rels.map(r => `<option>${esc(r)}</option>`).join('')}</select>
+      <input type="text" id="relx" aria-label="관계 직접 입력" placeholder="관계를 직접 입력해 주세요" style="display:none;margin-top:8px" maxlength="20">
+      <label class="fl">작성일</label><div class="ro"><span>${esc(ymdKo(d.오늘))}</span><small>자동 입력</small></div>
+    </div>
+    <div class="card"><h2><span class="num">3</span>서명</h2><div id="sigbox"></div></div>
+    <button class="submit" id="go" disabled>동의하고 제출하기</button><div class="hint" id="hint"></div>`, d.푸터);
+    let sig = false; const box = $('#sigbox'); sigPad(box, v => { sig = v; check(); });
+    check = () => {
+      const rel = $('#rel').value, okRel = rel && (rel !== '기타(직접 입력)' || $('#relx').value.trim());
+      const miss = !$('#agree').checked ? '동의에 체크해 주세요' : !$('#gname').value.trim() ? '보호자 성명을 적어 주세요' : !okRel ? '회원과의 관계를 골라 주세요' : !sig ? '서명해 주세요' : '';
+      $('#go').disabled = !!miss; if (!state.busy) $('#hint').textContent = miss;
+    };
+    ['agree', 'gname', 'rel', 'relx'].forEach(i => $('#' + i).addEventListener('input', () => check()));
+    $('#rel').addEventListener('change', () => { $('#relx').style.display = $('#rel').value === '기타(직접 입력)' ? '' : 'none'; check(); });
+    check();
+    wireSubmit(() => ({ 동의: $('#agree').checked, 보호자성명: $('#gname').value, 관계: $('#rel').value, 관계기타: $('#relx').value }), null, box);
+  }
+
+  /* ── 2. 개인정보 동의서 ── */
+  function viewPriv(d) {
+    const f = d.양식, n = d.회원명;
+    $('#phone').innerHTML = frame(f.제목, f.부제 + ' · ' + d.연도, `
+    <div class="card hello"><div class="big">${esc(fill(f.인사, n))}</div><div class="small">${esc(f.인사작게)}</div></div>
+    <div class="card"><h2><span class="num">1</span>동의자 정보</h2>
+      <label class="fl" style="margin-top:0">동의자 성명</label><div class="ro"><span>${esc(n)}</span><small>기관에 등록된 이름</small></div>
+      <label class="fl">생년월일</label>
+      <div class="dates"><select id="by" aria-label="태어난 해"><option value="">연</option>${(() => { const y0 = Number(String(d.오늘).slice(0, 4)) - 10, o = []; for (let y = y0; y >= 1920; y--) o.push(`<option value="${y}">${y}년</option>`); return o.join(''); })()}</select>
+        <select id="bm" aria-label="태어난 달"><option value="">월</option>${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('')}</select>
+        <select id="bd" aria-label="태어난 날"><option value="">일</option></select></div>
+    </div>
+    <div class="card"><h2><span class="num">2</span>개인정보 수집 및 이용 안내</h2>
+      <div class="intro">${esc(f.서문)}</div>
+      ${f.항목.map((s, i) => `<details class="${i ? '' : 'first'}"${i === 0 ? ' open' : ''}><summary>${esc(s.제목)}</summary><div class="body">${s.줄.map(esc).join('<br>')}</div></details>`).join('')}
+    </div>
+    <div class="card"><h2><span class="num">3</span>동의 여부</h2>
+      <label class="fl" style="margin-top:0">${esc(f.질문1.제목)}<br><span style="font-weight:500;color:var(--ink);font-size:calc(14.5px*var(--z))">${esc(f.질문1.문장)}</span></label>
+      <div class="seg" data-k="c1" role="group" aria-label="${esc(f.질문1.제목)}"><button type="button" data-v="예" aria-pressed="false">예</button><button type="button" data-v="아니오" aria-pressed="false">아니오</button></div>
+      <label class="fl">${esc(f.질문2.제목)}<br><span style="font-weight:500;color:var(--ink);font-size:calc(14.5px*var(--z))">${esc(f.질문2.문장)}</span></label>
+      <div class="seg" data-k="c2" role="group" aria-label="${esc(f.질문2.제목)}"><button type="button" data-v="예" aria-pressed="false">예</button><button type="button" data-v="아니오" aria-pressed="false">아니오</button></div>
+      <div class="notice">${esc(f.안내)}</div>
+    </div>
+    <div class="card"><h2><span class="num">4</span>서명 (동의인)</h2><div id="sigbox"></div><div class="ro" style="margin-top:12px"><span>${esc(ymdKo(d.오늘))}</span><small>작성일 자동 입력</small></div></div>
+    <button class="submit" id="go" disabled>제출하기</button><div class="hint" id="hint"></div>`, d.푸터);
+    const ans = {}; let sig = false; const box = $('#sigbox'); sigPad(box, v => { sig = v; check(); });
+    const birth = () => { const y = $('#by').value, m = $('#bm').value, dd = $('#bd').value; return y && m && dd ? y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0') : ''; };
+    const fillDays = () => {          // 그 달의 마지막 날까지만 보여 준다(윤년 포함). 이미 고른 날이 범위 안이면 유지.
+      const y = Number($('#by').value) || 2000, m = Number($('#bm').value) || 1, last = new Date(y, m, 0).getDate(), cur = $('#bd').value;
+      $('#bd').innerHTML = '<option value="">일</option>' + Array.from({ length: last }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+      if (cur && Number(cur) <= last) $('#bd').value = cur;
+    };
+    fillDays(); ['by', 'bm'].forEach(i => $('#' + i).addEventListener('change', () => { fillDays(); check(); })); $('#bd').addEventListener('change', () => check());
+    check = () => {
+      const miss = !birth() ? '생년월일(연·월·일)을 모두 골라 주세요' : !ans.c1 ? '수집·이용 동의 여부를 골라 주세요' : !ans.c2 ? '제3자 제공 동의 여부를 골라 주세요' : !sig ? '서명해 주세요' : '';
+      $('#go').disabled = !!miss; if (!state.busy) $('#hint').textContent = miss;
+    };
+    $$('.seg').forEach(s => $$('button', s).forEach(b => b.onclick = () => { $$('button', s).forEach(x => { x.className = ''; x.setAttribute('aria-pressed', 'false'); }); b.className = 'on' + (b.dataset.v === '아니오' ? ' no' : ''); b.setAttribute('aria-pressed', 'true'); ans[s.dataset.k] = b.dataset.v; check(); }));
+    check();
+    wireSubmit(() => ({ 생년월일: birth(), 수집이용: ans.c1, 제3자제공: ans.c2 }), null, box);
+  }
+
+  /* ── 3. 재등록 신청서 ── */
+  function viewRereg(d) {
+    const f = d.양식, n = d.회원명, CHG = d.변동항목, s = d.표시 || {};
+    const tx = (id, label, v, max) => `<label class="fl" for="${id}">${label}</label><input type="text" id="${id}" value="${esc(v || '')}" maxlength="${max}" autocomplete="off">`;
+    $('#phone').innerHTML = frame(f.제목, d.연도 + '년', `
+    <div class="card hello"><div class="big">${esc(fill(f.인사, n))}</div><div class="small">${esc(f.인사작게)}</div></div>
+    <div class="card intro">${esc(f.서문)}</div>
+    <div class="card"><h2><span class="num">1</span>재등록 신청</h2>
+      <label class="fl" style="margin-top:0">성명</label><div class="ro"><span>${esc(n)}</span><small>기관에 등록된 이름</small></div>
+      <div class="muted" style="font-size:calc(12.5px*var(--z));color:var(--sub);margin:8px 0 0;line-height:1.6">기관에 기록된 내용이 미리 들어 있어요. 다르면 고쳐 써 주세요.</div>
+      ${tx('f1', '활동기간', s.활동기간, 60)}${tx('f2', '소속부서', s.소속부서, 40)}${tx('f3', '월별만남직원', s.월별만남직원, 30)}
+      <label class="fl" for="purpose">▷ 활동목적 및 요청사항</label><textarea id="purpose" maxlength="1500" placeholder="앞으로 어떤 활동을 하고 싶은지, 기관에 바라는 점을 자유롭게 적어 주세요"></textarea>
+    </div>
+    <div class="card"><h2><span class="num">2</span>변동사항</h2>
+      <div style="display:flex;justify-content:flex-end;margin:-4px 0 6px"><button class="link" id="allno" type="button">모두 "아니요"로</button></div>
+      ${CHG.map((c, i) => i === CHG.length - 1
+        ? `<div class="row" data-i="${i}" data-free="1"><div class="rl">${esc(c)}</div><input type="text" maxlength="300" aria-label="${esc(c)} 바뀐 내용" placeholder="바뀐 내용 (없으면 비워 두세요)"></div>`
+        : `<div class="row${i ? '' : ' first'}" data-i="${i}"><div class="rl">${esc(c)}</div><div class="seg" role="group" aria-label="${esc(c)}"><button type="button" data-v="있음" aria-pressed="false">예</button><button type="button" data-v="없음" aria-pressed="false">아니요</button></div><input type="text" maxlength="300" aria-label="${esc(c)} 바뀐 내용" placeholder="변동내용" style="display:none"></div>`).join('')}
+    </div>
+    <div class="card"><h2><span class="num">3</span>신청인 서명</h2><div class="intro" style="margin-bottom:10px">${esc(f.신청문)}</div><div id="sigbox"></div><div class="ro" style="margin-top:12px"><span>${esc(ymdKo(d.오늘))}</span><small>신청일 자동 입력</small></div></div>
+    <button class="submit" id="go" disabled>재등록 신청하기</button><div class="hint" id="hint"></div>`, d.푸터);
+    const st = {}; let sig = false; const box = $('#sigbox'); sigPad(box, v => { sig = v; check(); });
+    check = () => {
+      const unset = CHG.filter((c, i) => i < CHG.length - 1 && !st[i]), noText = CHG.filter((c, i) => st[i] === '있음' && !$(`.row[data-i="${i}"] input`).value.trim());
+      const miss = !$('#purpose').value.trim() ? '활동 목적 및 요청사항을 적어 주세요' : unset.length ? `변동사항 ${unset.length}곳을 골라 주세요` : noText.length ? `"${noText[0]}" 바뀐 내용을 적어 주세요` : !sig ? '서명해 주세요' : '';
+      $('#go').disabled = !!miss; if (!state.busy) $('#hint').textContent = miss;
+    };
+    $$('.row:not([data-free])').forEach(r => $$('button', r).forEach(b => b.onclick = () => {
+      $$('button', r).forEach(x => { x.className = ''; x.setAttribute('aria-pressed', 'false'); }); b.className = 'on'; b.setAttribute('aria-pressed', 'true'); st[r.dataset.i] = b.dataset.v;
+      const inp = $('input', r); inp.style.display = b.dataset.v === '있음' ? '' : 'none'; if (b.dataset.v === '있음') inp.focus(); check();
+    }));
+    $$('.row input').forEach(i => i.addEventListener('input', () => check()));
+    $('#purpose').addEventListener('input', () => check());
+    $('#allno').onclick = () => { $$('.row:not([data-free])').forEach(r => $('button[data-v="없음"]', r).click()); };
+    check();
+    wireSubmit(() => ({ 활동기간: $('#f1').value, 소속부서: $('#f2').value, 월별만남직원: $('#f3').value, 활동목적: $('#purpose').value,
+      변동: CHG.map((c, i) => ({ 항목: c, 변경: i === CHG.length - 1 ? ($(`.row[data-i="${i}"] input`).value.trim() ? '있음' : '없음') : st[i], 내용: $(`.row[data-i="${i}"] input`).value })) }), null, box);
+  }
+
+  setInterval(() => { $$('.zbar button').forEach(b => b.classList.toggle('on', b.dataset.z === (document.documentElement.getAttribute('data-z') || 'm'))); }, 400);
+  async function start() {
+    if (!T) return message('!', 'info', '링크가 맞지 않아요', '문자로 받은 링크를 그대로 눌러 주세요.<br>계속 안 되면 담당 사회사업가에게 알려 주세요.');
+    let d; try { d = await call('subOpen', [T]); } catch (e) { return message('!', 'info', '불러오지 못했어요', '인터넷 연결을 확인하고 화면을 새로고침해 주세요.'); }
+    if (d.상태 === '열림') { const v = { 가족협약서: viewFamily, 개인정보동의서: viewPriv, 재등록신청서: viewRereg }[d.서류]; return v ? v(d) : message('!', 'info', '열 수 없는 서류예요', '담당 사회사업가에게 알려 주세요.'); }
+    if (d.상태 === '제출됨') return message('✓', '', '이미 낸 서류예요', `${esc(ymdKo(d.제출일))}에 냈어요.<br>다시 쓰지 않아도 돼요.`);
+    if (d.상태 === '만료') return message('!', 'info', '기한이 지난 링크예요', '담당 사회사업가에게 새 링크를 요청해 주세요.');
+    if (d.상태 === '취소') return message('!', 'info', '취소된 링크예요', '담당 사회사업가에게 문의해 주세요.');
+    return message('!', 'info', '링크가 맞지 않아요', '문자로 받은 링크를 그대로 눌러 주세요.<br>계속 안 되면 담당 사회사업가에게 알려 주세요.');
+  }
+  start();
+})();
+</script>
+</body>
+</html>
