@@ -84,7 +84,7 @@ const click = (id, value, loc, user) => H.action[id]({ ack: async () => {}, clie
   await submit({ 'pick_팀장': sel('D') }, 'US', withPick); a = lastAck(); assert.strictEqual(a.response_action, 'errors'); assert(/후보에 없는/.test(a.errors['pick_팀장']));
   assert.strictEqual(pend().length, 0); assert(!posts.some((m) => m.blocks), '결재 요청 안 감'); assert(!posts.some((m) => m.channel === 'US'));
   // 4) 고르면 그 사람(T2)에게 요청, picks 가 원본에 남는다(여분 칸은 무시)
-  await submit({ 'pick_팀장': sel('T2'), 'pick_없는직급': sel('X') }, 'US', withPick); assert.strictEqual(lastAck(), undefined, '문제 없으면 그냥 ack');
+  await submit({ 'pick_팀장': sel('T2'), 'pick_없는직급': sel('X'), field_place: { val: { value: '=HYPERLINK("x")' } } }, 'US', withPick);          // 장소는 = 로 시작(수식 막기 시험) assert.strictEqual(lastAck(), undefined, '문제 없으면 그냥 ack');
   const toT2 = posts.find((m) => m.channel === 'UU' && m.blocks);
   assert(toT2, '고른 팀장에게 결재 요청'); assert(!posts.some((m) => m.channel === 'UT' && m.blocks), '고르지 않은 팀장에게는 안 감');
   let row = pend()[0]; assert.strictEqual(row[5], 'T2'); const p0 = JSON.parse(row[8]); assert.deepStrictEqual(p0.picks, { 팀장: 'T2' });
@@ -97,6 +97,7 @@ const click = (id, value, loc, user) => H.action[id]({ ack: async () => {}, clie
   await click('field_approve', JSON.parse(toD.blocks[1].elements[0].value), { c: 'C-UD', t: '102' }, 'UD');
   assert.strictEqual(docRows().length, 1, JSON.stringify(docRows())); assert.strictEqual(docRows()[0][11], '승인');
   assert.deepStrictEqual(JSON.parse(docRows()[0][15]).picks, { 팀장: 'T2' }, '상세JSON 에 picks'); assert.strictEqual(pend().length, 0);
+  const fr = S['외근대장'][S['외근대장'].length - 1]; assert.strictEqual(fr[5], '\'=HYPERLINK("x")', '직원 글은 수식이 아니라 글로 저장'); assert.strictEqual(fr[3], '10:00', '시간은 그대로');
   assert.deepStrictEqual(S['처리로그'][0], ['키', '처리시각'], '처리로그 머리글'); assert(S['처리로그'].length >= 3, '처리 기록이 쌓임');
   // 7) 고를 것이 없는 신청자(팀장 T2: 위는 국장 한 명)는 바로 접수, picks 칸 없음
   S['조직설정'].pop();          // 문서결재 줄을 빼 외근은 기본(한 단계)으로
