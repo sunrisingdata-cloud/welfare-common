@@ -5,12 +5,12 @@
 //   2) 봇이 이 웹앱의 주소로 POST(doPost) 하면 slackFeedback_ 이 일지에 피드백을 저장하고 봉사자 메일로 보낸다.
 //   스크립트 속성: SUNRISING_BOT_URL(봇의 /external/volunteer-journal 전체 주소) · SUNRISING_BOT_SECRET(봇의 JOURNAL_BOT_SECRET 과 같은 값)
 //                  SERVICE_RECORD_URL(선택 — 슬랙 메시지의 "봉사일지 열기" 링크로 쓸 서비스기록 주소)
-//   슬랙은 기본 꺼짐 — 스크립트 속성 SLACK_APPROVAL_ON 이 정확히 'Y' 이고 위 두 속성이 있어야 켜진다(_slackOn_). 꺼져 있으면 알림·doPost·재전송이 모두 멈추고 일지 제출은 정상 처리된다.
+//   슬랙은 기본 꺼짐 — 스크립트 속성 SLACK_ON 이 정확히 'Y' 이고 위 두 속성이 있어야 켜진다(_slackOn_). 꺼져 있으면 알림·doPost·재전송이 모두 멈추고 일지 제출은 정상 처리된다.
 // ============================================================================
 
 function _slackProp_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 // 슬랙 연동이 켜져 있는가 — 모든 슬랙 진입점이 이 한 곳만 본다.
-function _slackOn_() { return _slackProp_('SLACK_APPROVAL_ON') === 'Y' && !!_slackProp_('SUNRISING_BOT_URL') && !!_slackProp_('SUNRISING_BOT_SECRET'); }
+function _slackOn_() { return _slackProp_('SLACK_ON') === 'Y' && !!_slackProp_('SUNRISING_BOT_URL') && !!_slackProp_('SUNRISING_BOT_SECRET'); }
 
 // 일지 한 건을 봇에 알린다. 반환 {text} — 일지의 '슬랙알림' 칸에 남길 결과
 function _notifySlack_(info) {

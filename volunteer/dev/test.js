@@ -41,19 +41,19 @@ eq(row['지원직원'], '이팀장', '담당(지원) 직원 기록');
 console.log('● 슬랙 알림');
 eq(row['슬랙알림'], '', '슬랙이 꺼져 있으면 알림만 건너뜀(제출은 성공)');
 eq(fetches.length, 0, '봇을 호출하지 않음');
-// 꺼짐: 봇 주소·비밀값이 다 있어도 SLACK_APPROVAL_ON 이 Y 가 아니면 호출 0건, doPost 거부, 재전송·점검도 봇을 안 부름
+// 꺼짐: 봇 주소·비밀값이 다 있어도 SLACK_ON 이 Y 가 아니면 호출 0건, doPost 거부, 재전송·점검도 봇을 안 부름
 emu.setProp('SUNRISING_BOT_URL', 'https://bot.example/external/volunteer-journal');
 emu.setProp('SUNRISING_BOT_SECRET', 'sec123');
 g.__a = { token: t, 봉사내용: '꺼짐 시험', 활동일자: '2026-10-14', 서명: SIG };
 ok(R('submitVolunteerJournal(__a)').success, '슬랙 꺼짐에서도 제출 성공');
-eq(fetches.length, 0, 'SLACK_APPROVAL_ON 없으면 UrlFetch 0건');
-emu.setProp('SLACK_APPROVAL_ON', 'y'); eq(R('_slackOn_()'), false, "SLACK_APPROVAL_ON 은 정확히 'Y' 여야 함(소문자 y 는 꺼짐)");
+eq(fetches.length, 0, 'SLACK_ON 없으면 UrlFetch 0건');
+emu.setProp('SLACK_ON', 'y'); eq(R('_slackOn_()'), false, "SLACK_ON 은 정확히 'Y' 여야 함(소문자 y 는 꺼짐)");
 var offDp = JSON.parse(R('doPost')({ postData: { contents: JSON.stringify({ secret: 'sec123', action: 'slackFeedback', 일지ID: 'x', 피드백: 'x' }) } }).getContent());
 eq(offDp.ok, false, '꺼짐: 시크릿이 맞아도 doPost 거부'); ok(/꺼져/.test(offDp.message), '꺼짐 안내 문구');
 eq(R('doPost')({ postData: { contents: '{깨진' } }).getContent().indexOf('꺼져') > 0, true, '꺼짐: 본문을 읽기 전에 거부');
 eq(R('_resendNotice_')().대상, 0, '꺼짐: 다시 보내기는 아무것도 안 함');
 ok(/꺼짐/.test(R('_slackCheck_')().슬랙), '꺼짐: 점검이 꺼짐으로 표시'); eq(fetches.length, 0, '꺼짐: 점검도 봇을 안 부름');
-emu.setProp('SLACK_APPROVAL_ON', 'Y');
+emu.setProp('SLACK_ON', 'Y');
 emu.setProp('SERVICE_RECORD_URL', 'https://script.google.com/a/macros/example.org/s/ABC/exec');
 t = R("verifyVolunteer('김봉사','19900102')").token;
 g.__a = { token: t, 봉사내용: '청소', 활동일자: '2026-10-16', 서명: SIG };

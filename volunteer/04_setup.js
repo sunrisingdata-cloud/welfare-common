@@ -28,7 +28,7 @@ function 설정_점검() {
 //   결과 해석: 봇응답 400 = 주소·비밀값 정상 / 401 = 비밀값이 봇과 다름 / 오류 = 주소 문제 또는 권한 승인 필요
 function 슬랙연결_점검() { _editorOnly_(); Logger.log(JSON.stringify(_slackCheck_(), null, 2)); }
 function _slackCheck_() {
-  var out = { 슬랙: _slackOn_() ? '켜짐' : '꺼짐(SLACK_APPROVAL_ON 이 Y 이고 봇 주소·비밀값이 있어야 켜짐)' };
+  var out = { 슬랙: _slackOn_() ? '켜짐' : '꺼짐(SLACK_ON 이 Y 이고 봇 주소·비밀값이 있어야 켜짐)' };
   var url = _slackProp_('SUNRISING_BOT_URL'), secret = _slackProp_('SUNRISING_BOT_SECRET');
   out.SUNRISING_BOT_URL = url ? '있음 → ' + url.replace(/^(https?:\/\/[^\/]+)(.*)$/, '$1$2') : '없음';
   out.SUNRISING_BOT_SECRET = secret ? '있음(' + secret.length + '자)' : '없음';
@@ -50,7 +50,7 @@ function _slackCheck_() {
 // 담당 직원의 슬랙 계정을 못 찾아 관리자에게 대신 갔던 일지 알림을, 담당 직원 정보를 고친 뒤 담당 직원에게 다시 보낸다(2026-10-22).
 //   · 일지ID 를 주면 그 일지만, 비우면 "관리자에게 발송"으로 기록된 일지 중 아직 피드백이 없는 것을 최대 10건 다시 보낸다.
 //   · 담당 직원은 일지에 남은 이름이 아니라 지금 자원봉사자 명부의 담당 직원으로 찾는다(그래서 명부·직원명부를 고친 뒤에 실행).
-//   · 슬랙이 꺼져 있으면(SLACK_APPROVAL_ON) 아무것도 하지 않는다.
+//   · 슬랙이 꺼져 있으면(SLACK_ON) 아무것도 하지 않는다.
 //   · 결과는 일지의 '슬랙알림' 칸에 "(다시 보냄 …)"으로 남고, 로그에도 나온다. 다시 관리자에게 가면 담당 직원 이메일이 아직 안 맞는 것이다.
 //   편집기에서 설정_일지알림다시보내기() 실행(필요하면 설정_일지알림다시보내기('VJ-…') 처럼 일지ID 지정).
 function 설정_일지알림다시보내기(일지ID) { _editorOnly_(); Logger.log(JSON.stringify(_resendNotice_(일지ID), null, 2)); }
