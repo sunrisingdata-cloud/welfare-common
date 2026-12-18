@@ -520,6 +520,10 @@ function calcLeaveHours(startTime, endTime) {
 const pendingList = makePending({ sheets: () => sheetsClient(), spreadsheetId: SPREADSHEET_ID, now: () => nowStr(), employees: () => getEmployees(),
   sign: (text) => require('crypto').createHmac('sha256', KEY.private_key).update(text).digest('hex') });
 
+// 직원이 쓴 글이 =·+·-·@ 로 시작하면 시트가 수식으로 읽지 않게 앞에 ' 를 붙인다(USER_ENTERED 로 쓰는 줄 전체에 — 숫자·날짜·시간은 그대로)
+const cell = (v) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v);
+const cells = (r) => r.map(cell);
+
 // 결재문서 시트에 한 줄 추가
 async function appendApprovalRow(data) {
   const sheets = sheetsClient();
@@ -536,7 +540,7 @@ async function appendApprovalRow(data) {
     spreadsheetId: SPREADSHEET_ID,
     range: `${DOC_SHEET}!A:V`,
     valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [row] },
+    requestBody: { values: [cells(row)] },
   });
 }
 
@@ -564,7 +568,7 @@ async function appendOtRow(data) {
     spreadsheetId: SPREADSHEET_ID,
     range: `${OT_SHEET}!A:F`,
     valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [row] },
+    requestBody: { values: [cells(row)] },
   });
 }
 
@@ -576,7 +580,7 @@ async function appendFieldRow(data) {
     spreadsheetId: SPREADSHEET_ID,
     range: `${FIELD_SHEET}!A:H`,
     valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [row] },
+    requestBody: { values: [cells(row)] },
   });
 }
 
@@ -658,7 +662,7 @@ async function applyFieldToAttendance(p) {
       spreadsheetId: SPREADSHEET_ID,
       range: `${ATTEND_SHEET}!A:F`,
       valueInputOption: 'USER_ENTERED',
-      requestBody: { values: [[p.applicantId, p.applicantName, p.date, cov.cin ? workTime.start : '', cov.cout ? workTime.end : '', noteText]] },
+      requestBody: { values: [cells([p.applicantId, p.applicantName, p.date, cov.cin ? workTime.start : '', cov.cout ? workTime.end : '', noteText])] },
     });
   } else {
     // 행 있음 → 빈 칸 중 외근으로 못 찍은 것만 채우고, 비고에 업무내용 추가
@@ -673,7 +677,7 @@ async function applyFieldToAttendance(p) {
       spreadsheetId: SPREADSHEET_ID,
       range: `${ATTEND_SHEET}!D${existing.rowNum}:F${existing.rowNum}`,
       valueInputOption: 'USER_ENTERED',
-      requestBody: { values: [[newIn, newOut, newNote]] },
+      requestBody: { values: [cells([newIn, newOut, newNote])] },
     });
   }
 }
@@ -1446,7 +1450,7 @@ async function applyConfirmedToOtSheet(p) {
   const row = idx + 2;     // 머리글 1줄 + 0부터 센 위치
   await sheets.spreadsheets.values.update({
     spreadsheetId: SPREADSHEET_ID, range: `${OT_SHEET}!D${row}:F${row}`, valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [[p.actualStart, p.actualEnd, note]] },
+    requestBody: { values: [cells([p.actualStart, p.actualEnd, note])] },
   });
   return 'update';
 }
