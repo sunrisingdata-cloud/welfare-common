@@ -689,6 +689,7 @@ function getInsightSources() {
 }
 function 동기화_현황대시보드() {
   _ownerOnly_(arguments[0]);
+  if (_migPending_()) return;
   var t0 = Date.now(), S = _inSource_(), shared = _inMarkScope_(_inSharedWidgets_(), '공용'), b = _inBoard_(shared, null, S); b.서명 = _inSig_(shared); _inSave_(b);
   safe_(_cdsRebuild_);          // 같은 새벽 트리거에서 문서함 '완료' 탭 요약도 다시 만든다(92_inbox_done.js — 새 트리거 설치 필요 없음)
   var pn = safe_(function () { return _inNightlyPersonal_(S, t0); });          // 개인 위젯을 저장한 직원마다 기본 조건 결과도 미리 계산(회원 자료는 위에서 읽은 것을 같이 쓴다)

@@ -209,6 +209,7 @@ function 설정_시트생성() {
   _ensureSheet_(개별, '임시저장', ['임시ID', '작성자', '일지종류', '데이터JSON', '생성일시', '수정일시']);
 
   _시드기본값_(기초);
+  _PROPS_.setProperty(UPD_PROP.SCHEMA_VERSION, String(_migTarget_()));          // 새로 만든 시트는 최신 구조다(08_migrate.js)
   return { success: true, message: '기본 시트 생성 + 기본값 시드 완료. (일지/개별지원 상세 탭은 P3~ 에서 추가)' };
 }
 

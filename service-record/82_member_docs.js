@@ -243,6 +243,7 @@ function _mdocRun_(year, stage, dry) {
 // 매일 아침 트리거에서 부른다 — 3월·4월 첫째 월요일부터 그 주(7일) 안에, 아직 안 보냈으면 한 번 보낸다(트리거가 하루 빠져도 따라잡음).
 function 서류알림_매일() {
   _ownerOnly_(arguments[0]);
+  if (_migPending_()) return;
   var today = _todayYmd_(), year = Number(today.slice(0, 4)), p = PropertiesService.getScriptProperties(), out = [];
   [3, 4].forEach(function (month) {
     var start = _mdocFirstMonday_(year, month), end = new Date(_mdUtc_(start) + 6 * 86400000).toISOString().slice(0, 10), key = 'MDOC_REM:' + year + ':' + month;

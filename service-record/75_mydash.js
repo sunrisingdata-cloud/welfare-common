@@ -79,6 +79,7 @@ function getMyDashboard(force, asEmpId) {
 // 매일 새벽 — 담당 회원이 있는 직원 전원 것을 미리 계산한다.
 function 동기화_내대시보드() {
   _ownerOnly_(arguments[0]);
+  if (_migPending_()) return;
   var t0 = Date.now();
   var emps = {};
   _rows_(_memberSheet_()).forEach(function (r) { if (r['회원ID'] && r['담당자'] && _isActive_(r['이용상태'])) emps[String(r['담당자'])] = true; });

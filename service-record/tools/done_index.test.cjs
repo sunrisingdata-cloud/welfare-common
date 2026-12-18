@@ -2,7 +2,7 @@
 //   낮의 한 줄 반영·낡은 요약 되돌리기, 통계 대시보드 현황캐시(75_insight.js)가 키별로 자기 줄만 바꾸는지 시험한다. 가짜 시트 — 구글 없이.
 //   가짜 구글 환경은 저장소 밖 sunrising-common-tests/harness.js 를 쓴다(없으면 건너뜀).
 const path = require('path'), fs = require('fs');
-const HP = path.join(__dirname, '..', '..', 'sunrising-common-tests', 'harness.js');
+const HP = process.env.HARNESS_PATH || path.join(__dirname, '..', '..', '..', 'sunrising-common-tests', 'harness.js');
 if (!fs.existsSync(HP)) { console.log('harness.js 가 없어 건너뜀: ' + HP); process.exit(0); }
 const { loadProject } = require(HP);
 let fail = 0, pass = 0;

@@ -157,9 +157,12 @@ var _RPC_ALLOW_LIST_ = [
   // 직원 도움말·질문(55_qna.js, 2026-12-09)
   'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog',
   // 설정
-  '설정_주소'
+  '설정_주소',
+  // 앱 안 업데이트(07_update.js)
+  'getUpdateStatus', 'applyUpdate', 'rollbackUpdate', 'runUpdateMigrations'
 ];
 var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true };
+var _RPC_UPD_PASS_ = { getUpdateStatus: true, applyUpdate: true, rollbackUpdate: true, runUpdateMigrations: true, getBootstrap: true, logClientTimes: true };
 var _RPC_ALLOW_ = null;
 function _rpcAllowed_(name) {
   if (!_RPC_ALLOW_) {
@@ -177,6 +180,8 @@ function rpc(token, fn, args) {
   var name = String(fn || '');
   if (!name || name.charAt(0) === '_') throw new Error('허용되지 않은 요청입니다: ' + name);
   if (!_rpcAllowed_(name)) throw new Error('허용되지 않은 요청입니다: ' + name);
+  // 시트 구조 업데이트가 남아 있으면(코드는 새것, 시트는 옛것) 업데이트 함수·첫 화면·로그인만 통과(가장 작은 방식)
+  if (_migPending_() && !_RPC_UPD_PASS_[name] && !/^auth/.test(name)) throw new Error('업데이트 마무리 중입니다. 최고관리자가 설정 › 업데이트에서 마무리해 주세요.');
   var f = globalThis[name];
   if (typeof f !== 'function') throw new Error('알 수 없는 요청입니다: ' + name);
   // 읽기 요청이면 같은 시트를 한 번만 읽게 기억을 켠다(01_lib.js _READ_MEMO_). 이름은 읽기지만 시트에 쓰기도 하는 요청은 뺀다(_RPC_NOMEMO_).

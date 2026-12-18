@@ -598,6 +598,7 @@ function _nqDo_(job) {
   return ok;
 }
 function _nqRun_() {
+  if (_migPending_()) return;
   var props = PropertiesService.getScriptProperties(), all = props.getProperties();
   var keys = Object.keys(all).filter(function (k) { return k.indexOf(_NQ_PREFIX_) === 0; }).sort();
   var t0 = Date.now();

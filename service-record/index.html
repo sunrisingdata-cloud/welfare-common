@@ -283,7 +283,7 @@
         drawer: { type: Boolean },
         docSearch: { type: Object },          // 문서함 '완료' 탭의 내 문서/전체 칩·검색·거르기 상태와 불러온 결과(2026-12-01)
         unw: { type: Object }, unwLoading: { type: Boolean },
-        mydashAs: { type: String }, signPads: { type: Array }, padSign: { type: Object }, padPick: { type: String }, inboxData: { type: Object }, inboxLoading: { type: Boolean }, inboxView: { type: String }, wvDigest: { type: Object }, refMember: { type: Object }, refAttend: { type: Object }, insight: { type: Object }, insightLoading: { type: Boolean }, insFilter: { type: Object }, insWidgets: { type: Array }, insEdit: { type: Boolean }, insEditW: { type: Object }, insEditIdx: { type: Number }, insEditErr: { type: String }, insEditNote: { type: String }, insSaving: { type: Boolean }, insightSeg: { type: String }, refIcf: { type: Object }, readSize: { type: String }, showRef: { type: Boolean }, icfMember: { type: String }, icfList: { type: Array }, icfAg: { type: Object }, icfAgEdit: { type: Object }, icfPad: { type: Object }, icfAgOnlyChanged: { type: Boolean }, icfAgDirty: { type: Boolean }, icfSort: { type: String }, progList: { type: Array }, progForm: { type: Object }, progCategories: { type: Array }, sesCat: { type: String }, refAnnual: { type: Object }, ispMemberQ: { type: String }, indMemberQ: { type: String }, arList: { type: Object }, arPeek: { type: Object }, arBusy: { type: Boolean }, addonMemberQ: { type: String }, icfMemberQ: { type: String }, medDictList: { type: Array }, medDictForm: { type: Object }, medDictQ: { type: String }, wkData: { type: Object }, wkYear: { type: Number }, wkLoading: { type: Boolean }, wkCfg: { type: Object }, wkArr: { type: Object }, wkMsg: { type: String }, empList: { type: Array }, empForm: { type: Object }, empSaving: { type: Boolean }, empBulk: { type: Object }, memberMode: { type: Boolean }, setupForm: { type: Object }, setupMsg: { type: String }, navOpen: { type: Array }, annual: { type: Object }, mydash: { type: Object }, mydashLoading: { type: Boolean }, mydashAs: { type: String }, hlForm: { type: Object }, myDrafts: { type: Array }, sesMemberQ: { type: String }, sesMemberAct: { type: Number }, dlData: { type: Object }, dlLoading: { type: Boolean }, dlView: { type: Object }, hospList: { type: Array }, hospAdd: { type: Object }, hospSaving: { type: Boolean }, meetMemberQ: { type: String }, meetMemberAct: { type: Number }, volunteerData: { type: Array }, volunteerQ: { type: String }, volunteerFilter: { type: Boolean }, volunteerCommentDraft: { type: Object }, volEdit: { type: Object }, volDel: { type: Object }, volLog: { type: Object }, volLogOpen: { type: String }, volAllLog: { type: Object }, volAdminList: { type: Array }, volAdminForm: { type: Object }, volMgr: { type: Object },
+        mydashAs: { type: String }, signPads: { type: Array }, padSign: { type: Object }, padPick: { type: String }, inboxData: { type: Object }, inboxLoading: { type: Boolean }, inboxView: { type: String }, wvDigest: { type: Object }, refMember: { type: Object }, refAttend: { type: Object }, insight: { type: Object }, insightLoading: { type: Boolean }, insFilter: { type: Object }, insWidgets: { type: Array }, insEdit: { type: Boolean }, insEditW: { type: Object }, insEditIdx: { type: Number }, insEditErr: { type: String }, insEditNote: { type: String }, insSaving: { type: Boolean }, insightSeg: { type: String }, refIcf: { type: Object }, readSize: { type: String }, showRef: { type: Boolean }, icfMember: { type: String }, icfList: { type: Array }, icfAg: { type: Object }, icfAgEdit: { type: Object }, icfPad: { type: Object }, icfAgOnlyChanged: { type: Boolean }, icfAgDirty: { type: Boolean }, icfSort: { type: String }, progList: { type: Array }, progForm: { type: Object }, progCategories: { type: Array }, sesCat: { type: String }, refAnnual: { type: Object }, ispMemberQ: { type: String }, indMemberQ: { type: String }, arList: { type: Object }, arPeek: { type: Object }, arBusy: { type: Boolean }, addonMemberQ: { type: String }, icfMemberQ: { type: String }, medDictList: { type: Array }, medDictForm: { type: Object }, medDictQ: { type: String }, wkData: { type: Object }, wkYear: { type: Number }, wkLoading: { type: Boolean }, wkCfg: { type: Object }, wkArr: { type: Object }, wkMsg: { type: String }, empList: { type: Array }, updSt: { type: Object }, updBusy: { type: String }, updMsg: { type: String }, empForm: { type: Object }, empSaving: { type: Boolean }, empBulk: { type: Object }, memberMode: { type: Boolean }, setupForm: { type: Object }, setupMsg: { type: String }, navOpen: { type: Array }, annual: { type: Object }, mydash: { type: Object }, mydashLoading: { type: Boolean }, mydashAs: { type: String }, hlForm: { type: Object }, myDrafts: { type: Array }, sesMemberQ: { type: String }, sesMemberAct: { type: Number }, dlData: { type: Object }, dlLoading: { type: Boolean }, dlView: { type: Object }, hospList: { type: Array }, hospAdd: { type: Object }, hospSaving: { type: Boolean }, meetMemberQ: { type: String }, meetMemberAct: { type: Number }, volunteerData: { type: Array }, volunteerQ: { type: String }, volunteerFilter: { type: Boolean }, volunteerCommentDraft: { type: Object }, volEdit: { type: Object }, volDel: { type: Object }, volLog: { type: Object }, volLogOpen: { type: String }, volAllLog: { type: Object }, volAdminList: { type: Array }, volAdminForm: { type: Object }, volMgr: { type: Object },
         addonCode: { type: String }, addonSub: { type: String }, addonCfg: { type: Object },
         addonMember: { type: String }, addonData: { type: Object }, worksites: { type: Array }, wsForm: { type: Object },
         inbody: { type: Object }, healthRoster: { type: Object }, healthYear: { type: String }, healthMine: { type: String },
@@ -3907,6 +3907,7 @@
         if (this.me || b.superAdmin) S.push({
           key: '관리', label: '설정', items: [
             ...((b.staff && b.staff.selfHost && b.superAdmin) ? [{ label: '직원 등록', on: this.tab === 'emps', go: () => this._openEmps() }] : []),
+            ...(b.superAdmin ? [{ label: '업데이트', on: this.tab === 'upd', go: () => this._openUpd() }] : []),
             { label: '프로그램 설정', on: this.tab === 'prog', go: () => this._openProg() },
             { label: '약물 목록', on: this.tab === 'meddict', go: () => this._openMedDict() },
             { label: '취업장 목록', on: this.tab === 'addon' && this.addonCode === 'worksite', go: () => this._openAddon('worksite') },
@@ -3926,7 +3927,7 @@
         if (t === 'sessions' || t === 'meetings' || t === 'planeval') return '그룹';
         if (t === 'ind') return '개별';
         if (t === 'isp') return 'isp';
-        if (t === 'staff' || t === 'prog' || t === 'emps' || t === 'weekly' || t === 'meddict' || t === 'mkwp' || t === 'qna') return '관리';
+        if (t === 'staff' || t === 'prog' || t === 'emps' || t === 'upd' || t === 'weekly' || t === 'meddict' || t === 'mkwp' || t === 'qna') return '관리';
         if (t === 'peer') return '이음벗';
         if (t === 'volunteer' || t === 'volAdmin') return '자원봉사';
         return '결재';
@@ -4155,6 +4156,7 @@
             ${this.tab === 'isp' ? this._ispScreen() : ''}
             ${this.tab === 'addon' ? this._addonScreen() : ''}
             ${this.tab === 'emps' ? this._empsScreen() : ''}
+            ${this.tab === 'upd' ? this._updScreen() : ''}
             ${this.tab === 'prog' ? this._progScreen() : ''}
             ${this.tab === 'qna' ? this._qmScreen() : ''}
           </main>
@@ -11498,6 +11500,63 @@
             ${list.map(p => html`<option value=${p.패드ID} ?selected=${(this.padPick || (list.find(x => x.연결 && !x.사용중) || list.find(x => x.연결) || list[0]).패드ID) === p.패드ID}>${p.이름}${p.사용중 ? ' — 사용 중(' + (p.사용자 || '다른 직원') + ')' : p.연결 ? '' : p.등록됨 ? ' (쉬는 중)' : ' (미연결)'}</option>`)}
           </select>
           <button type="button" class="btn pri" style="padding:5px 16px" @click=${() => this._padStart()}>패드로 서명 받기</button></div>`;
+      }
+      // ── 설정: 업데이트(07_update.js) ─────────────────────────────
+      _openUpd() {
+        this.tab = 'upd'; this.updSt = null; this.updMsg = ''; this.updBusy = ''; this.drawer = false;
+        run('getUpdateStatus').then(r => { this.updSt = r; this.requestUpdate(); }).catch(e => { this.updSt = { error: e.message || String(e) }; });
+      }
+      async _updDo(kind, okReauth) {
+        const st = this.updSt || {};
+        if (kind === 'apply' && !okReauth && !confirm('버전 ' + st.current + ' 에서 ' + st.latest + ' 로 업데이트합니다. 진행할까요?\n(직원이 저장 중이 아닐 때 하세요)')) return;
+        if (kind === 'back' && !confirm('업데이트 직전 상태로 되돌립니다. 진행할까요?')) return;
+        this.updBusy = kind; this.updMsg = '';
+        try {
+          if (kind === 'migrate') { await run('runUpdateMigrations'); this.updMsg = '시트 구조를 마무리했습니다.'; }
+          else if (kind === 'back') { await run('rollbackUpdate'); this.updMsg = '되돌렸습니다. 화면을 새로 열어 주세요.'; }
+          else {
+            const r = await run('applyUpdate', st.latest, !!okReauth);
+            if (r && r.needReauthConfirm) {
+              this.updBusy = '';
+              if (confirm('이 업데이트는 새 권한이 필요합니다:\n' + (r.addedScopes || []).map(x => '- ' + x.replace('https://www.googleapis.com/auth/', '')).join('\n') + '\n\n적용하면 앱을 배포한 계정이 편집기에서 함수 하나를 실행해 권한을 승인해야 앱이 다시 열립니다. 그래도 진행할까요?')) return this._updDo('apply', true);
+              return;
+            }
+            try { await run('runUpdateMigrations'); } catch (e) { /* 아래 상태에 '구조 업데이트 마무리' 단추가 남는다 */ }
+            this.updMsg = '업데이트했습니다(' + r.version + ').' + (r.needReauth ? ' 앱이 열리지 않으면 편집기에서 함수 하나를 실행해 새 권한을 승인해 주세요.' : '') + ' 화면을 새로 열어 주세요.';
+          }
+        } catch (e) { this.updMsg = e.message || String(e); }
+        this.updBusy = '';
+        run('getUpdateStatus').then(r => { this.updSt = r; this.requestUpdate(); }).catch(() => {});
+      }
+      _updScreen() {
+        const st = this.updSt;
+        if (!st) return html`<div class="page-head"><h1>업데이트</h1></div><div class="card muted">불러오는 중…</div>`;
+        const warn = [];
+        if (st.error) warn.push(st.error);
+        if (st.keyMissing) warn.push('서명 열쇠가 아직 없습니다. 열쇠가 들어간 버전을 처음 한 번 손으로 설치해야 업데이트할 수 있습니다.');
+        if (st.sigReason === 'badsig') warn.push('새 버전 목록의 서명이 맞지 않습니다. 업데이트하지 마세요.');
+        if (st.extraFiles && st.extraFiles.length) warn.push('이 기관이 직접 더한 파일이 있어 업데이트가 멈춥니다(지우지 않습니다): ' + st.extraFiles.join(', '));
+        if (st.addedScopes && st.addedScopes.length) warn.push('새로 필요한 권한: ' + st.addedScopes.map(x => x.replace('https://www.googleapis.com/auth/', '')).join(', ') + ' — 적용 뒤 편집기에서 함수 하나를 실행해 승인해야 합니다.');
+        if (st.prepError) warn.push(st.prepError);
+        const can = st.isDeployer && st.onExec && st.newer && st.sigOk && !(st.extraFiles && st.extraFiles.length) && !this.updBusy;
+        return html`
+          <div class="page-head"><h1>업데이트</h1><p class="sub">앱 코드를 새 버전으로 바꿉니다. 자동으로 바뀌지 않으며, 앱을 배포한 계정만 누를 수 있습니다.</p></div>
+          <div class="card">
+            <div class="grid">
+              <div class="fld"><label>지금 버전</label><div style="font-weight:600">${st.current}</div></div>
+              <div class="fld"><label>새 버전</label><div style="font-weight:600">${st.latest ? (st.newer ? st.latest : st.latest + ' (최신입니다)') : '-'}</div></div>
+            </div>
+            ${st.notes ? html`<div class="fld"><label>바뀌는 내용</label><div style="white-space:pre-wrap">${Array.isArray(st.notes) ? st.notes.join('\n') : st.notes}</div></div>` : ''}
+            ${warn.map(w => html`<div class="card" style="border-color:#fca5a5;color:#b91c1c;margin:10px 0">${w}</div>`)}
+            ${this.updMsg ? html`<div class="card" style="margin:10px 0">${this.updMsg}</div>` : ''}
+            ${!st.isDeployer && st.canView ? html`<p class="muted">앱을 배포한 계정으로 열어야 업데이트·되돌리기를 할 수 있습니다.</p>` : ''}
+            <div class="bar" style="margin:12px 0 0">
+              <button class="btn pri" ?disabled=${!can} @click=${() => this._updDo('apply')}>${this.updBusy === 'apply' ? '업데이트 중…' : '업데이트'}</button>
+              ${st.canRollback ? html`<button class="btn gho" ?disabled=${!st.isDeployer || !!this.updBusy} @click=${() => this._updDo('back')}>${this.updBusy === 'back' ? '되돌리는 중…' : '되돌리기'}</button>` : ''}
+              ${st.pendingMig ? html`<button class="btn pri" ?disabled=${!!this.updBusy} @click=${() => this._updDo('migrate')}>구조 업데이트 마무리</button>` : ''}
+              <button class="btn gho" @click=${() => location.reload()}>화면 새로 열기</button>
+            </div>
+          </div>`;
       }
       // ── 설정: 직원 직급·권한 ─────────────────────────────────────
       _openEmps() {

@@ -57,6 +57,7 @@ function _attLink_(days, commit) {
 // 회원 × 월 요약을 다시 계산해 '회원출근월별' 탭에 쓴다(통째로 교체). 인사급여 시트를 한 번만 읽는다.
 function 동기화_회원출근() {
   _ownerOnly_(arguments[0]);
+  if (_migPending_()) return;
   var t0 = Date.now(), r = _attReadDays_();
   if (r.missing) { var m0 = '인사급여 스프레드시트에 "회원근태기록" 탭이 아직 없습니다(근태 CSV 를 한 번 올리면 만들어집니다).'; Logger.log(m0); return { ok: false, message: m0 }; }
   var lk = _attLink_(r.days, true), agg = {};
