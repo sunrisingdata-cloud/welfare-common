@@ -109,6 +109,7 @@ function renderPdf_(journalCode, rowObj, opts) {
   // 승인(작성)한 사람은 등록해 둔 서명 이미지가 칸에 들어가고(아래에 이름), 서명이 없으면 이름 글자, 승인 전·반려는 상태 글자.
   _ensureApprovalCols_(body, appr);          // 결재선에 국장·원장이 있는데 양식에 그 칸이 없으면 칸을 늘린다
   _padApprovalBox_(body);                    // 결재란 왼쪽·오른쪽 테두리가 칸 경계에 잘려 가늘게 보이지 않게 1pt 여백을 준다
+  _renameApprovalHeads_(body, appr);         // 직급 방식 — 결재란 칸 제목을 결재자의 직급 이름으로
   var 결재cells = _approvalCells_(appr, rowObj);
   Object.keys(결재cells).forEach(function (k) {
     var cell = 결재cells[k];
@@ -450,6 +451,22 @@ function _staffSigMapFor_(ids) {
 
 // 결재JSON → 결재칸별 { text(서명이 없을 때 넣을 글자), name, sig(서명 PNG data URL 또는 '') }
 //   결재칸에는 모두 관리자가 등록한 서명을 쓴다(담당도). 등록 서명이 없는 담당만 그 문서에 직접 한 서명(직원서명 칸)으로 대신한다.
+// 결재란 칸 제목(토큰 칸 바로 위 칸)을 결재자 직급 이름으로 바꾼다. 직급명이 없는 옛 결재는 그대로. 실패해도 PDF 는 계속 만든다.
+function _renameApprovalHeads_(body, appr) {
+  ((appr && appr.line) || []).forEach(function (l) {
+    try {
+      if (l.step === 0 || !l.직급명 || !l.직급코드) return;
+      var found = body.findText('\\{\\{결재' + l.직급코드 + '\\}\\}');
+      if (!found) return;
+      var cell = found.getElement().getParent();
+      while (cell && cell.getType() !== DocumentApp.ElementType.TABLE_CELL) cell = cell.getParent();
+      if (!cell) return;
+      var row = cell.getParent().asTableRow(), tbl = row.getParent().asTable(), r = tbl.getChildIndex(row), c = row.getChildIndex(cell);
+      if (r > 0) tbl.getRow(r - 1).getCell(c).editAsText().setText(String(l.직급명));
+    } catch (e) {}
+  });
+}
+
 function _approvalCells_(appr, rowObj) {
   var cells = { '담당': { text: '', name: '', sig: '' }, '팀장': { text: '', name: '', sig: '' }, '국장': { text: '', name: '', sig: '' }, '원장': { text: '', name: '', sig: '' } };
   var line = (appr && appr.line) || [];

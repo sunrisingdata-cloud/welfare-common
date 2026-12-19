@@ -40,17 +40,34 @@ function _drApprover_(me) {
   return found;
 }
 
+// 직급 방식 기관이면 결재 시작 직급 한 단계로 결재선을 만든다 — { cap, author, ln } 또는 null(직급 방식 아님). 못 읽으면 { error }.
+function _drRankLine_(me, picks) {
+  var org; try { org = _srOrg_(); } catch (e) { return { error: '조직설정을 읽지 못해 요청을 만들 수 없습니다. 잠시 뒤 다시 해 주세요.' }; }
+  if (!org.rankOn) return null;
+  var author = { id: me.직원ID, team: me.팀 || '', position: me.직급 || '' }, cap = '까지:' + org.start;
+  if (_srRankIsTop_(org, author)) return { error: '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };          // 맨 위 직급은 결재 없이 완료되어 버리므로 막는다
+  return { cap: cap, ln: _srRankLine_(org, author, cap, _srRankEmp_(_getEmployees_()), picks) };
+}
+
 // 화면이 요청 전에 "누구에게 승인 요청이 가는지" 보여 주려고 부른다.
 function getMedDeleteApprover() {
   var g = _requireStaff_(), me = g.employee;
   if (!me) return { ok: false, message: '직원 정보가 없는 계정은 삭제 요청을 만들 수 없습니다.' };
+  var rk = _drRankLine_(me, null);
+  if (rk) {
+    if (rk.error) return { ok: false, message: rk.error };
+    if (rk.ln.need.length) return { ok: true, 이름: '요청할 때 고릅니다', 직급: '', 고름: true };
+    if (rk.ln.error || !rk.ln.ids.length) return { ok: false, message: rk.ln.error || '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };
+    var e0 = _getEmployeeById_(rk.ln.ids[0]);
+    return { ok: true, 이름: e0 ? e0.이름 : '', 직급: rk.ln.rankOf[rk.ln.ids[0]] };
+  }
   var ap = _drApprover_(me);
   if (!ap) return { ok: false, message: '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };
   return { ok: true, 이름: ap.emp.이름, 직급: ap.직급명 };
 }
 
 // 삭제 요청 만들기 — 사유 필수.
-function requestMedDelete(약물이력ID, 사유) {
+function requestMedDelete(약물이력ID, 사유, picks) {
   var g = _requireStaff_(), me = g.employee;
   사유 = String(사유 == null ? '' : 사유).trim();
   if (!사유) return { success: false, message: '삭제 사유를 입력하세요.' };
@@ -59,10 +76,16 @@ function requestMedDelete(약물이력ID, 사유) {
   var med = _rows_(_medSheet_()).filter(function (r) { return String(r['약물이력ID']) === String(약물이력ID); })[0];
   if (!med) return { success: false, message: '약물 기록을 찾을 수 없습니다(이미 삭제됐을 수 있습니다).' };
   _requireMemberAccess_(med['회원ID']);
-  var ap = _drApprover_(me);
-  if (!ap) return { success: false, message: '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };
-  var picks = {}; picks[ap.직급코드] = String(ap.emp.직원ID);
-  try { approvalBuildCustom_(me.직원ID, picks); } catch (e) { return { success: false, message: String(e.message || e) }; }          // 요청 줄을 만들기 전에 결재선이 되는지 확인(예전엔 줄만 남고 결재가 안 붙을 수 있었다)
+  var rk = _drRankLine_(me, null), ap = null;
+  if (rk) {
+    if (rk.error) return { success: false, message: rk.error };
+    var pc = approvalPrecheck_(me.직원ID, rk.cap, picks); if (pc) return pc;          // 행을 쓰기 전에 막는다 — 고를 사람이 있으면 화면이 고르기 창을 띄운다
+  } else {
+    ap = _drApprover_(me);
+    if (!ap) return { success: false, message: '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };
+    picks = {}; picks[ap.직급코드] = String(ap.emp.직원ID);
+    try { approvalBuildCustom_(me.직원ID, picks); } catch (e) { return { success: false, message: String(e.message || e) }; }          // 요청 줄을 만들기 전에 결재선이 되는지 확인(예전엔 줄만 남고 결재가 안 붙을 수 있었다)
+  }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = _drSheet_(), dup = _rows_(sh).filter(function (r) {
@@ -79,6 +102,10 @@ function requestMedDelete(약물이력ID, 사유) {
     var ref = _drRef_(id);
     ref.title = '약물 기록 삭제 요청';
     ref.summary = ['회원: ' + 회원명, '약물: ' + 내용, '요청자: ' + me.이름 + (me.팀 ? ' (' + me.팀 + ')' : ''), '삭제 사유: ' + 사유].join('\n');
+    if (rk) {
+      var rr = approvalSubmit_(ref, me.직원ID, rk.cap, picks), jj = _readApproval_(ref), c1 = jj && jj.line[1];
+      return { success: true, 요청ID: id, 승인자: c1 ? (c1.원결재자명 || c1.name) : '', 승인자직급: c1 ? (c1.직급명 || '') : '', 상태: rr.status };
+    }
     var r = approvalSubmitCustom_(ref, me.직원ID, picks);
     return { success: true, 요청ID: id, 승인자: ap.emp.이름, 승인자직급: ap.직급명, 상태: r.status };
   } finally { lock.releaseLock(); }

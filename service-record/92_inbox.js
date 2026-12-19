@@ -106,7 +106,7 @@ function getApprovalInbox() {
     return {
       code: e.code, 종류명: _apKindName_(e, r), sheet: e.sheet, id: r[e.keyCol], 라벨: r['라벨'] || r[e.keyCol],
       회원명: _apMember_(e, r), 작성자명: (j.line[0] || {}).name || r['작성자명'] || '',
-      단계: cur.직급코드 || '', 대기시작: prev.at || j.updatedAt || '', 일자: _apDate_(e, r)
+      단계: cur.직급명 || cur.직급코드 || '', 대기시작: prev.at || j.updatedAt || '', 일자: _apDate_(e, r)
     };
   }).sort(function (a, b) { return String(a.대기시작).localeCompare(String(b.대기시작)); });
 }
@@ -151,7 +151,7 @@ function _apIndex_(force) {
       회원명: _apMember_(e, r), 작성자명: r['작성자명'] || '', 결재상태: r['결재상태'] || '', 일자: _apDate_(e, r), 생성일: _ymd_(r['생성일시']),
       j: {
         state: j.state, cursor: j.cursor, updatedAt: j.updatedAt || '',
-        line: j.line.map(function (x) { x = x || {}; return { empId: x.empId == null ? '' : String(x.empId), name: x.name || '', 직급코드: x.직급코드 || '', at: x.at || '' }; })
+        line: j.line.map(function (x) { x = x || {}; return { empId: x.empId == null ? '' : String(x.empId), name: x.name || '', 직급코드: x.직급코드 || '', 직급명: x.직급명 || '', at: x.at || '' }; })
       }
     });
     return null;
@@ -172,7 +172,7 @@ function _scanInboxAndMine_(empId, limit, force) {
       inbox.push({
         code: x.code, 종류명: x.종류명, sheet: x.sheet, id: x.id, 라벨: x.라벨,
         회원명: x.회원명, 작성자명: (j.line[0] || {}).name || x.작성자명 || '',
-        단계: cur.직급코드 || '', 대기시작: prev.at || j.updatedAt || '', 일자: x.일자
+        단계: cur.직급명 || cur.직급코드 || '', 대기시작: prev.at || j.updatedAt || '', 일자: x.일자
       });
     }
     if (String((j.line[0] || {}).empId) === me) {

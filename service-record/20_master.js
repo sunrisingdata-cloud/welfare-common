@@ -217,7 +217,7 @@ function getMasters() {
 //   칸이 비어 있으면 코드의 기본값(IND/ISP_TYPES 의 결재상한·결재없음), 그것도 없으면 팀장 — **상신 때와 화면 표시가 모두 이 규칙(_noAppr_/_capOf_)을 쓴다.**
 //   바꾸면 **앞으로 제출하는 문서부터** 적용된다(이미 상신된 문서의 결재선은 그대로).
 function _journalCapGroups_() { return [['개별지원', IND_TYPES], ['ISP', ISP_TYPES], ['계획·평가서', typeof PE_TYPES !== 'undefined' ? PE_TYPES : {}]]; }          // 계획·평가서 = 87_plan_eval.js (2026-12-03)
-function _sheetCapOf_(code) { var d = getJournalDef(code); return d ? _capStage_(d, String(d['결재상한'] || '').trim()) : ''; }          // 결재단계 칸이 있으면 그것이 우선(31_org_approval.js)
+function _sheetCapOf_(code) { var d = getJournalDef(code); if (!d) return ''; var cap = String(d['결재상한'] || '').trim(); if (!cap && !String(d['결재단계'] || '').trim()) return ''; return _capStage_(d, cap); }          // 두 칸 다 비면 '' — 직급 방식에서도 코드 기본값(결재없음)을 따르게          // 결재단계 칸이 있으면 그것이 우선(31_org_approval.js)
 function _noAppr_(code, T) { var c = _sheetCapOf_(code); if (c === '없음') return true; if (c) return false; return !!(T && T.결재없음); }
 function _capOf_(code, T) { var c = _sheetCapOf_(code); if (c === '없음') return '없음'; if (c) return c; return (T && T.결재없음) ? '없음' : ((T && T.결재상한) || '팀장'); }
 function getJournalApprovalCaps() {

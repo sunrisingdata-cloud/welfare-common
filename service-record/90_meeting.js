@@ -104,6 +104,16 @@ function saveMeeting(kind, data, submit, draftId) {
     return { success: true, draft: true, draftId: d.draftId, savedAt: d.savedAt, note: d.note, reused: !!d.reused };
   }
 
+  // 문서마다 보낸 결재상한은 팀장·국장·원장만 받는다(그 밖의 값은 결재선이 비어 결재 없이 완료되는 길이었다) — 결재단계가 정해져 있으면 그것만 쓴다
+  var cap = kind === '전체'
+    ? _capStage_(getJournalDef('전체회의록') || { 일지종류코드: '전체회의록' }, safe_(function () { return getJournalDef('전체회의록')['결재상한']; }) || '원장')
+    : (function () {
+      var d = getJournalDef('기타회의록'), stage = _capStage_(d, '');
+      if (stage) return stage;
+      return ['팀장', '국장', '원장'].indexOf(String(data.결재상한)) >= 0 ? data.결재상한 : (safe_(function () { return d['결재상한']; }) || '팀장');
+    })();
+  var pc = approvalPrecheck_(authorId, cap, data.picks); if (pc) return pc;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = _meetSheet_(kind);
@@ -155,16 +165,8 @@ function saveMeeting(kind, data, submit, draftId) {
     if (kind === '전체' && Array.isArray(data.건의목록)) _sgSync_(id, rowObj.일시, data.건의목록, data.건의진행);
     if (draftId) draftDelete_(draftId);
 
-    // 문서마다 보낸 결재상한은 팀장·국장·원장만 받는다(그 밖의 값은 결재선이 비어 결재 없이 완료되는 길이었다) — 결재단계가 정해져 있으면 그것만 쓴다
-    var cap = kind === '전체'
-      ? _capStage_(getJournalDef('전체회의록'), safe_(function () { return getJournalDef('전체회의록')['결재상한']; }) || '원장')
-      : (function () {
-        var d = getJournalDef('기타회의록'), stage = _capStage_(d, '');
-        if (stage) return stage;
-        return ['팀장', '국장', '원장'].indexOf(String(data.결재상한)) >= 0 ? data.결재상한 : (safe_(function () { return d['결재상한']; }) || '팀장');
-      })();
     var ref = _meetRef_(kind, id);
-    var appr = safe_(function () { return approvalSubmit_(ref, authorId, cap); });
+    var appr = safe_(function () { return approvalSubmit_(ref, authorId, cap, data.picks); });
 
     if (data.회원업무ID) safe_(function () { _wkwMarkApplied_(data.회원업무ID, kind, id, authorId); });          // 회원 업무 앱 글 '반영'(88_member_work.js) — 종류(전체·기타)가 맞아야 한다
     return { success: true, 회의ID: id, 라벨: 라벨, approval: appr };

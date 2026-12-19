@@ -19,7 +19,7 @@ function getSessionConfig() {
           코드: p['프로그램코드'], 명: p['프로그램명'], 대분류: p['대분류'] || '', 사업: p['사업'] || '',
           라벨포맷: p['라벨포맷'] || '{프로그램명}_{yyyymmdd}',
           참석대상: String(p['참석대상'] || '').split(',').map(function (x) { return x.trim(); }).filter(String),
-          결재상한: p['결재상한'] || '',
+          결재상한: _srRankCapHide_(p['결재상한'] || ''),
           flags: {
             개인소감: String(p['F_개인소감']).toUpperCase() === 'Y',
             주제: String(p['F_주제']).toUpperCase() === 'Y',
@@ -80,6 +80,8 @@ function saveSession(data, submit, draftId) {
     return { success: true, draft: true, draftId: d.draftId, savedAt: d.savedAt, note: d.note, reused: !!d.reused };
   }
 
+  var capPre = _capStage_(prog, String(prog['결재상한'] || '팀장')), pcS = approvalPrecheck_(authorId, capPre === '없음' ? '' : capPre, data.picks);          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+  if (pcS) return pcS;
   if (_capStage_(prog, String(prog['결재상한'] || '')) === '직접') { try { approvalBuildCustom_(authorId, data.결재선); } catch (e) { return { success: false, message: String(e.message || e) }; } }          // 결재자 지정이 잘못됐으면 저장 전에 알린다
 
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -131,7 +133,7 @@ function saveSession(data, submit, draftId) {
       pdfOpts: { 프로그램명: prog['프로그램명'], 프로그램코드: prog['프로그램코드'], 일지ID: 세션ID } };
     var capRaw = _capStage_(prog, String(prog['결재상한'] || '팀장')), appr;
     if (capRaw === '직접') appr = approvalSubmitCustom_(ref, authorId, data.결재선);          // 문서마다 결재자를 고른다(오류는 화면에 그대로 알린다)
-    else appr = safe_(function () { return approvalSubmit_(ref, authorId, capRaw === '없음' ? '' : capRaw); });
+    else appr = safe_(function () { return approvalSubmit_(ref, authorId, capRaw === '없음' ? '' : capRaw, data.picks); });
     if (appr && appr.state === '완료') _pdfAfterSave_(ref, lock);          // 결재 없이 바로 완료되면 PDF 를 만든다(저장은 기다리지 않는다)
 
     if (data.회원업무ID) safe_(function () { _wkwMarkApplied_(data.회원업무ID, '소그룹', 세션ID, authorId); });          // 회원 업무 앱에서 보낸 글을 열어 제출했으면 '반영'(88_member_work.js)

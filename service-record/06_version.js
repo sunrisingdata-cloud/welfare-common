@@ -6,7 +6,7 @@
 // =========================================================================
 var APP_NAME_ID = 'sunrising-common-service-record';
 var APP_VERSION = '0.1.0';
-var UPDATE_PUBKEY_N = '';
+var UPDATE_PUBKEY_N = 'c37677dc7c1302cd548eb722ee55711015d26085d6f57fffcab2057e4fca6d5752f47538bb1a3a119ab16b8345019aa0c3269b19c89027798a389c4d24de144d2a5c94e2532f9b4adfd4a5db28683c3b7474919577295880f146d759ecc97e8694e61f356e2860108379a0d14dc9afe8357f994376dbeedd3923e83641f5c1630544a73a0826494c7ff98ae621d53d9b2bd60ca60be83eb0c6a86e5c7b0caed79f51e7f3e4d37b425460322783adfd4f49e4b554784df7d93561ced0c95b7712bd779901fa56cd744badca34e696bf8a02f093403ed6280455d3aa995c01185ca6712e958534bbcf2eeb53b076ecdd9507b78575d77264d11b3394cc807cf96f';
 var UPD_ALLOWED_PREFIX = 'https://raw.githubusercontent.com/sunrisingdata-cloud/welfare-common/main/service-record/dist/';
 var UPD_MANIFEST_URL = UPD_ALLOWED_PREFIX + 'manifest.json';
 var UPD_PROP = {
