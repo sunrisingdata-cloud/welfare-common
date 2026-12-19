@@ -213,9 +213,49 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _tmFlush(); });
     // 클릭만 되는 div·tr·a 를 키보드(Enter·Space)로도 누르게 — 안쪽 단추의 키는 건드리지 않는다.
     const _kbClick = e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.currentTarget.click(); } };
+    // 직급 방식 결재 — 직급마다 후보가 여럿이면 서버가 needPick 을 돌려준다. 고르면 picks(직급→직원ID)를 돌려주고, 취소(Esc 포함)면 null. 서버가 후보 안인지 다시 확인한다.
+    const _pickApprovers = (need, message, prev) => new Promise(resolve => {
+      const dlg = document.createElement('dialog'), form = document.createElement('form'), sels = [];
+      dlg.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;padding:20px;width:min(440px,92vw);font:inherit;color:inherit';
+      form.method = 'dialog';
+      const head = document.createElement('div'); head.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:6px'; head.textContent = '결재자를 골라 주세요';
+      const msg = document.createElement('div'); msg.style.cssText = 'font-size:13px;color:#475569;margin-bottom:12px'; msg.textContent = message || '';
+      form.append(head, msg);
+      need.forEach((n, i) => {
+        const wrap = document.createElement('div'); wrap.style.marginBottom = '10px';
+        const id = 'pickAppr' + i, lab = document.createElement('label'), sel = document.createElement('select');
+        lab.htmlFor = id; lab.textContent = n.rank; lab.style.cssText = 'display:block;font-size:13px;margin-bottom:3px';
+        sel.id = id; sel.required = true; sel.style.cssText = 'width:100%;padding:6px';
+        sel.add(new Option('선택하세요', ''));
+        (n.candidates || []).forEach(c => sel.add(new Option(c.name + (c.team ? ' · ' + c.team : ''), c.id)));
+        if (prev && prev[n.rank] != null && (n.candidates || []).some(c => c.id === String(prev[n.rank]))) sel.value = String(prev[n.rank]);
+        sel.dataset.rank = n.rank; sels.push(sel); wrap.append(lab, sel); form.append(wrap);
+      });
+      const bar = document.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:14px';
+      const ok = document.createElement('button'); ok.type = 'submit'; ok.value = 'ok'; ok.textContent = '제출'; ok.className = 'btn pri';
+      const no = document.createElement('button'); no.type = 'button'; no.textContent = '취소'; no.className = 'btn gho'; no.onclick = () => dlg.close('cancel');
+      bar.append(no, ok); form.append(bar); dlg.append(form); document.body.append(dlg);
+      dlg.addEventListener('close', () => {
+        const picks = {}; sels.forEach(x => { picks[x.dataset.rank] = x.value; });
+        dlg.remove(); resolve(dlg.returnValue === 'ok' ? picks : null);
+      });
+      dlg.showModal(); if (sels[0]) sels[0].focus();
+    });
+    const PICKS_SET = new WeakSet();
     const run = (fn, ...args) => new Promise((res, rej) => {
       const t0 = Date.now();          // 성능 측정용(임시): 1.5초 넘게 걸린 호출은 콘솔(F12)에 이름과 시간을 남긴다
-      const done = v => { const ms = Date.now() - t0; _tmCli(fn, ms); if (ms > 1500) console.log('[호출] ' + fn + ' — ' + (ms / 1000).toFixed(1) + '초'); if (!READ_FN.test(fn)) { Object.keys(LIST_CACHE).forEach(k => delete LIST_CACHE[k]); Object.keys(PF).forEach(k => delete PF[k]); } res(v);
+      const done = v => {
+        if (v && v.success === false && Array.isArray(v.needPick) && v.needPick.length) {          // 결재자를 골라야 하는 경우 — 고른 뒤 같은 호출을 다시 보낸다
+          const at = args.findIndex(a => a && typeof a === 'object' && !Array.isArray(a) && !PICKS_SET.has(a));          // 고르기 창이 붙인 picks 자체는 data 로 보지 않는다
+          const tail = args.length && PICKS_SET.has(args[args.length - 1]);
+          const prev = at >= 0 ? args[at].picks : (tail ? args[args.length - 1] : null);
+          _pickApprovers(v.needPick, v.message, prev).then(picks => {
+            if (!picks) { res({ success: false, message: '결재자를 고르지 않아 제출하지 않았습니다.' }); return; }
+            PICKS_SET.add(picks); const a2 = args.slice(); if (at >= 0) a2[at] = { ...a2[at], picks }; else if (tail) a2[a2.length - 1] = picks; else a2.push(picks);
+            run(fn, ...a2).then(res, rej);
+          });
+          return;
+        } const ms = Date.now() - t0; _tmCli(fn, ms); if (ms > 1500) console.log('[호출] ' + fn + ' — ' + (ms / 1000).toFixed(1) + '초'); if (!READ_FN.test(fn)) { Object.keys(LIST_CACHE).forEach(k => delete LIST_CACHE[k]); Object.keys(PF).forEach(k => delete PF[k]); } res(v);
         // 저장은 됐는데 결재 상신이 실패한 경우(서버가 삼킨 오류) — 예전엔 아무 표시 없이 문서가 '작성'으로 남았다(2026-11-30)
         if (v && v.success && v.approval && v.approval._error) setTimeout(() => alert('저장은 되었지만 결재 상신에 실패했습니다.\n문서는 \'작성\' 상태로 남아 있습니다. 잠시 뒤 다시 제출해 보시고, 계속 안 되면 관리자에게 알려 주세요.\n\n원인: ' + String(v.approval._error).replace(/^Error:\s*/, '')), 0); };
       srRun().withSuccessHandler(done).withFailureHandler(rej).rpc(AUTH.token, fn, args);
@@ -9244,7 +9284,7 @@
             ${mode === 'delete' && this.medDelTarget ? html`<div style="margin-top:14px;padding:14px;border:1px solid #c4b5fd;border-radius:12px;background:#faf7ff">
               <div style="font-weight:800;color:#5b21b6;margin-bottom:6px">약물 기록 삭제 요청 — ${this.medDelTarget.약물명} <span class="muted" style="font-weight:500">(${this.medDelTarget.시작일 || '-'} ~ ${this.medDelTarget.종료일 || '복용중'})</span></div>
               <div class="muted" style="font-size:13px;line-height:1.6;margin-bottom:8px">승인되면 이 기록이 삭제됩니다(원본은 백업 탭에 남습니다). 이전 약물의 종료일 등 다른 기록은 자동으로 바뀌지 않으니 필요하면 [수정]에서 고쳐 주세요.</div>
-              <div style="font-size:13.5px;margin-bottom:8px">승인 요청 대상: ${!this.medDelApprover ? '확인 중…' : this.medDelApprover.ok ? html`<b>${this.medDelApprover.이름}</b> (${this.medDelApprover.직급})` : html`<span style="color:#b91c1c">${this.medDelApprover.message}</span>`}</div>
+              <div style="font-size:13.5px;margin-bottom:8px">승인 요청 대상: ${!this.medDelApprover ? '확인 중…' : this.medDelApprover.ok ? html`<b>${this.medDelApprover.이름}</b>${this.medDelApprover.직급 ? ` (${this.medDelApprover.직급})` : ''}` : html`<span style="color:#b91c1c">${this.medDelApprover.message}</span>`}</div>
               <div class="fld full"><label>삭제 사유 *</label>
                 <textarea rows="3" maxlength="500" placeholder="왜 삭제해야 하는지 적어 주세요(승인 요청에 그대로 표시됩니다)." .value=${this.medDelReason || ''} @input=${e => { this.medDelReason = e.target.value; }}></textarea></div>
               <div class="bar" style="margin-top:8px"><span style="flex:1"></span>
@@ -9261,7 +9301,7 @@
         const m = this.medDelTarget, reason = String(this.medDelReason || '').trim();
         if (!m) return;
         if (!reason) { alert('삭제 사유를 입력하세요.'); return; }
-        if (!confirm(`"${m.약물명}" 기록의 삭제를 ${this.medDelApprover?.이름 || '결재권자'}님께 요청할까요?\n\n사유: ${reason}`)) return;
+        if (!confirm(`"${m.약물명}" 기록의 삭제를 ${(this.medDelApprover && !this.medDelApprover.고름 && this.medDelApprover.이름) || '결재권자'}님께 요청할까요?\n\n사유: ${reason}`)) return;
         this.saving = true;
         run('requestMedDelete', m.약물이력ID, reason).then(r => {
           this.saving = false;
@@ -11023,7 +11063,7 @@
       _apprView(j, status) {
         const { mid, val, sec, grid } = this._viewKit();
         return html`${sec('결재 (' + (status || '') + ')')}${grid([14, 18, 14, 26, 28], ['단계', '결재자', '상태', '시각', '의견'],
-          j.line.map(l => html`<tr>${mid(l.직급코드 || l.step)}${mid(l.name)}${mid(l.act)}${mid(l.at)}${val(l.opinion)}</tr>`))}`;
+          j.line.map(l => html`<tr>${mid(l.직급명 || l.직급코드 || l.step)}${mid(l.name)}${mid(l.act)}${mid(l.at)}${val(l.opinion)}</tr>`))}`;
       }
       // 보기 화면 맨 위 정보 표 — 칸이름|값|칸이름|값 4칸(왼쪽 좁은 값 / 오른쪽 넓은 값). rows: [[라벨, 값, 라벨, 값], ...] 또는 [라벨, 값] 한 줄 짜리(나머지 3칸 합침).
       _infoTable(rows, widths) {

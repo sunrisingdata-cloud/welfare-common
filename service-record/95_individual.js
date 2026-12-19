@@ -144,6 +144,11 @@ function saveIndividual(code, data, submit, draftId) {
       return { success: false, message: f.k + ' 을(를) 입력하세요.' };
   }
 
+  if (!_noAppr_(code, T)) {          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+    var defP = getJournalDef(code) || { 일지종류코드: code };
+    var pcI = approvalPrecheck_(authorId, _capStage_(defP, defP['결재상한'] || '팀장'), data.picks); if (pcI) return pcI;
+  }
+
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   _tm_('일지저장:잠금');
   try {
@@ -197,10 +202,10 @@ function saveIndividual(code, data, submit, draftId) {
       if (oldRow && String(oldRow['PDF_URL'] || '')) { lock.releaseLock(); safe_(function () { renderPdfForRef_(_indRef_(code, id)); }); }          // 고쳤으면 PDF 도 새로(저장 잠금을 푼 뒤에)
       return { success: true, 일지ID: id, 라벨: 라벨, approval: { state: '완료', status: '완료' } };
     }
-    var def = getJournalDef(code) || {};
+    var def = getJournalDef(code) || { 일지종류코드: code };
     var ref = _indRef_(code, id);
     _tm_('일지저장:상신준비');
-    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '팀장')); });
+    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '팀장'), data.picks); });
 
     return { success: true, 일지ID: id, 라벨: 라벨, approval: appr };
   } finally { lock.releaseLock(); }

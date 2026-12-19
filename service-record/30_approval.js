@@ -10,7 +10,8 @@
 // ============================================================================
 
 // 결재라인 조립. cap = 직급코드(상한). 반환: {state, cap, line:[...], cursor, updatedAt}
-function approvalBuild_(authorEmpId, cap) {
+function approvalBuild_(authorEmpId, cap, picks) {
+  if (cap && cap !== '없음' && _srOrg_().rankOn) return approvalBuildRank_(authorEmpId, cap, picks);          // 직급 방식(31_org_approval.js)
   if (/^L:/.test(String(cap))) return approvalBuildOrg_(authorEmpId, cap);          // 조직설정 방식(31_org_approval.js)
   var ranks = getRankSystem();                       // [{직급코드,직급명,위계순위}] 오름차순
   var byCode = {}; ranks.forEach(function (r) { byCode[r.직급코드] = r; });
@@ -150,8 +151,8 @@ function _writeApproval_(ref, j, clearPdf) {
 }
 
 // 상신: 이미 저장된 행에 결재라인을 세팅하고 첫 결재자에게 알림
-function approvalSubmit_(ref, authorEmpId, cap) {
-  var j = approvalBuild_(authorEmpId, cap);
+function approvalSubmit_(ref, authorEmpId, cap, picks) {
+  var j = approvalBuild_(authorEmpId, cap, picks);
   if (_actAsMute_()) j.대행 = '대리(데이터 계정)';          // 직원명부에 없는 최고관리자가 고른 직원 이름으로 올린 문서 표시
   _tm_('상신:결재선만들기');
   // 예전엔 '상신'으로 한 번 쓰고 곧바로 '진행'으로 다시 썼다 — 결과는 같으니 '진행'으로 한 번만 쓴다(2026-12-11 속도)

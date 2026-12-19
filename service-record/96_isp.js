@@ -1104,6 +1104,10 @@ function saveISP(code, data, submit, draftId) {
       return { success: false, message: f.k + ' 을(를) 입력하세요.' };
   }
 
+  if (!_noAppr_(code, T)) {          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+    var capP = getJournalDef(code) || { 일지종류코드: code };
+    var pcP = approvalPrecheck_(authorId, _capStage_(capP, capP['결재상한'] || T.결재상한 || '팀장'), data.picks); if (pcP) return pcP;
+  }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = _ispSheet_(code);
@@ -1172,8 +1176,8 @@ function saveISP(code, data, submit, draftId) {
       _pdfAfterSave_(ref, lock);
       res.approval = { state: '완료', status: '완료' };
     } else {
-      var capDef = getJournalDef(code) || {}, cap = _capStage_(capDef, capDef['결재상한'] || T.결재상한 || '팀장');
-      res.approval = safe_(function () { return approvalSubmit_(ref, authorId, cap); });
+      var capDef = getJournalDef(code) || { 일지종류코드: code }, cap = _capStage_(capDef, capDef['결재상한'] || T.결재상한 || '팀장');
+      res.approval = safe_(function () { return approvalSubmit_(ref, authorId, cap, data.picks); });
     }
     return res;
   } finally { lock.releaseLock(); }

@@ -633,6 +633,7 @@ function savePlanEval(data) {
       if (miss.length) return { success: false, message: '결재를 올리려면 다음 항목을 채워 주세요: ' + miss.join(', ') };
       var def0 = _peDef_(kind), stage0 = _capStage_(def0, String(def0['결재상한'] || '팀장'));
       if (stage0 === '직접') return { success: false, message: '계획서·평가서는 결재선 직접 지정을 지원하지 않습니다. 일지 결재선 설정에서 결재 순서를 고르세요.' };
+      var pcE = approvalPrecheck_(me, stage0, data.picks); if (pcE) return pcE;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
     }
     var now = _nowStr_(), docId = id, ver = row ? Number(row['판'] || 1) : 1, label = _peLabel_(year, name, kind, ver);
     var obj = { 라벨: label, 수정일시: now };
@@ -655,7 +656,7 @@ function savePlanEval(data) {
     var out = { success: true, id: docId, 판: ver, 라벨: label };
     if (submit) {
       var def = _peDef_(kind), stage = _capStage_(def, String(def['결재상한'] || '팀장'));
-      out.approval = safe_(function () { return approvalSubmit_(_peRef_(docId), me, stage); });
+      out.approval = safe_(function () { return approvalSubmit_(_peRef_(docId), me, stage, data.picks); });
       if (out.approval && out.approval.state === '완료') safe_(function () { _peSettle_(docId); });          // 결재선이 없어 바로 끝난 경우
     }
     return out;

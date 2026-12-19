@@ -1,0 +1,507 @@
+{
+  "app": "sunrising-common-service-record",
+  "version": "0.1.0",
+  "notes": [
+    "공용 서비스기록 첫 판: 직급 결재선(조직설정 결재시작 줄이 있을 때), 같은 직급 여럿이면 상신 때 고름, 결재란 칸 이름 = 결재자 직급, 앱 안 업데이트(서명 확인)"
+  ],
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/drive",
+    "https://www.googleapis.com/auth/documents",
+    "https://www.googleapis.com/auth/calendar",
+    "https://www.googleapis.com/auth/script.send_mail",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/script.projects",
+    "https://www.googleapis.com/auth/script.deployments"
+  ],
+  "files": [
+    {
+      "name": "00_config",
+      "type": "SERVER_JS",
+      "url": "00_config.js",
+      "sha256": "1c5112272697589ddcf423595f920b10c6ba622fbae48bfc5f28d5618a74f4a4"
+    },
+    {
+      "name": "01_lib",
+      "type": "SERVER_JS",
+      "url": "01_lib.js",
+      "sha256": "f2dcc4fa683cb6147e335536c2bba882306c156ae82c9cfdd77c8453c7d9b151"
+    },
+    {
+      "name": "02_setup",
+      "type": "SERVER_JS",
+      "url": "02_setup.js",
+      "sha256": "dd9b90209a185aa015a05281976a600b26f88338a7c05d37054f0b5b7789ca92"
+    },
+    {
+      "name": "06_version",
+      "type": "SERVER_JS",
+      "url": "06_version.js",
+      "sha256": "ce0ea62cbfa36b937b1a6fed8c1603e52f1d277c1ae7b72bf977eca564701c75"
+    },
+    {
+      "name": "07_update",
+      "type": "SERVER_JS",
+      "url": "07_update.js",
+      "sha256": "7bee773abcdf0141b8799e4f59de6a4e83a020e379da0535d0a6188c9ada2b0a"
+    },
+    {
+      "name": "08_migrate",
+      "type": "SERVER_JS",
+      "url": "08_migrate.js",
+      "sha256": "d87e39427ed2fd82f1a53dceff374c6b4895db78826fd6f06a385b8ee886171f"
+    },
+    {
+      "name": "10_employee",
+      "type": "SERVER_JS",
+      "url": "10_employee.js",
+      "sha256": "d088513ab0edeb1f2f6eb65471c04fcdbf50c400ebb5f88178d14b40efdfbc9f"
+    },
+    {
+      "name": "11_admin",
+      "type": "SERVER_JS",
+      "url": "11_admin.js",
+      "sha256": "2835bbc15f53b4fc890367de4b7a16936b139adbc76ab08571b84b11903b70b7"
+    },
+    {
+      "name": "12_delegate",
+      "type": "SERVER_JS",
+      "url": "12_delegate.js",
+      "sha256": "3d0becdab4cf5529dac315e37d71f0585d914073fd834c4d483a8c281165db6f"
+    },
+    {
+      "name": "20_master",
+      "type": "SERVER_JS",
+      "url": "20_master.js",
+      "sha256": "b1c826fc5fc314b75fdbec8e7dbd3d3d061b049761ce2cb31852770bded2be41"
+    },
+    {
+      "name": "30_approval",
+      "type": "SERVER_JS",
+      "url": "30_approval.js",
+      "sha256": "01596df5dbd07513739fb0fb9b4be9320f260005dccdbf9557c057a6f4b06823"
+    },
+    {
+      "name": "30_delete",
+      "type": "SERVER_JS",
+      "url": "30_delete.js",
+      "sha256": "be94337f41028b4cf3b783d7557399806483ad853c99524adb2bb7caad0085c2"
+    },
+    {
+      "name": "31_org_approval",
+      "type": "SERVER_JS",
+      "url": "31_org_approval.js",
+      "sha256": "1b3c2e46d80ea87a1c938b3daeeed5430a05923e621b0973d111435e0824735a"
+    },
+    {
+      "name": "40_draft",
+      "type": "SERVER_JS",
+      "url": "40_draft.js",
+      "sha256": "7edb5d2b1e88a0471c4a6102543cb346faf9f89429d5e79aad63476c5ff0cd28"
+    },
+    {
+      "name": "41_dup",
+      "type": "SERVER_JS",
+      "url": "41_dup.js",
+      "sha256": "b364718f206b398034584e1bb5ee63cd98267ef0fd9d730c6c27a8e3ace3ed06"
+    },
+    {
+      "name": "50_perm",
+      "type": "SERVER_JS",
+      "url": "50_perm.js",
+      "sha256": "c0d3053c5509997d7ea74318816c027fca60dfab223b3971619fc957e9f3da13"
+    },
+    {
+      "name": "51_auth",
+      "type": "SERVER_JS",
+      "url": "51_auth.js",
+      "sha256": "24795de8d7032df8e023537dfd9664578723116d51eb343774a99193751450f4"
+    },
+    {
+      "name": "52_emp_upload",
+      "type": "SERVER_JS",
+      "url": "52_emp_upload.js",
+      "sha256": "9240ff67234a7bb887f69042150e34b3a236dc6bdb3943a1aa27da5d5fd72189"
+    },
+    {
+      "name": "55_qna",
+      "type": "SERVER_JS",
+      "url": "55_qna.js",
+      "sha256": "b2e9a7f99e8195e1f6f3eef2f13420a0d293883b3009ed20d11f0bc61aecace8"
+    },
+    {
+      "name": "56_qna_guide",
+      "type": "SERVER_JS",
+      "url": "56_qna_guide.js",
+      "sha256": "dc1ab6b71f3e4bfb5afa8cfd17139b2e79c7ab02c2786bac5a3de7a9ead28bd3"
+    },
+    {
+      "name": "60_pdf",
+      "type": "SERVER_JS",
+      "url": "60_pdf.js",
+      "sha256": "169704726b608de825ee6d17f6eeac197b249de383bec68cc5d14fdd4ac3a66a"
+    },
+    {
+      "name": "60_pdf_isp",
+      "type": "SERVER_JS",
+      "url": "60_pdf_isp.js",
+      "sha256": "494a0314d31a66336932def8eb2e4076b528f779d4a3aa326b7989a75fd4bea1"
+    },
+    {
+      "name": "61_files",
+      "type": "SERVER_JS",
+      "url": "61_files.js",
+      "sha256": "e5fc4ce8363205e30490fcfc1eadfb84812758aa7b86ca5f2d1511a4f166b21a"
+    },
+    {
+      "name": "62_pdf_programs",
+      "type": "SERVER_JS",
+      "url": "62_pdf_programs.js",
+      "sha256": "400ec96568ce6ec704e944d894055087cd1fe027acc703c1647f2c719ded2a18"
+    },
+    {
+      "name": "70_hospital",
+      "type": "SERVER_JS",
+      "url": "70_hospital.js",
+      "sha256": "ca17003290bd0811f7dd63b441dab455751f977dd85d6e92d3e8d991904a3a14"
+    },
+    {
+      "name": "70_member",
+      "type": "SERVER_JS",
+      "url": "70_member.js",
+      "sha256": "2ecee65f7816a6caf2a1aceb8af087a993a8e1f3b809a665a7d3190d2d946509"
+    },
+    {
+      "name": "71_memberview",
+      "type": "SERVER_JS",
+      "url": "71_memberview.js",
+      "sha256": "f951beec7e04a5ec9295fefb1809b3cc3516610635fed1b2e0e99df037500d53"
+    },
+    {
+      "name": "72_annual",
+      "type": "SERVER_JS",
+      "url": "72_annual.js",
+      "sha256": "181b4b9d4e1b7e04cdbb80500f22640eba071bee35a5dc965962ae7c482a7478"
+    },
+    {
+      "name": "72_annual_auto",
+      "type": "SERVER_JS",
+      "url": "72_annual_auto.js",
+      "sha256": "8307182043201a4b0466de8940789f6f5cfe4308ea3fe0ff630776374b904690"
+    },
+    {
+      "name": "73_health",
+      "type": "SERVER_JS",
+      "url": "73_health.js",
+      "sha256": "c197cd45ae1ab36734560fd8699b047cd33631cd90d6c6462ebdf43eceb1a908"
+    },
+    {
+      "name": "74_icf",
+      "type": "SERVER_JS",
+      "url": "74_icf.js",
+      "sha256": "799442e120055e250b8e49cf9e970dd8203ac1fe9fef9599bfd11f36ae756062"
+    },
+    {
+      "name": "74_icf_agree",
+      "type": "SERVER_JS",
+      "url": "74_icf_agree.js",
+      "sha256": "eaa095373148ba25f723ee49fc3440ad481607dc639ff0e733109c4238405e2b"
+    },
+    {
+      "name": "75_insight",
+      "type": "SERVER_JS",
+      "url": "75_insight.js",
+      "sha256": "bfd75d5bb388b6d2132ef2ef6c88a638fc9b3d6d53f94defb82023cc80fe34ff"
+    },
+    {
+      "name": "75_mydash",
+      "type": "SERVER_JS",
+      "url": "75_mydash.js",
+      "sha256": "24010ba981f0aa0a2022a46cb8152788a63f955304137152f948b26361e42f66"
+    },
+    {
+      "name": "76_attend",
+      "type": "SERVER_JS",
+      "url": "76_attend.js",
+      "sha256": "030480b2d4d877a8886e6f6e6a595b339a79103bd199ba454135c6edb34aa193"
+    },
+    {
+      "name": "76_notice",
+      "type": "SERVER_JS",
+      "url": "76_notice.js",
+      "sha256": "24c33cf494ef5aad4952d2684082c72b599a3c132fb405842436a6be17164e15"
+    },
+    {
+      "name": "77_meddict",
+      "type": "SERVER_JS",
+      "url": "77_meddict.js",
+      "sha256": "17a19622fb36bda09a538e462fc720d8822739458f430b04d124672dc0dacb58"
+    },
+    {
+      "name": "77_weekly",
+      "type": "SERVER_JS",
+      "url": "77_weekly.js",
+      "sha256": "68f866963781074ef41df0b6173c77729f190c50bb89bf29abdd84dfd261cfc1"
+    },
+    {
+      "name": "78_peer",
+      "type": "SERVER_JS",
+      "url": "78_peer.js",
+      "sha256": "2f5454c00263bd4cee836daa5384f7f50cb71aaad39895d5846ad5a5bbf2b470"
+    },
+    {
+      "name": "78_volunteer",
+      "type": "SERVER_JS",
+      "url": "78_volunteer.js",
+      "sha256": "6ff76047106a8ec561329293cc4f16ad2e0894c12a0b32a32dded1cc6423b944"
+    },
+    {
+      "name": "79_volunteer_print",
+      "type": "SERVER_JS",
+      "url": "79_volunteer_print.js",
+      "sha256": "689441e3a193a45612e52b7902a8840b647072c20a4d66bfc8a34e598b0a212e"
+    },
+    {
+      "name": "80_session",
+      "type": "SERVER_JS",
+      "url": "80_session.js",
+      "sha256": "b1dd427965c7025e3a6a19611ed2af2581a167b1c6c3fd6d7dbfeaf639ff1d78"
+    },
+    {
+      "name": "82_member_docs",
+      "type": "SERVER_JS",
+      "url": "82_member_docs.js",
+      "sha256": "f75886598004d92d6837e4f796bcc12f1635c2a68de8d332aef622ffa880452d"
+    },
+    {
+      "name": "83_progress",
+      "type": "SERVER_JS",
+      "url": "83_progress.js",
+      "sha256": "2266ffcaa2e6ecb815277f44d63b87f41a9c52835c1588f1e1f18b4df9dc4194"
+    },
+    {
+      "name": "84_member_submit",
+      "type": "SERVER_JS",
+      "url": "84_member_submit.js",
+      "sha256": "263b8160346b39713833b678e75387d07dd687a0f1c270438f04689133231524"
+    },
+    {
+      "name": "85_member_app",
+      "type": "SERVER_JS",
+      "url": "85_member_app.js",
+      "sha256": "00e3a4dbb68a41381a0abd4472251ea09b2a0149daaef5de2f3ccdbd8a665041"
+    },
+    {
+      "name": "85_member_write",
+      "type": "SERVER_JS",
+      "url": "85_member_write.js",
+      "sha256": "d3f56b0a2613e4753b26497036631194c3e9709e292216a0ef40e81eaa8c8948"
+    },
+    {
+      "name": "86_remote_sign",
+      "type": "SERVER_JS",
+      "url": "86_remote_sign.js",
+      "sha256": "7a3d59b4499318be376eb54adda127d78644a867bd1425f86567373cf3b4ecf9"
+    },
+    {
+      "name": "87_plan_eval",
+      "type": "SERVER_JS",
+      "url": "87_plan_eval.js",
+      "sha256": "17afe1f88db3309084f86c92501758e23fdd3de289b63cca517b3eb69054d3e4"
+    },
+    {
+      "name": "87_plan_eval_hwpx",
+      "type": "SERVER_JS",
+      "url": "87_plan_eval_hwpx.js",
+      "sha256": "2a7a8f9568ad0e34739bb150497187f78948bae3c427185ae4a0ea2bb3083c90"
+    },
+    {
+      "name": "88_member_work",
+      "type": "SERVER_JS",
+      "url": "88_member_work.js",
+      "sha256": "5b8f46cc728621236cec393decc3674d55f6646cc7fce85a4e36257046986be5"
+    },
+    {
+      "name": "89_member_sogam",
+      "type": "SERVER_JS",
+      "url": "89_member_sogam.js",
+      "sha256": "4182d30e732b4a1d048c76586ab76926628b89eeff9b45eb0adbc1e00b947756"
+    },
+    {
+      "name": "90_meeting",
+      "type": "SERVER_JS",
+      "url": "90_meeting.js",
+      "sha256": "0457cb81b89c184e710244a419fe02c55af1e49e1b97d8de4f5f86026305cad4"
+    },
+    {
+      "name": "92_inbox",
+      "type": "SERVER_JS",
+      "url": "92_inbox.js",
+      "sha256": "511e912d7b074c91d3488dc7477cfef72b51bea876f68ca5b2e796ebcd9f1d79"
+    },
+    {
+      "name": "92_inbox_done",
+      "type": "SERVER_JS",
+      "url": "92_inbox_done.js",
+      "sha256": "051754759bf4edd78c0dceba8605d16740fc142f642c96a308dc16b56687042c"
+    },
+    {
+      "name": "93_test",
+      "type": "SERVER_JS",
+      "url": "93_test.js",
+      "sha256": "83ecb7894a5920233cd3a2d17806f7cd56302a75d5402fe4a45113ac3c91ffd6"
+    },
+    {
+      "name": "94_doctor_letter_form",
+      "type": "SERVER_JS",
+      "url": "94_doctor_letter_form.js",
+      "sha256": "cf03a74d8c53dfcad452fa3c73da92d470c1b5490c0eb903811127ca6fa16653"
+    },
+    {
+      "name": "94_forms",
+      "type": "SERVER_JS",
+      "url": "94_forms.js",
+      "sha256": "a9a84a423957694bbccd299b9609d7d80447b13f624bdcd9d1feac55f97cd612"
+    },
+    {
+      "name": "94_forms_sample",
+      "type": "SERVER_JS",
+      "url": "94_forms_sample.js",
+      "sha256": "81495407027ce54c379f10fe7b408630cfa0ec43b868e90dc860d85e451ab181"
+    },
+    {
+      "name": "94_isp_board",
+      "type": "SERVER_JS",
+      "url": "94_isp_board.js",
+      "sha256": "a781e9e146a032c66846a49c94a3ab2e1c065b9161c9cceb3121f018c9ba9cd8"
+    },
+    {
+      "name": "94_isp_cards",
+      "type": "SERVER_JS",
+      "url": "94_isp_cards.js",
+      "sha256": "cee91f1897d7545c5b904be4e080e8075ef4a72ac575e1b23af3c8f90d2a307f"
+    },
+    {
+      "name": "94_isp_forms2",
+      "type": "SERVER_JS",
+      "url": "94_isp_forms2.js",
+      "sha256": "c1441d9df24254d245cb3e209b0f0a02af89ba403d3432c25e9d2ccfd47a1efe"
+    },
+    {
+      "name": "94_isp_interview",
+      "type": "SERVER_JS",
+      "url": "94_isp_interview.js",
+      "sha256": "3e77d3d522be50f583f393b9fa3c6655d70751f10ef43841a32a5466e4584362"
+    },
+    {
+      "name": "94_isp_sample",
+      "type": "SERVER_JS",
+      "url": "94_isp_sample.js",
+      "sha256": "d38f31eb9a82aacc3768805efa4958c2e756c4a0a623eb5b27d2bc5dfb4ea3d1"
+    },
+    {
+      "name": "94_workvisit_month_form",
+      "type": "SERVER_JS",
+      "url": "94_workvisit_month_form.js",
+      "sha256": "b41ebdfa8c97c1dc1cc85210331bbc3892d53ae89eada43b168d8921c5cdb161"
+    },
+    {
+      "name": "95_individual",
+      "type": "SERVER_JS",
+      "url": "95_individual.js",
+      "sha256": "aa84b16924e06a3d99d80ac22d0ccc227257d16c0cc37fb6586ab55661c122c6"
+    },
+    {
+      "name": "95_workvisit_goals",
+      "type": "SERVER_JS",
+      "url": "95_workvisit_goals.js",
+      "sha256": "b683ae9715869af6bc417c264db6e30f1e97eb780bd771f03245e80ff328c682"
+    },
+    {
+      "name": "95_workvisit_month",
+      "type": "SERVER_JS",
+      "url": "95_workvisit_month.js",
+      "sha256": "0211fc688efa6c7da4046215513cb0a7ec182f39bc9c3cd5fd4ecc7e6743f8cc"
+    },
+    {
+      "name": "96_isp",
+      "type": "SERVER_JS",
+      "url": "96_isp.js",
+      "sha256": "d6d7351d08630df41d8014d608130bf6f288dc0bb9e8e583a1e3ed83ffed126c"
+    },
+    {
+      "name": "96_reassess_icf",
+      "type": "SERVER_JS",
+      "url": "96_reassess_icf.js",
+      "sha256": "e57a60637a4b601ff57ed0d9024c9d3b7f3acc756305b20ae28b134cdbfe5ccb"
+    },
+    {
+      "name": "96_sign",
+      "type": "SERVER_JS",
+      "url": "96_sign.js",
+      "sha256": "46242f842c45043fe2c7a0a386a0a5420abe31d92c75e47463ed4ba934b1cee8"
+    },
+    {
+      "name": "97_addon",
+      "type": "SERVER_JS",
+      "url": "97_addon.js",
+      "sha256": "b5bcb1b5e0bd59ca1c537151ec056e18584e608d6ff718a14a10de9ceaf11697"
+    },
+    {
+      "name": "97_category",
+      "type": "SERVER_JS",
+      "url": "97_category.js",
+      "sha256": "b8464f1e19ac737bb6346c02c7b21e7f596d7d9304e566581b8f66438636e8c5"
+    },
+    {
+      "name": "97_doctor_letter",
+      "type": "SERVER_JS",
+      "url": "97_doctor_letter.js",
+      "sha256": "325bff5b0d92d0c28f09cdbc4f29d09eb94129157f2a2f0c720f4c1213c5ec64"
+    },
+    {
+      "name": "97_med_delete",
+      "type": "SERVER_JS",
+      "url": "97_med_delete.js",
+      "sha256": "effc355874ecbdfc39db8bf495900bbd76c69703e62bd8ae319780626fbeab71"
+    },
+    {
+      "name": "97_signpad",
+      "type": "SERVER_JS",
+      "url": "97_signpad.js",
+      "sha256": "a7e5666847f8a01ee250213859e26b5da5175dd9e2acbbe91f4f7495c0c588ff"
+    },
+    {
+      "name": "98_calendar_check",
+      "type": "SERVER_JS",
+      "url": "98_calendar_check.js",
+      "sha256": "b76b241c5f085ee2fcac8406477217a4c7f1d113ce1bef3096292b62cd8e5bc9"
+    },
+    {
+      "name": "98_property_check",
+      "type": "SERVER_JS",
+      "url": "98_property_check.js",
+      "sha256": "e7d29c655d1aea0ee17d081089a8f545da8316dafd7138176ba140496e752038"
+    },
+    {
+      "name": "99_main",
+      "type": "SERVER_JS",
+      "url": "99_main.js",
+      "sha256": "e4163cf857785cdecf660f42bfb0def5d358b3f677277fed2a019dddf7acb3b4"
+    },
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "url": "appsscript.json",
+      "sha256": "c2d5e6ea0012ebdca78129552db9e946b28f18b1e61b32ca1032bb396a9f496f"
+    },
+    {
+      "name": "index",
+      "type": "HTML",
+      "url": "index.html",
+      "sha256": "e6e8f7f9bef832f35ba8ed9851caaa48642e86d19a229f18b8184ecca56184eb"
+    }
+  ]
+}
