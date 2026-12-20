@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://script.google.com https://*.googleusercontent.com; manifest-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{이름}}">
+<meta name="theme-color" content="{{배경색}}">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-48.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>{{이름}}</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { overscroll-behavior:none; }
+  html, body { margin:0; height:100%; background:{{배경색}}; color:#1f2a4a; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; -webkit-text-size-adjust:100%; }
+  #app { position:fixed; left:0; right:0; bottom:0; top:env(safe-area-inset-top, 0px); width:100%; height:calc(100% - env(safe-area-inset-top, 0px)); border:0; background:transparent; z-index:2; }
+  #wait { position:fixed; inset:0; display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; font-weight:800; color:#5b6a8c; z-index:1; }
+  #wait img, .top img { width:84px; height:84px; border-radius:20px; box-shadow:0 4px 16px rgba(63,111,227,.18); }
+  #guide { max-width:520px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top, 0px)) 16px 40px; font-size:18px; }
+  .top { text-align:center; margin-bottom:16px; } .top h1 { font-size:24px; margin:12px 0 0; }
+  .card { background:#fff; border-radius:20px; padding:18px; margin-bottom:14px; box-shadow:0 2px 12px rgba(63,111,227,.08); line-height:1.7; }
+  .card h2 { font-size:20px; margin:0 0 6px; line-height:1.5; }
+  .step { display:flex; gap:12px; align-items:flex-start; padding:13px 0; border-top:1px solid #dfe6f5; } .step:first-of-type { border-top:0; }
+  .step b.no { flex:none; width:34px; height:34px; border-radius:50%; background:#3f6fe3; color:#fff; display:flex; align-items:center; justify-content:center; }
+  .plain { display:block; width:100%; border:1.5px solid #dfe6f5; background:#fff; color:#5b6a8c; border-radius:14px; padding:14px; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div id="wait" hidden><img src="icon-192.png" alt=""><div>불러오는 중…</div></div>
+<div id="guide" hidden>
+  <div class="top"><img src="icon-192.png" alt=""><h1>{{이름}}</h1></div>
+  <div class="card"><h2>먼저 바탕화면에 아이콘을 만들어요</h2>아이콘을 만든 다음, <b>그 아이콘을 눌러</b> 열고 연결 코드를 넣어요.</div>
+  <div class="card">
+    <div class="step"><b class="no">1</b><div><b>사파리</b>(파란 나침반 모양)에서 이 화면을 열어요. 다른 앱 안에서 열었다면 <b>사파리로 열기</b>를 눌러요.</div></div>
+    <div class="step"><b class="no">2</b><div><b>공유 버튼</b> <svg viewBox="0 0 24 24" width="26" height="26" style="vertical-align:middle" fill="none" stroke="#3f6fe3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="네모에서 화살표가 위로 나온 모양"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> 을 눌러요. 안 보이면 화면 아래의 <b>⋯</b> 을 먼저 눌러요.</div></div>
+    <div class="step"><b class="no">3</b><div>목록을 위로 밀어서 <b>홈 화면에 추가</b>를 눌러요.</div></div>
+    <div class="step"><b class="no">4</b><div>오른쪽 위의 <b>추가</b>를 눌러요.</div></div>
+    <div class="step"><b class="no">5</b><div>이 화면을 닫고, 바탕화면의 <b>{{이름}}</b> 아이콘을 눌러요.</div></div>
+  </div>
+  <button type="button" class="plain" id="skip">아이콘으로 열었는데도 이 화면이 보이면 여기를 눌러요</button>
+</div>
+<script>
+/* {{이름}} — 앱 화면(구글 Apps Script)을 담는 틀.
+   하는 일은 두 가지뿐: ① 연결 열쇠(폰 t · 기관 기기 c)를 '이 기기의 이 주소' 저장 공간에 보관(구글 화면 안에서는 아이폰이 저장한 것을 지우기 때문) ② 홈 화면 아이콘.
+   회원 정보는 이 페이지에 없고 보관하지도 않는다. 열쇠만으로는 열리지 않는다(회원이 정한 숫자 4자리가 더 필요). */
+(function () {
+  // 다른 사이트의 화면 안에 넣어서는 열리지 않게(위에 가짜 화면을 덮어 누르게 만드는 것 방지)
+  if (window.top !== window.self) { document.body.textContent = '이 화면은 주소를 직접 열어 주세요.'; return; }
+  var APP = {{앱주소_JS}};
+  if (!APP) { document.getElementById('guide').outerHTML = '<div id="guide"><div class="card"><h2>앱 주소가 아직 없어요</h2>기관 담당자가 설정.json 에 내 기록 웹 앱 주소를 넣으면 열립니다.</div></div>'; document.getElementById('guide').hidden = false; return; }
+  var FROM = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;          // 앱 화면이 도는 주소 모양
+  var KEY = 'member_page';
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var standalone = false;
+  try { standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+  var frame = null;
+
+  function read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function canStore() { try { localStorage.setItem(KEY + '_probe', '1'); localStorage.removeItem(KEY + '_probe'); return true; } catch (e) { return false; } }
+  // 우리가 띄운 틀 안에서 온 말인지(틀 → 그 안의 틀 …)
+  function inside(win) {
+    var w = win;
+    for (var i = 0; w && i < 5; i++) { if (frame && w === frame.contentWindow) return true; if (w === w.parent) break; w = w.parent; }
+    return false;
+  }
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (!m || m.sr !== 'mem' || !FROM.test(e.origin) || !e.source || !inside(e.source)) return;
+    var ok = canStore(), data = read();
+    if (m.op === 'save' && ok && m.data) {
+      ['t', 'z', 'h', 'c'].forEach(function (k) {          // c = 기관 태블릿·PC 등록 열쇠(2026-12-07, ICF 점검 전용 — 열쇠 문자열뿐, 회원 정보 아님)
+        if (!(k in m.data)) return;
+        var v = m.data[k];
+        if (v === null || v === '') delete data[k]; else if (typeof v === 'string' && v.length <= 200) data[k] = v;
+      });
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (x) { ok = false; }
+      data = read();
+    }
+    e.source.postMessage({ sr: 'mem', id: m.id, ok: ok, data: data, standalone: standalone }, e.origin);
+  });
+
+  function open() {
+    document.getElementById('guide').hidden = true;
+    document.getElementById('wait').hidden = false;
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+    frame = document.createElement('iframe'); frame.id = 'app'; frame.title = {{이름_JS}}; frame.src = APP; document.body.appendChild(frame);
+  }
+  // 아이폰은 사파리와 홈 화면 아이콘의 저장 공간이 따로라, 아이콘을 먼저 만들고 그 안에서 연결해야 한다
+  if (ios && !standalone && !read().t && !read().c) {          // 기관 기기(c)는 아이콘 없이 쓴다
+    document.getElementById('guide').hidden = false;
+    document.getElementById('skip').onclick = open;
+  } else open();
+})();
+</script>
+</body>
+</html>
