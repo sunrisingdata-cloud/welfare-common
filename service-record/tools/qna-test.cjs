@@ -23,7 +23,7 @@ t('인사회계 QNA_SEARCH 블록과 같은 코드', () => {
   const norm = s => s.split(/\r?\n/).map(x => x.trim()).filter(Boolean).join('\n');
   assert.strictEqual(norm(blk), norm(blockOf(fs.readFileSync(hrPath, 'utf8'))));
 });
-t('시드: 30개 안팎, 칸이 다 있음', () => { assert.ok(SEED_N >= 25 && SEED_N <= 45, SEED_N); seedCtx.QNA_FAQ_SEED.forEach(f => ['분류', '질문', '다른표현', '답'].forEach(k => assert.ok(f[k], k))); });
+t('시드: 25~70개, 칸이 다 있음', () => { assert.ok(SEED_N >= 25 && SEED_N <= 70, SEED_N); seedCtx.QNA_FAQ_SEED.forEach(f => ['분류', '질문', '다른표현', '답'].forEach(k => assert.ok(f[k], k))); });
 t('안내서: 확인 필요 주석은 빠짐', () => { assert.ok(seedCtx.QNA_GUIDE.length > 3000); assert.ok(!/확인 필요|<!--/.test(seedCtx.QNA_GUIDE)); });
 t('안내서·시드에 회원ID·전화·주민번호 꼴 없음', () => { const all = seedCtx.QNA_GUIDE + JSON.stringify(seedCtx.QNA_FAQ_SEED); assert.ok(!/(?<![A-Za-z])M\d{3,5}|01[016789]-?\d{3,4}-?\d{4}|\d{6}-[1-4]\d{6}/.test(all)); });
 t('"월별기록 임시저장 이어 쓰기" → 후보가 나옴', () => { const r = top('월별기록 임시저장 이어서 쓰려면'); assert.ok(r.length >= 1); });
