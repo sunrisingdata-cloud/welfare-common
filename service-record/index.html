@@ -7532,6 +7532,7 @@
           this.icfAgEdit = { 응답: { ...r.원본, ...((a && a.응답) || {}) }, 이유: { ...((a && a.이유) || {}) }, 메모: (a && a.메모) || '', 합의일: (a && a.합의일) || (t => (r.점검일 && t < r.점검일 ? r.점검일 : t))(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)), 기준수정일시: (a && a.상태 === '작성중' && a.수정일시) || '', 회원서명: '', 회원서명방식: '', 서명불가사유: '', 서명불가사유_기타: '', 직원서명: '', 패드요청ID: '' };
           this.icfAgDirty = false;
           this.icfAgOnlyChanged = false; this.sigStaffRedo = false;
+          this.icfAgSign = !!(this.icfAgEdit.회원서명 || this.icfAgEdit.회원서명방식 === '불가');          // 서명 단계(2026-12-23): 조정이 끝나야 서명 칸이 열린다
           this.requestUpdate();
         }).catch(e => { this.icfAg = null; alert(e.message || String(e)); this.requestUpdate(); });
       }
@@ -7557,7 +7558,7 @@
       // 내용이 바뀌면 아직 저장 안 된 화면 서명(칸에 그린 것)도 지운다 — 바뀐 내용에 옛 서명이 붙지 않게
       _icfAgVoidInk() { const c = this.shadowRoot?.getElementById('sig-icfa-member'); if (c && c.dataset.ink === '1') { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.ink = ''; } }
       _icfAgSet(key, v) {
-        const e = this.icfAgEdit; if (!e || this.icfAg?.합의?.상태 === '확정') return;
+        const e = this.icfAgEdit; if (!e || this.icfAg?.합의?.상태 === '확정' || this.icfAgSign) return;
         this.icfAgEdit = { ...e, 응답: { ...e.응답, [key]: v }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk();          // 내용이 바뀌면 받은 회원 서명은 다시 받는다
         this.requestUpdate();
       }
@@ -7594,7 +7595,7 @@
         const toggle = html`<label style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" .checked=${!!this.icfAgOnlyChanged} @change=${ev => { this.icfAgOnlyChanged = ev.target.checked; this.requestUpdate(); }}>함께 조정한 문항만 보기</label>`;
         const empty = this.icfAgOnlyChanged && !changed.length ? html`<div class="card muted">아직 함께 조정한 문항이 없습니다. 모든 문항이 회원 답 그대로 합의된 상태입니다. ‘함께 조정한 문항만 보기’를 끄면 전체 문항이 보입니다.</div>` : '';
         const body = groups.map(({ g, ks }) => { const vis = ks.filter(show); return vis.length ? html`<div class="card"><div class="icfsec"><h3>${g === '정신기능' ? '정신건강' : g}</h3><span class="meta">${ks.filter(k => changed.some(c => c.key === k.key)).length}개 함께 조정 · ${ks.length}칸</span></div>
-            <div style="display:flex;flex-direction:column;gap:7px">${vis.map(k => this._icfAgRow(k, done))}</div></div>` : ''; });
+            <div style="display:flex;flex-direction:column;gap:7px">${vis.map(k => this._icfAgRow(k, done || this.icfAgSign))}</div></div>` : ''; });
         const head = html`<div class="bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1 style="margin:0">함께 점검하기</h1>
             <span class="muted">${a.회원명} 님 · ${a.점검일} 자기점검</span><span style="flex:1"></span>
             <button type="button" class="btn gho" @click=${() => this._icfAgClose(true)}>← 자기점검 목록</button></div>
@@ -7609,12 +7610,15 @@
                 <b>합의 완료</b> · 합의일 ${a.합의.합의일 || String(a.합의.확정일시 || '').slice(0, 10)} · 함께한 직원 ${a.합의.직원명 || '-'}
                 · 회원 ${a.합의.회원서명방식 === '불가' ? '서명 불가(' + a.합의.서명불가사유 + ')' : '서명'}</div>` : a.합의 ? html`<div class="muted" style="font-size:12.5px;margin-top:8px">작성 중 — 마지막 저장 ${String(a.합의.수정일시 || '').slice(0, 16)} (${a.합의.직원명 || ''})</div>` : ''}
           </div>`;
-        const memo = done ? (a.합의.메모 ? html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.7">${a.합의.메모}</div></div>` : '')
+        const memo = done || this.icfAgSign ? ((done ? a.합의.메모 : e.메모) ? html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.7">${done ? a.합의.메모 : e.메모}</div></div>` : '')
           : html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기 <span class="muted" style="font-weight:400;font-size:13px">(선택)</span></h3>
               <textarea rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="점검하며 회원과 나눈 이야기, 합의하면서 서로 확인한 점" .value=${e.메모 || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 메모: ev.target.value, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk(); }}></textarea></div>`;
         const sigs = done ? html`<div class="card"><h3 style="margin:0 0 8px">서명</h3><div style="display:flex;gap:16px;flex-wrap:wrap">
               <div><div class="wlbl">직원</div>${a.합의.직원서명 ? html`<img src=${a.합의.직원서명} alt="직원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : '-'}</div>
               <div><div class="wlbl">회원</div>${a.합의.회원서명 ? html`<img src=${a.합의.회원서명} alt="회원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : html`<span class="muted">서명 불가 — ${a.합의.서명불가사유}</span>`}</div></div></div>`
+          : !this.icfAgSign ? html`<div class="card"><h3 style="margin:0 0 6px">합의 서명</h3>
+              <div style="font-size:14px;line-height:1.7;color:#334155">회원과 문항 조정을 모두 마친 뒤 서명을 받습니다. 서명 단계에서는 답·이유·이야기를 고칠 수 없습니다.</div>
+              <button type="button" class="btn pri" style="margin-top:10px" @click=${() => { this.icfAgSign = true; this.requestUpdate(); }}>조정 끝 — 서명 받기</button></div>`
           : this._icfAgSigBlock();
         const prev = (a.이전 || []).length ? html`<details class="card"><summary style="cursor:pointer">이전 합의 ${a.이전.length}건</summary>
             ${a.이전.map(p => html`<div style="font-size:13.5px;margin-top:8px;padding-top:8px;border-top:1px solid #e4eae7">${String(p.확정일시 || p.수정일시 || '').slice(0, 16)} · ${p.직원명 || ''}
@@ -7647,8 +7651,18 @@
             <button type="button" class="btn gho" style="padding:2px 12px;margin-top:6px" @click=${() => { this.sigStaffRedo = true; set({ 직원서명: '' }); }}>직접 서명하기</button>`
           : html`${this._sigPad('sig-icfa-staff', url => { this.sigStaffRedo = false; set({ 직원서명: url }); }, '', true)}`;
         return html`<div class="card"><h3 style="margin:0 0 8px">합의 서명</h3>
-          <div class="muted" style="font-size:12.5px;margin-bottom:8px">회원 서명은 합의 내용을 회원 본인이 확인했다는 뜻입니다. 서명을 받은 뒤 내용을 바꾸면 회원 서명을 다시 받아야 합니다.</div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:8px">회원 서명은 합의 내용을 회원 본인이 확인했다는 뜻입니다. 내용을 고치려면 [내용 다시 고치기]를 누르세요 — 받은 회원 서명은 지워집니다.</div>
+          <button type="button" class="btn gho" style="padding:3px 14px;margin-bottom:10px" @click=${() => this._icfAgBackToEdit()}>내용 다시 고치기</button>
           <div style="display:flex;gap:12px;flex-wrap:wrap">${box('직원 서명', staff)}${box('회원 서명', member)}</div></div>`;
+      }
+      _icfAgBackToEdit() {
+        const e = this.icfAgEdit || {}, had = e.회원서명 || e.회원서명방식 === '불가' || this.icfPad;
+        if (had && !confirm('내용을 다시 고치면 받은 회원 서명(또는 서명 불가 사유)이 지워집니다. 계속할까요?')) return;
+        clearTimeout(this._icfPadTimer); if (this.icfPad?.id) runQuiet('cancelSignRequest', this.icfPad.id).catch(() => {});
+        this.icfPad = null; this._icfAgVoidInk();
+        this.icfAgEdit = { ...e, 회원서명: '', 회원서명방식: '', 서명불가사유: '', 서명불가사유_기타: '', 패드요청ID: '' };
+        if (had) this.icfAgDirty = true;
+        this.icfAgSign = false; this.requestUpdate();
       }
       // 패드로 회원 서명 받기 — 합의 내용을 읽기 쉬운 글로 정리해 패드에 보낸다(97_signpad.js createSignRequest — 일지 서명과 같은 길)
       _icfAgSnapshot() {
@@ -7704,6 +7718,7 @@
         const a = this.icfAg, e = this.icfAgEdit || {};
         const reason = e.서명불가사유 === '기타' ? (String(e.서명불가사유_기타 || '').trim() ? '기타(' + String(e.서명불가사유_기타).trim() + ')' : '기타') : (e.서명불가사유 || '');
         if (mode === 'confirm') {
+          if (!this.icfAgSign) { alert('먼저 [조정 끝 — 서명 받기]를 눌러 회원 서명을 받아 주세요.'); return; }
           if (!e.회원서명 && e.회원서명방식 !== '불가') { alert('합의를 확정하려면 회원 서명이 필요합니다. 회원이 서명하거나 서명 불가 사유를 선택해 주세요.'); return; }
           if (!e.직원서명 && (this.sigStaffRedo || !this.mySig)) { alert('직원 서명이 필요합니다. 직원 서명 칸에 서명해 주세요.'); return; }
           const ch = this._icfAgChanged().length;
