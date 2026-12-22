@@ -6308,8 +6308,8 @@
         return true;
       }
       // 서명패드에 그려 둔 서명을 문서에 넣는다 — [서명 완료] 버튼 없이 저장·제출을 누를 때 한꺼번에 반영(2026-11-02). 너무 크면 false.
-      _flushSigPads() {
-        for (const id of ['sig-member', 'sig-staff']) {
+      _flushSigPads(ids = ['sig-member', 'sig-staff']) {
+        for (const id of ids) {
           const c = this.renderRoot?.getElementById?.(id) || this.shadowRoot?.getElementById(id), cb = this._sigCbs?.[id];
           if (!c || !cb || c.dataset.ink !== '1') continue;
           const url = c.toDataURL('image/png');
@@ -7698,6 +7698,7 @@
         }, 2500);
       }
       _icfAgSave(mode) {
+        if (!this._flushSigPads(['sig-icfa-member', 'sig-icfa-staff'])) return;
         const a = this.icfAg, e = this.icfAgEdit || {};
         const reason = e.서명불가사유 === '기타' ? (String(e.서명불가사유_기타 || '').trim() ? '기타(' + String(e.서명불가사유_기타).trim() + ')' : '기타') : (e.서명불가사유 || '');
         if (mode === 'confirm') {
