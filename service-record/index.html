@@ -7554,9 +7554,11 @@
         const sc = 유형 === '환경' ? this.icfAg?.척도환경 : this.icfAg?.척도능력, o = (sc || []).find(x => x.값 === Number(v));
         return o ? o.라벨 : String(v);
       }
+      // 내용이 바뀌면 아직 저장 안 된 화면 서명(칸에 그린 것)도 지운다 — 바뀐 내용에 옛 서명이 붙지 않게
+      _icfAgVoidInk() { const c = this.shadowRoot?.getElementById('sig-icfa-member'); if (c && c.dataset.ink === '1') { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.ink = ''; } }
       _icfAgSet(key, v) {
         const e = this.icfAgEdit; if (!e || this.icfAg?.합의?.상태 === '확정') return;
-        this.icfAgEdit = { ...e, 응답: { ...e.응답, [key]: v }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true;          // 내용이 바뀌면 받은 회원 서명은 다시 받는다
+        this.icfAgEdit = { ...e, 응답: { ...e.응답, [key]: v }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk();          // 내용이 바뀌면 받은 회원 서명은 다시 받는다
         this.requestUpdate();
       }
       // 한 칸(능력 또는 환경의 긍정·부정) 줄
@@ -7579,7 +7581,7 @@
             ${changed ? html`<button type="button" class="btn gho" style="padding:2px 10px;font-size:12.5px" @click=${() => this._icfAgSet(k.key, mine)}>회원 답으로 되돌리기</button>` : html`<span style="font-size:12.5px;color:#25766f">그대로 합의</span>`}
           </div>
           ${changed ? html`<input type="text" maxlength="300" placeholder="합의 이유 (선택) — 함께 나눈 이야기를 한 줄로" style="width:100%;box-sizing:border-box;margin-top:7px"
-              .value=${e.이유?.[k.key] || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 이유: { ...this.icfAgEdit.이유, [k.key]: ev.target.value }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; }}>` : ''}
+              .value=${e.이유?.[k.key] || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 이유: { ...this.icfAgEdit.이유, [k.key]: ev.target.value }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk(); }}>` : ''}
         </div>`;
       }
       _icfAgreeScreen() {
@@ -7609,7 +7611,7 @@
           </div>`;
         const memo = done ? (a.합의.메모 ? html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.7">${a.합의.메모}</div></div>` : '')
           : html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기 <span class="muted" style="font-weight:400;font-size:13px">(선택)</span></h3>
-              <textarea rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="점검하며 회원과 나눈 이야기, 합의하면서 서로 확인한 점" .value=${e.메모 || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 메모: ev.target.value, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; }}></textarea></div>`;
+              <textarea rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="점검하며 회원과 나눈 이야기, 합의하면서 서로 확인한 점" .value=${e.메모 || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 메모: ev.target.value, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk(); }}></textarea></div>`;
         const sigs = done ? html`<div class="card"><h3 style="margin:0 0 8px">서명</h3><div style="display:flex;gap:16px;flex-wrap:wrap">
               <div><div class="wlbl">직원</div>${a.합의.직원서명 ? html`<img src=${a.합의.직원서명} alt="직원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : '-'}</div>
               <div><div class="wlbl">회원</div>${a.합의.회원서명 ? html`<img src=${a.합의.회원서명} alt="회원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : html`<span class="muted">서명 불가 — ${a.합의.서명불가사유}</span>`}</div></div></div>`
