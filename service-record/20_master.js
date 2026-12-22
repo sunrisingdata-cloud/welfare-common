@@ -219,14 +219,14 @@ function getMasters() {
 function _journalCapGroups_() { return [['개별지원', IND_TYPES], ['ISP', ISP_TYPES], ['계획·평가서', typeof PE_TYPES !== 'undefined' ? PE_TYPES : {}]]; }          // 계획·평가서 = 87_plan_eval.js (2026-12-03)
 function _sheetCapOf_(code) { var d = getJournalDef(code); if (!d) return ''; var cap = String(d['결재상한'] || '').trim(); if (!cap && !String(d['결재단계'] || '').trim()) return ''; return _capStage_(d, cap); }          // 두 칸 다 비면 '' — 직급 방식에서도 코드 기본값(결재없음)을 따르게          // 결재단계 칸이 있으면 그것이 우선(31_org_approval.js)
 function _noAppr_(code, T) { var c = _sheetCapOf_(code); if (c === '없음') return true; if (c) return false; return !!(T && T.결재없음); }
-function _capOf_(code, T) { var c = _sheetCapOf_(code); if (c === '없음') return '없음'; if (c) return c; return (T && T.결재없음) ? '없음' : ((T && T.결재상한) || '팀장'); }
+function _capOf_(code, T) { var c = _sheetCapOf_(code); if (c === '없음') return '없음'; if (c) return c; return (T && T.결재없음) ? '없음' : _srCapName_((T && T.결재상한) || '시작'); }
 function getJournalApprovalCaps() {
   _requireStaff_();
   var out = [];
   _journalCapGroups_().forEach(function (g) {
     Object.keys(g[1]).forEach(function (code) {
       var T = g[1][code], def = getJournalDef(code);
-      out.push({ 그룹: g[0], code: code, 명: T.명 || code, 현재: _capOf_(code, T), 시트값: def ? String(def['결재상한'] || '') : '', 단계현재: safe_(function () { return _stageNow_(def, _capOf_(code, T)); }) || '', 기본: T.결재없음 ? '없음' : (T.결재상한 || '팀장'), 정의있음: !!def });
+      out.push({ 그룹: g[0], code: code, 명: T.명 || code, 현재: _capOf_(code, T), 시트값: def ? String(def['결재상한'] || '') : '', 단계현재: safe_(function () { return _stageNow_(def, _capOf_(code, T)); }) || '', 기본: T.결재없음 ? '없음' : _srCapName_(T.결재상한 || '시작'), 정의있음: !!def });
     });
   });
   return out;

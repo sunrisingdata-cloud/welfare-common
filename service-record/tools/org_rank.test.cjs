@@ -129,5 +129,13 @@ const defs = { 월별기록: { 일지종류코드: '월별기록', 결재상한:
 ctx.getJournalDef = (c) => defs[c] || null;
 eq([ctx._noAppr_('월별기록', { 결재없음: true }), ctx._noAppr_('위기개입', {}), ctx._noAppr_('없는코드', { 결재없음: true })], [true, false, true], '17 결재 없는 일지는 직급 방식에서도 결재 없음');
 
+// 18 열람 역할(팀·결재 줄 없는 직급 방식) — 전체열람 줄이 없으면 dir 없음, 팀장 줄 없는 팀은 그 팀 시작 직급이 lead
+const R = (o, e) => ctx._srRankRole_(o, e);
+eq([R(org, ALL[7]).level, R(org, ALL[9]).level, R(org, ALL[7]).teams], ['lead', 'lead', []], '18 전체열람 없으면 국장·원장은 dir 아님(시작 직급 이상이라 lead, 맡은 팀 없음)');
+const ov = ctx._srOrgParse_(base.concat([['체계', '전체열람', '국장']]));
+eq([R(ov, ALL[7]).level, R(ov, ALL[9]).level, R(ov, ALL[2]).level], ['dir', 'dir', 'lead'], '18 전체열람 국장 이상');
+eq([R(org, ALL[2]).teams, R(org, ALL[3]).teams, R(org, ALL[0]).level], [['가팀'], ['나팀'], 'staff'], '18 팀 줄 팀장 / 팀장 줄 없는 팀의 시작 직급 / 사원');
+eq(R(org, Object.assign({}, ALL[0], { 행정담당자: true })).level, 'master', '18 행정담당자');
+
 console.log(fail ? fail + '건 실패 (확인 ' + checks + ')' : '모두 통과 (확인 ' + checks + ')');
 process.exit(fail ? 1 : 0);

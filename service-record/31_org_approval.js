@@ -10,6 +10,7 @@
 function _srStageValid_(v) { return /^L:\d+(,\d+)*$/.test(String(v)) || /^까지:.+$/.test(String(v)) || v === '없음' || v === '직접'; }
 // 일지정의·프로그램 한 줄의 결재 설정 — 결재단계가 있으면 그것, 없으면 예전 값(cap)
 function _capStage_(row, cap) {
+  cap = _srCapName_(cap);
   var s = row ? String(row['결재단계'] == null ? '' : row['결재단계']).trim() : '';
   var org = null; try { org = _srOrg_(); } catch (e) {}
   if (org && org.rankOn) {          // 직급 방식 — 옛 값(L:·직접·팀장…)은 기본 범위로 읽는다
@@ -25,6 +26,24 @@ function _capStage_(row, cap) {
 function _srRankCapHide_(cap) {
   if (cap !== '직접') return cap;
   try { return _srOrg_().rankOn ? '' : cap; } catch (e) { return cap; }
+}
+
+// 조직설정이 아예 없을 때(직급 방식도 '결재' 줄도 아님) — 직급 이름으로 짐작하지 않고 상신은 막고 열람은 가장 좁게(2026-12-23, E-3)
+var _SR_NO_ORG_MSG_ = '설정 › 조직설정을 먼저 채워 주세요.';
+var _SR_LINE_BOXES_ = ['팀장', '국장', '원장'];          // 옛 '결재' 줄 방식의 결재란 칸·직접 지정 칸
+// 코드 기본값 토큰 '시작'(결재 시작 직급)·'최상'(맨 위 직급) → 실제 값. 그 밖의 값은 그대로.
+function _srCapName_(v) {
+  if (v !== '시작' && v !== '최상') return v;
+  var org = null; try { org = _srOrg_(); } catch (e) {}
+  if (org && org.rankOn) return v === '시작' ? org.start : org.ranks[0];
+  return v === '시작' ? _SR_LINE_BOXES_[0] : _SR_LINE_BOXES_[2];
+}
+// 직급 방식 빈 양식의 결재란 칸 이름 — '까지:X' 면 시작 직급부터 X 까지(낮은 직급부터), 그 밖에는 칸 없음
+function _srRankBoxes_(org, stage) {
+  var s = _srRankIdx_(org, org.start), m = /^까지:(.+)$/.exec(String(stage)), x = m ? _srRankIdx_(org, m[1]) : -1, out = [];
+  if (s < 0 || x < 0) return out;
+  for (var i = s; i >= Math.min(x, s); i--) out.push(org.ranks[i]);
+  return out;
 }
 
 function _srText_(v) { return String(v == null ? '' : v).trim(); }
@@ -74,7 +93,7 @@ function approvalBuildOrg_(authorEmpId, stage) {
   var author = _getEmployeeById_(authorEmpId);
   if (!author) throw new Error('작성자 직원을 찾을 수 없습니다: ' + authorEmpId);
   var org = _srOrg_();
-  if (!org.configured) throw new Error('인사·회계의 조직 설정(팀장·결재선)이 저장되어 있지 않아 결재선을 만들 수 없습니다.');
+  if (!org.configured) throw new Error(_SR_NO_ORG_MSG_);
   var emps = _getEmployees_(), byId = {}, valid = {};
   emps.forEach(function (e) { byId[e.직원ID] = e; valid[e.직원ID] = true; });
   var line = [{ step: 0, 직급코드: author.직급코드 || '', empId: author.직원ID, name: author.이름, act: '작성', at: _nowStr_(), opinion: '' }];
@@ -187,7 +206,7 @@ function approvalBuildRank_(authorEmpId, cap, picks) {
 function approvalPrecheck_(authorEmpId, cap, picks) {
   if (!cap || cap === '없음') return null;
   var org; try { org = _srOrg_(); } catch (e) { return { success: false, message: '조직설정을 읽지 못해 결재를 올릴 수 없습니다. 잠시 뒤 다시 해 주세요.' }; }
-  if (!org.rankOn) return null;
+  if (!org.rankOn) return org.configured ? null : { success: false, message: _SR_NO_ORG_MSG_ };
   var a = _getEmployeeById_(authorEmpId);
   if (!a) return { success: false, message: '작성자 직원을 찾을 수 없습니다: ' + authorEmpId };
   var author = { id: a.직원ID, team: a.팀 || '', position: a.직급 || '' };
@@ -200,7 +219,7 @@ function approvalPrecheck_(authorEmpId, cap, picks) {
 // PDF 결재란은 칸이 팀장·국장·원장 세 개(왼쪽부터)다 — 결재자마다 어느 칸에 넣을지. 그 사람의 직급이 이 셋 중 하나면 그 칸,
 //   아니거나 이미 지나친 칸이면 다음 빈 칸. 세 칸을 넘으면 '' (결재는 하지만 결재란에는 안 나온다). shortcut: 결재란 양식이 3칸 고정이라, 양식을 칸 수 가변으로 만들 때 없앤다.
 function _srBoxKeys_(codes) {
-  var order = ['팀장', '국장', '원장'], last = -1;
+  var order = _SR_LINE_BOXES_, last = -1;
   return codes.map(function (c) {
     var at = order.indexOf(c), idx = at > last ? at : last + 1;
     if (idx > 2) return '';
@@ -303,7 +322,7 @@ function _srStageCheck_(stage) {
   if (/^까지:/.test(stage)) return '직급 방식이 아닌 기관에서는 \'까지\' 결재 범위를 쓸 수 없습니다.';
   if (stage === '없음' || stage === '직접') return '';
   org = _srOrg_();
-  if (!org.configured) return '인사·회계의 조직 설정(팀장·결재선)이 저장되어 있지 않습니다.';
+  if (!org.configured) return _SR_NO_ORG_MSG_;
   var max = org.line.length + 1;
   return _srLevels_(stage).some(function (k) { return k > max; }) ? '결재선에 없는 단계가 들어 있습니다. 인사·회계 조직 설정을 확인해 주세요.' : '';
 }
@@ -370,10 +389,11 @@ function 점검_결재란칸() {
 }
 
 // "직접 지정" 후보 — PDF 결재란 칸(팀장·국장·원장)별로 고를 수 있는 사람. 팀장 칸 = 조직설정의 각 팀 팀장, 나머지 칸 = 결재선에 있는 사람(칸은 _srBoxKeys_ 와 같은 규칙).
-//   조직설정이 없으면 null(옛 직급 이름 방식으로 돌아간다). 결재선 사람이 세 칸을 넘으면 넘는 사람은 후보에 없다.
+//   '결재' 줄이 없으면 후보 없음. 결재선 사람이 세 칸을 넘으면 넘는 사람은 후보에 없다.
 function _srCustomCands_() {
-  var org = _srOrg_(); if (!org.configured) return null;
-  var emps = _getEmployees_(), byId = {}, out = { 팀장: [], 국장: [], 원장: [] };
+  var org = _srOrg_(), out = { 팀장: [], 국장: [], 원장: [] };
+  if (!org.configured) return out;
+  var emps = _getEmployees_(), byId = {};
   emps.forEach(function (e) { byId[e.직원ID] = e; });
   var add = function (slot, id) {
     var e = byId[id]; if (!e || !out[slot] || out[slot].some(function (c) { return c.직원ID === id; })) return;
@@ -416,12 +436,22 @@ function 점검_열람범위비교() {
 }
 
 // ── 열람 범위·알림 대상: 조직설정 기준(2026-11-30) — 직급·팀 이름이 아니라 조직설정의 팀장·결재선으로 판정한다 ──
-//   조직설정이 없으면 null(옛 직급 규칙으로 돌아간다). 읽기에 실패하면 {_error:true}(가장 좁게 처리). 행정담당자 판정은 건드리지 않는다.
+//   조직설정이 없거나 읽기에 실패하면 {_error:true}(가장 좁게 처리). 직급 방식(결재시작 줄)이면 '팀'·'결재' 줄이 있어도 _srRankRole_(결재선에 있다고 전체열람이 되지 않게). 행정담당자 판정은 건드리지 않는다.
 function _srRoleFor_(e) {
   var org = safe_(_srOrg_);
   if (org && org._error) return { _error: true };
-  if (!org || !org.configured) return null;
+  if (org.rankOn) return _srRankRole_(org, e);
+  if (!org.configured) return { _error: true };
   return _srNewRole_(org, e);
+}
+// 직급 방식 — dir = 전체열람 직급 이상(줄이 없으면 아무도 아님), lead = 팀 줄 팀장인 팀 + 팀장 줄 없는 자기 팀의 결재 시작 직급,
+//   그 밖에 결재 시작 직급 이상도 lead(맡은 팀 없음 — 남의 작성·결재 중 문서는 안 보이고 서류는 자기 담당만)
+function _srRankRole_(org, e) {
+  var id = String(e.직원ID), i = _srRankIdx_(org, e.직급 || ''), v = org.viewAll ? _srRankIdx_(org, org.viewAll) : -1, my = _srKey_(e.팀);
+  var teams = Object.keys(org.leaders).filter(function (t) { return org.leaders[t] === id; });
+  if (my && !org.leaders[my] && i >= 0 && i === _srRankIdx_(org, org.start) && teams.indexOf(my) < 0) teams.push(my);
+  var s = _srRankIdx_(org, org.start);
+  return { level: e.행정담당자 ? 'master' : (i >= 0 && v >= 0 && i <= v) ? 'dir' : (teams.length || (i >= 0 && s >= 0 && i <= s)) ? 'lead' : 'staff', teams: teams };
 }
 // 이 사람이 그 팀(회원 소속팀 등)을 맡은 팀장인가 — 팀 이름은 띄어쓰기를 무시하고 비교
 function _srTeamIn_(me, team) {
@@ -429,19 +459,23 @@ function _srTeamIn_(me, team) {
   if (!nr) return String(team || '') === String(me.팀 || '');          // 옛 규칙: 내 소속 팀
   return !nr._error && nr.teams.indexOf(_srKey_(team)) >= 0;
 }
-// 그 팀의 팀장 직원 — 조직설정이 없으면 undefined(옛 방식), 못 찾거나 읽기 실패면 null
+// 그 팀의 팀장 직원 — 조직설정이 없거나 못 찾거나 읽기 실패면 null. 직급 방식이면 팀 줄 팀장, 없으면 그 팀의 결재 시작 직급이 한 명일 때만
 function _srLeaderOfTeam_(team) {
   var org = safe_(_srOrg_);
   if (org && org._error) return null;
-  if (!org || !org.configured) return undefined;
-  var id = org.leaders[_srKey_(team)];
+  var key = _srKey_(team), id = org.leaders[key];
+  if (!org.configured && !org.rankOn) return null;
+  if (!id && org.rankOn) {          // 직급 방식: 팀장 줄이 없으면 그 팀의 결재 시작 직급이 한 명일 때만
+    var st = _srKey_(org.start), c = _getEmployees_().filter(function (e) { return _srKey_(e.팀) === key && _srKey_(e.직급) === st; });
+    return c.length === 1 ? c[0] : null;
+  }
   return (id && _getEmployeeById_(id)) || null;
 }
 // 알림 글의 "(팀장 ○○)" 멘션용 — { 팀 이름: 팀장 직원 } (getTeamLeads_ 와 같은 모양)
 function _srLeads_() {
   var org = safe_(_srOrg_);
   if (org && org._error) return {};
-  if (!org || !org.configured) return safe_(getTeamLeads_) || {};
+  if (!org.configured && !org.rankOn) return {};
   var map = {};
   _getEmployees_().forEach(function (e) { if (e.팀 && !map[e.팀]) { var l = _srLeaderOfTeam_(e.팀); if (l) map[e.팀] = l; } });
   return map;

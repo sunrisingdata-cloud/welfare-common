@@ -244,7 +244,7 @@ function _requireMemberAccess_(회원ID) {
   var g = _requireStaff_();
   if (g.superAdmin) return g;
   if (!canViewIndividual(g.employee.직원ID, 회원ID)) {
-    throw new Error('이 회원의 정보를 열람할 권한이 없습니다. (담당자·담당 팀장·국장·원장만 열람 가능)');
+    throw new Error('이 회원의 정보를 열람할 권한이 없습니다. (담당자·담당 팀 책임자·상위 결재자만 열람 가능)');
   }
   return g;
 }
@@ -265,6 +265,6 @@ function _requireDocAccess_(회원ID, 결재JSON) {
   var g = _requireStaff_();
   if (g.superAdmin) return g;
   var ok = canViewIndividual(g.employee.직원ID, 회원ID) || _canViewViaApproval_(g.employee.직원ID, 결재JSON);
-  if (!ok) throw new Error('이 기록을 열람할 권한이 없습니다. (담당자·담당 팀장·국장·원장 또는 결재선에 있는 사람만)');
+  if (!ok) throw new Error('이 기록을 열람할 권한이 없습니다. (담당자·담당 팀 책임자·상위 결재자 또는 결재선에 있는 사람만)');
   return g;
 }

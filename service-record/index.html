@@ -1942,9 +1942,9 @@
         const e = t.방식 === '전자', q = c.요청, can = r.수정가능, open = can ? () => this._docsOpenAct(r, t.key) : null;
         if (c.수령일) return e && c.방식 === '전자' ? pill(ok, '✓ ' + md(c.수령일), open, '전자 제출' + (can ? ' · 눌러서 보기' : ''))
           : pill(ok, '✓ ' + md(c.수령일), can ? () => this._docsToggle(r, t.key, c) : null, '종이로 받음 · 눌러서 날짜 수정·취소');
-        if (!e) return pill(no, '미수령', can ? () => this._docsToggle(r, t.key, c) : null, can ? '눌러서 받은 날짜 적기' : '담당자·팀장·국장 이상만 체크할 수 있습니다');
+        if (!e) return pill(no, '미수령', can ? () => this._docsToggle(r, t.key, c) : null, can ? '눌러서 받은 날짜 적기' : '담당자·팀 책임자·상위 결재자만 체크할 수 있습니다');
         if (q && q.상태 === '대기') return pill(q.받는방식 === '패드' || q.문자상태 === '예약됨' ? progOn : prog, q.받는방식 === '패드' ? '패드로 받는 중' : '문자 ' + (q.문자상태 || '대기'), open, (q.받는방식 === '패드' ? '직원이 패드로 받는 중' : '문자 링크로 받는 중') + ' · 기한 ' + q.만료일 + (can ? ' · 눌러서 열기' : ''));
-        return pill(no, '미수령', open, can ? '눌러서 전자 제출 요청하기(또는 종이 체크)' : '담당자·팀장·국장 이상만 요청할 수 있습니다');
+        return pill(no, '미수령', open, can ? '눌러서 전자 제출 요청하기(또는 종이 체크)' : '담당자·팀 책임자·상위 결재자만 요청할 수 있습니다');
       }
       _docsOpenAct(row, key) {
         const c = row.서류[key], q = c.요청 || null, live = q && q.상태 === '대기';
@@ -2037,7 +2037,7 @@
           ${live && q.링크 ? html`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e3eaf8">
             <span style=${lab + ';margin-top:0'}>${q.받는방식 === '패드' ? '패드로 받기 — 패드에서 이 링크를 열어 회원에게 건네 주세요' : '문자로 보낼 링크'}</span>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="docs-link" type="text" readonly .value=${q.링크} style="flex:1;min-width:220px" @focus=${e => e.target.select()}><button class="btn gho sm" @click=${() => this._docsCopy(q.링크)}>링크 복사</button></div>
-            ${q.받는방식 === '패드' ? html`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div id="docs-qr" style="width:168px;min-height:40px"></div><div class="muted" style="font-size:12.5px;line-height:1.7;flex:1;min-width:200px">패드 카메라로 QR을 비추면 같은 화면이 열립니다. 회원이 읽고 서명해 제출하면 이 칸이 자동으로 ✓ 가 됩니다.</div></div>` : html`<div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">문자는 서류 현황 위의 <b>문자 발송 파일</b>에서 한꺼번에 엑셀로 받아 문자나라 웹에 올려 예약합니다(관리자·행정담당자·국장 이상). 급하면 링크를 복사해 직접 보내도 됩니다. 받은 분은 로그인 없이 휴대폰에서 열어 작성합니다.</div>`}</div>` : ''}
+            ${q.받는방식 === '패드' ? html`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div id="docs-qr" style="width:168px;min-height:40px"></div><div class="muted" style="font-size:12.5px;line-height:1.7;flex:1;min-width:200px">패드 카메라로 QR을 비추면 같은 화면이 열립니다. 회원이 읽고 서명해 제출하면 이 칸이 자동으로 ✓ 가 됩니다.</div></div>` : html`<div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">문자는 서류 현황 위의 <b>문자 발송 파일</b>에서 한꺼번에 엑셀로 받아 문자나라 웹에 올려 예약합니다(관리자·행정담당자·상위 결재자). 급하면 링크를 복사해 직접 보내도 됩니다. 받은 분은 로그인 없이 휴대폰에서 열어 작성합니다.</div>`}</div>` : ''}
           ${msg}</div>`;
       }
       // ── 문자 발송 파일(2026-11-25) — 문자나라가 앱스스크립트의 유동 IP 를 받아 주지 않아, 앱이 '번호 + 링크 든 내용' 엑셀을 만들고 직원이 문자나라 웹에 올려 예약한다 ──
@@ -2158,8 +2158,8 @@
         return html`
           <h1>필수 서류 수합 현황 <span class="muted" style="font-size:14px;font-weight:600">${d.보기범위 === 'own' ? '내 담당 회원' : d.보기범위 === 'team' ? (d.내팀 || '우리 팀') : '전체'}</span></h1>
           <div class="muted" style="margin:-8px 0 14px;line-height:1.7">
-            회원이 1년에 꼭 내야 하는 서류의 수령 여부입니다. 칸을 눌러 <b>받은 날짜</b>를 적어 주세요(담당자·그 팀 팀장·국장 이상·관리자). 기한은 <b>${d.기한.slice(5).replace('-', '월 ')}일</b>까지,
-            못 받은 서류는 ${md(d.알림.담당자)}(3월 첫째 월요일)에 담당자에게, ${md(d.알림.팀장)}(4월 첫째 월요일)에 팀장에게도 알림이 갑니다.
+            회원이 1년에 꼭 내야 하는 서류의 수령 여부입니다. 칸을 눌러 <b>받은 날짜</b>를 적어 주세요(담당자·그 팀 책임자·상위 결재자·관리자). 기한은 <b>${d.기한.slice(5).replace('-', '월 ')}일</b>까지,
+            못 받은 서류는 ${md(d.알림.담당자)}(3월 첫째 월요일)에 담당자에게, ${md(d.알림.팀장)}(4월 첫째 월요일)에 팀 책임자에게도 알림이 갑니다.
             <span style="display:block;font-size:12.5px"><b>가족협약서·개인정보동의서·재등록신청서</b>는 전자로 받습니다 — 칸을 눌러 <b>문자 / 패드</b> 중 어떻게 받을지 고르고 요청을 만들면, 제출되는 즉시 칸이 ✓ 로 바뀝니다(종이로 받았다면 같은 패널에서 체크). AI 활용 동의서는 전자 제출을 만들면 자동으로 채워집니다(그전에는 종이로 받은 것을 여기서 체크). 의뢰서는 주치의에게 받는 서류, 수급증명서는 수급자격이 있는 회원만 해당합니다. 주치의 편지는 올해 쓴 일지가 있으면 작성한 것으로 봅니다.</span></div>
           <div class="bar" style="flex-wrap:wrap;margin-bottom:12px">
             <select @change=${e => { this.docsYear = Number(e.target.value); this._loadMemberDocs(Number(e.target.value)); }}>${years.map(y => html`<option value=${y} ?selected=${d.year === y}>${y}년</option>`)}</select>
@@ -4514,7 +4514,7 @@
                 ${opts.sel.map(v => html`<option value=${v} ?selected=${d[k] === v}>${opts.selLabel ? opts.selLabel(v) : v}</option>`)}
               </select>` :
             opts.emp ? html`
-              <select ?disabled=${opts.disabled} title=${opts.disabled ? '담당자는 팀장이나 행정담당자만 바꿀 수 있습니다' : ''} @change=${e => this._setF(k, e.target.value)}>
+              <select ?disabled=${opts.disabled} title=${opts.disabled ? '담당자는 팀 책임자나 행정담당자만 바꿀 수 있습니다' : ''} @change=${e => this._setF(k, e.target.value)}>
                 <option value="">(미지정)</option>
                 ${emps.map(e => html`<option value=${e.직원ID} ?selected=${String(d[k]) === String(e.직원ID)}>${e.이름} (${e.팀 || '-'})</option>`)}
               </select>` :
@@ -4538,7 +4538,7 @@
               <span style="flex:1"></span>
               ${d.회원ID && (this.boot?.superAdmin || this.me?.행정담당자) ? html`<button class="btn gho" ?disabled=${this.saving} @click=${() => this._deleteMember(d.회원ID)}>삭제 (행정담당자)</button>` : ''}
               <button class="btn gho" @click=${() => this._closeForm()}>닫기</button>
-              ${d.회원ID && d._권한 && !d._권한.edit ? html`<span class="muted" style="font-size:12.5px">담당자·팀장·행정담당자만 고칠 수 있어요(보기만)</span>` : ''}
+              ${d.회원ID && d._권한 && !d._권한.edit ? html`<span class="muted" style="font-size:12.5px">담당자·팀 책임자·행정담당자만 고칠 수 있어요(보기만)</span>` : ''}
               <button class="btn pri" ?disabled=${this.saving || (d.회원ID && d._권한 && !d._권한.edit)} @click=${() => this._save()}>${this.saving ? '저장 중…' : '저장'}</button>
             </div>
             <div class="muted" style="margin:2px 0 6px;font-size:13px">회원기초정보 시트의 항목을 모두 입력할 수 있습니다. <b>* 표시는 새로 등록할 때 꼭 입력</b>해야 합니다(적응기간 회원 등록에 필요한 정보이며, 입력한 값은 초기면담에 자동으로 채워집니다. 없는 내용은 ‘없음’·‘해당 없음’으로 적으세요).</div>
@@ -9637,7 +9637,7 @@
               <div class="fld"><label>프로그램명 *</label><input .value=${f.프로그램명 || ''} @input=${e => setF('프로그램명', e.target.value)}></div>
               ${this.stageOpts?.configured ? (() => {
                 const cur = f.결재단계 || f.결재단계현재 || '', so = this.stageOpts;          // 사람이 고른 경우에만 결재단계를 서버에 보낸다(안 바꾸면 그대로)
-                return html`<div class="fld"><label>결재 순서</label><select ?disabled=${!so.canEdit} title=${so.canEdit ? '인사·회계 조직 설정의 결재선을 따릅니다' : '결재 순서는 최고관리자만 바꿀 수 있습니다'} @change=${e => setF('결재단계', e.target.value)}>${cur ? '' : html`<option value="" selected>(선택)</option>`}${so.options.map(o => html`<option value=${o.value} ?selected=${o.value === cur}>${o.label}</option>`)}</select></div>`;
+                return html`<div class="fld"><label>결재 순서</label><select ?disabled=${!so.canEdit} title=${so.canEdit ? '조직설정의 결재선을 따릅니다' : '결재 순서는 최고관리자만 바꿀 수 있습니다'} @change=${e => setF('결재단계', e.target.value)}>${cur ? '' : html`<option value="" selected>(선택)</option>`}${so.options.map(o => html`<option value=${o.value} ?selected=${o.value === cur}>${o.label}</option>`)}</select></div>`;
               })() : sel('결재상한', f.결재상한 || '팀장', [['팀장', '팀장'], ['국장', '국장'], ['원장', '원장'], ['없음', '없음 (제출하면 바로 완료)'], ['직접', '직접 지정 (일지마다 고름)']], v => setF('결재상한', v))}
               ${sel('상태', f.활성 !== false ? 'Y' : 'N', [['Y', '활성'], ['N', '비활성']], v => setF('활성', v === 'Y'))}
               ${sel('욕구 영역', f.욕구영역 || '', [['', '정하지 않음'], ...this._goalAreas().map(a => [a, a])], v => setF('욕구영역', v))}
@@ -11640,7 +11640,7 @@
       }
       // ── 직원 엑셀로 여러 명 등록(2026-12-05, 서버 52_emp_upload.js — 인사회계 직원 엑셀 등록과 같은 흐름) ──
       _euTemplate() {
-        const DESC = { 이름: '꼭 적기', 팀: '예: 지원1팀', 직급: '원장·국장·팀장만 결재 단계로 쓰임', 생년월일: '1990-05-05 형식', 입사일: '2027-01-02 형식',
+        const DESC = { 이름: '꼭 적기', 팀: '예: 지원1팀', 직급: '조직설정에 적은 직급 이름과 같게', 생년월일: '1990-05-05 형식', 입사일: '2027-01-02 형식',
           연락처: '맨 앞 0이 빠지지 않게 셀을 문자 형식으로 두세요', 이메일: '앱 로그인·결재 알림에 쓰는 계정' };
         run('getEmployeeUploadColumns').then(m => {
           const G = [['항목', '꼭 필요', '적는 방법']];
@@ -11706,7 +11706,7 @@
       _empsScreen() {
         const rows = this.empList, f = this.empForm;
         return html`
-          <div class="page-head"><h1>직원 등록</h1><p class="sub">이 앱이 직원 명단을 직접 관리합니다 (인사급여 미연동). 결재 단계는 <b>직급</b>(원장·국장·팀장만 해당), 설정 접근 권한은 <b>권한</b>(관리자 이상) 칸으로 정해집니다.</p></div>
+          <div class="page-head"><h1>직원 등록</h1><p class="sub">이 앱이 직원 명단을 직접 관리합니다 (인사급여 미연동). 결재 단계는 <b>직급</b>(조직설정 직급 목록 기준), 설정 접근 권한은 <b>권한</b>(관리자 이상) 칸으로 정해집니다.</p></div>
           <div class="bar">
             <button class="btn pri" @click=${() => this._empNew()}>+ 직원 추가</button>
             <button class="btn gho" @click=${() => { this.empBulk = this.empBulk ? null : {}; }}>엑셀로 여러 명 등록</button>

@@ -37,6 +37,11 @@ ctx.safe_ = (f) => { try { return f(); } catch (e) { return { _error: String(e) 
 eq(ctx._srTeamIn_({ 직원ID: 'T', 팀: '엉뚱' }, '가 팀'), true, '열람: 맡은 팀(띄어쓰기 무시)'); eq(ctx._srTeamIn_({ 직원ID: 'T', 팀: '가팀' }, '나팀'), false, '열람: 맡지 않은 팀');
 eq(ctx._srRoleFor_({ 직원ID: 'D' }).level, 'dir', '열람: 역할');
 ctx._srOrg_ = () => { throw new Error('x'); }; eq(ctx._srTeamIn_({ 직원ID: 'T', 팀: '가팀' }, '가팀'), false, '열람: 읽기 실패면 가장 좁게'); eq(ctx._srLeaderOfTeam_('가팀'), null, '열람: 읽기 실패면 팀장 없음');
-ctx._srOrg_ = () => ({ configured: false, leaders: {}, line: [] }); eq(ctx._srLeaderOfTeam_('가팀'), undefined, '열람: 조직설정 없으면 옛 규칙'); eq(ctx._srRoleFor_({ 직원ID: 'T' }), null, '열람: 조직설정 없으면 옛 규칙(역할)');
+ctx._srOrg_ = () => ({ configured: false, leaders: {}, line: [] }); eq(ctx._srLeaderOfTeam_('가팀'), null, '열람: 조직설정 없으면 팀장 없음'); eq(ctx._srRoleFor_({ 직원ID: 'T' }), { _error: true }, '열람: 조직설정 없으면 가장 좁게'); eq(ctx._srLeads_(), {}, '알림: 조직설정 없으면 팀장 없음');
+eq(ctx.approvalPrecheck_('S', '팀장', null), { success: false, message: '설정 › 조직설정을 먼저 채워 주세요.' }, '조직설정 없으면 상신 막음'); eq(ctx.approvalPrecheck_('S', '직접', null).success, false, '직접 지정도 막음'); eq(ctx.approvalPrecheck_('S', '', null), null, '결재 없는 일지는 통과');
+eq(ctx._srCustomCands_(), { 팀장: [], 국장: [], 원장: [] }, '조직설정 없으면 직접 지정 후보 없음');
+eq(['시작', '최상', '국장'].map((v) => ctx._srCapName_(v)), ['팀장', '원장', '국장'], '기본값 토큰(옛 방식)');
+ctx._srOrg_ = () => ({ configured: false, rankOn: true, start: '과장', ranks: ['관장', '과장'], leaders: {}, line: [] }); eq(ctx._srRoleFor_({ 직원ID: 'T' }), { level: 'staff', teams: [] }, '직급 방식(팀·결재 줄 없음)은 직급 기준 역할');
+eq(['시작', '최상'].map((v) => ctx._srCapName_(v)), ['과장', '관장'], '기본값 토큰(직급 방식)');
 console.log(fail ? fail + '건 실패' : '모두 통과');
 process.exit(fail ? 1 : 0);

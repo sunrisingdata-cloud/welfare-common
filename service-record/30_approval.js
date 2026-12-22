@@ -11,7 +11,12 @@
 
 // 결재라인 조립. cap = 직급코드(상한). 반환: {state, cap, line:[...], cursor, updatedAt}
 function approvalBuild_(authorEmpId, cap, picks) {
-  if (cap && cap !== '없음' && _srOrg_().rankOn) return approvalBuildRank_(authorEmpId, cap, picks);          // 직급 방식(31_org_approval.js)
+  cap = _srCapName_(cap);
+  if (cap && cap !== '없음') {
+    var org = _srOrg_();
+    if (org.rankOn) return approvalBuildRank_(authorEmpId, cap, picks);          // 직급 방식(31_org_approval.js)
+    if (!org.configured) throw new Error(_SR_NO_ORG_MSG_);
+  }
   if (/^L:/.test(String(cap))) return approvalBuildOrg_(authorEmpId, cap);          // 조직설정 방식(31_org_approval.js)
   var ranks = getRankSystem();                       // [{직급코드,직급명,위계순위}] 오름차순
   var byCode = {}; ranks.forEach(function (r) { byCode[r.직급코드] = r; });
@@ -75,18 +80,18 @@ function approvalBuild_(authorEmpId, cap, picks) {
 //   picks = { 팀장: 직원ID, 국장: 직원ID, 원장: 직원ID } — 비워 둔 단계는 건너뛴다(모두 비면 결재 없이 바로 완료). 순서는 팀장 → 국장 → 원장 고정,
 //   단계마다 한 명(PDF 결재란이 직급 칸 4개라서). 팀장은 작성자 팀이 아니어도 된다(다른 팀 팀장도 지정 가능). 대결(위임)은 기존 결재와 같게 적용한다.
 function approvalBuildCustom_(authorEmpId, picks) {
+  if (!_srOrg_().configured) throw new Error(_SR_NO_ORG_MSG_);
+  var cands = _srCustomCands_();          // 후보 = 팀장(각 팀)·결재선에 있는 사람(31_org_approval.js)
   var author = _getEmployeeById_(authorEmpId);
   if (!author) throw new Error('작성자 직원을 찾을 수 없습니다: ' + authorEmpId);
   var line = [{ step: 0, 직급코드: author.직급코드 || '', empId: author.직원ID, name: author.이름, act: '작성', at: _nowStr_(), opinion: '' }];
   picks = picks || {};
-  ['팀장', '국장', '원장'].forEach(function (code) {
+  _SR_LINE_BOXES_.forEach(function (code) {
     var id = String(picks[code] == null ? '' : picks[code]).trim();
     if (!id) return;
     var emp = _getEmployeeById_(id);
     if (!emp) throw new Error(code + ' 결재자를 찾을 수 없습니다: ' + id);
-    var cands = safe_(_srCustomCands_);          // 조직설정이 있으면 후보 = 팀장(각 팀)·결재선에 있는 사람(31_org_approval.js), 없으면 예전처럼 직급 이름으로 확인
-    if (cands && !cands._error) { if (!(cands[code] || []).some(function (c) { return c.직원ID === String(emp.직원ID); })) throw new Error(emp.이름 + ' 님은 ' + code + ' 결재자로 지정할 수 없습니다.'); }
-    else if (String(emp.직급코드 || '') !== code) throw new Error(emp.이름 + ' 님은 ' + code + ' 직급이 아닙니다.');
+    if (!(cands[code] || []).some(function (c) { return c.직원ID === String(emp.직원ID); })) throw new Error(emp.이름 + ' 님은 ' + code + ' 결재자로 지정할 수 없습니다.');
     if (String(emp.직원ID) === String(author.직원ID)) return;          // 작성자 본인이면 건너뜀(기존 결재선과 같은 규칙)
     var entry = { step: line.length, 직급코드: code, empId: emp.직원ID, name: emp.이름, act: '대기', at: '', opinion: '' };
     var 최종 = _resolveDelegate_(emp.직원ID, author.직원ID);

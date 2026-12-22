@@ -22,28 +22,19 @@ function _drJson_(r) { try { return r['결재JSON'] ? JSON.parse(r['결재JSON']
 // 요청자 바로 위 결재권자 — { 직급코드, 직급명, emp } 또는 null
 function _drApprover_(me) {
   var org = safe_(_srOrg_);
-  if (org && org._error) return null;          // 조직설정을 못 읽으면 요청을 막는다(가장 좁게)
-  if (org && org.configured) {          // 조직설정 방식 — 바로 윗사람 한 명(31_org_approval.js). 결재란 칸은 직접 지정 후보와 같은 규칙이라 서버 검사를 통과한다.
-    var valid = {}; (safe_(_getEmployees_) || []).forEach(function (e) { valid[e.직원ID] = true; });
-    var ids = _srApprovers_(org, me.직원ID, me.팀, [1], valid), cands = _srCustomCands_();
-    if (!ids.length || !cands) return null;          // 맨 윗사람은 결재자가 없어 요청을 만들 수 없다
-    var emp = _getEmployeeById_(ids[0]), slot = ['팀장', '국장', '원장'].filter(function (k) { return cands[k].some(function (c) { return c.직원ID === ids[0]; }); })[0];
-    return emp && slot ? { 직급코드: slot, 직급명: emp.직급 || slot, emp: emp } : null;
-  }
-  var ranks = getRankSystem(), byCode = {}; ranks.forEach(function (r) { byCode[r.직급코드] = r; });
-  var myRank = _rankOf_(me, byCode), leads = safe_(getTeamLeads_) || {}, found = null;
-  ranks.slice().sort(function (a, b) { return a.위계순위 - b.위계순위; }).forEach(function (r) {
-    if (found || r.위계순위 <= myRank) return;
-    var cand = String(r.직급명).indexOf('팀장') !== -1 ? (leads[me.팀] || null) : _firstByRank_(r.위계순위);
-    if (cand && String(cand.직원ID) !== String(me.직원ID)) found = { 직급코드: r.직급코드, 직급명: r.직급명, emp: cand };
-  });
-  return found;
+  if (!org || org._error || !org.configured) return null;          // 조직설정이 없거나 못 읽으면 요청을 막는다(가장 좁게)
+  // 바로 윗사람 한 명(31_org_approval.js). 결재란 칸은 직접 지정 후보와 같은 규칙이라 서버 검사를 통과한다.
+  var valid = {}; (safe_(_getEmployees_) || []).forEach(function (e) { valid[e.직원ID] = true; });
+  var ids = _srApprovers_(org, me.직원ID, me.팀, [1], valid), cands = _srCustomCands_();
+  if (!ids.length) return null;          // 맨 윗사람은 결재자가 없어 요청을 만들 수 없다
+  var emp = _getEmployeeById_(ids[0]), slot = _SR_LINE_BOXES_.filter(function (k) { return cands[k].some(function (c) { return c.직원ID === ids[0]; }); })[0];
+  return emp && slot ? { 직급코드: slot, 직급명: emp.직급 || slot, emp: emp } : null;
 }
 
 // 직급 방식 기관이면 결재 시작 직급 한 단계로 결재선을 만든다 — { cap, author, ln } 또는 null(직급 방식 아님). 못 읽으면 { error }.
 function _drRankLine_(me, picks) {
   var org; try { org = _srOrg_(); } catch (e) { return { error: '조직설정을 읽지 못해 요청을 만들 수 없습니다. 잠시 뒤 다시 해 주세요.' }; }
-  if (!org.rankOn) return null;
+  if (!org.rankOn) return org.configured ? null : { error: _SR_NO_ORG_MSG_ };
   var author = { id: me.직원ID, team: me.팀 || '', position: me.직급 || '' }, cap = '까지:' + org.start;
   if (_srRankIsTop_(org, author)) return { error: '결재권자(상위 직급)가 없어 요청을 만들 수 없습니다. 관리자에게 문의해 주세요.' };          // 맨 위 직급은 결재 없이 완료되어 버리므로 막는다
   return { cap: cap, ln: _srRankLine_(org, author, cap, _srRankEmp_(_getEmployees_()), picks) };
