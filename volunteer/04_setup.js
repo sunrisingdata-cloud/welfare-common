@@ -18,7 +18,7 @@ function 설정_초기화() {
 // 연결 점검 — 스프레드시트를 실제로 읽을 수 있는지 확인.
 function 설정_점검() {
   _editorOnly_();
-  var out = { 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
+  var out = { 버전: APP_VERSION, 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
   try { out.봉사자수 = _rows_(_volSheet_()).length; } catch (e) { out.자원봉사자명부_오류 = e.toString(); }
   try { out.일지수 = _rows_(_vjSheet_()).length; } catch (e) { out.자원봉사일지_오류 = e.toString(); }
   Logger.log(JSON.stringify(out, null, 2));

@@ -4,7 +4,7 @@ const ME = path.join(__dirname, '..'), SR = process.env.SR_DIR || path.join(__di
 const { makeEnv } = require('./harness');
 const shared = { sheets: {} };
 const sr = makeEnv({ 데이터_SS_ID: 'SS1' }, shared), S = sr.ctx, wk = makeEnv({ 데이터_SS_ID: 'SS1' }, shared), W = wk.ctx;
-sr.load(['00_config.js', '01_lib.js', '20_master.js', '88_member_work.js'], SR); wk.load(['00_config.js', '01_work.js', '04_setup.js', '99_main.js'], ME);
+sr.load(['00_config.js', '01_lib.js', '20_master.js', '88_member_work.js'], SR); wk.load(['00_config.js', '01_work.js', '04_setup.js', '06_version.js', '99_main.js'], ME);
 const ss = S.SpreadsheetApp.openById('x');
 const mk = (name, head, rows) => { const sh = ss.insertSheet(name); sh.getRange(1, 1, 1, head.length).setValues([head]); rows.forEach(r => sh.appendRow(r)); return sh; };
 const msh = mk('회원기초정보', ['회원ID', '이름', '이용상태'], [['M0001', '홍길동', '등록'], ['M0002', '김철수', '등록'], ['M0003', '이영희', '종결'], ['M0004', '박민수', '']]);
@@ -111,7 +111,7 @@ ok('끊기 — 즉시 모든 요청이 막힌다', () => {
   assert.strictEqual(S.getWorkPcs().PC.find(p => p.기기ID === dev).활성, false);
 });
 ok('밖에서 부를 수 있는 함수 = 허용목록(+ doGet·rpc·편집기용 설정_*)', () => {
-  const names = []; ['00_config.js', '01_work.js', '04_setup.js', '99_main.js'].forEach(f => { for (const m of fs.readFileSync(path.join(ME, f), 'utf8').matchAll(/^function\s+([^\s(]+)\(/gm)) names.push(m[1]); });
+  const names = []; ['00_config.js', '01_work.js', '04_setup.js', '06_version.js', '99_main.js'].forEach(f => { for (const m of fs.readFileSync(path.join(ME, f), 'utf8').matchAll(/^function\s+([^\s(]+)\(/gm)) names.push(m[1]); });
   const open = names.filter(x => !x.endsWith('_')).sort();
   const allow = eval(fs.readFileSync(path.join(ME, '01_work.js'), 'utf8').match(/var _RPC_ALLOW_LIST_ = (\[.*?\]);/)[1]);
   assert.strictEqual(open.join(), [...allow, 'doGet', 'rpc', '설정_점검', '설정_초기화'].sort().join(), '새 함수는 이름 끝에 _ 를 붙이거나 허용목록에 넣을 것');

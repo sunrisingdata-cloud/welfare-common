@@ -22,3 +22,7 @@
 2. 편집기에서 `설정_초기화()`(04_setup.js) 실행(권한: 스프레드시트·드라이브 허용) → 시트 3장이 만들어진다.
 3. 배포 › 웹앱(액세스 **모든 사용자**, 실행 **나**). 이후 코드 변경은 같은 배포 ID 로 갱신(새 배포를 만들면 주소가 바뀐다). clasp 로 올릴 땐 appsscript.json 의 시간대가 덮어써지지 않게 주의.
 4. 서비스기록 [설정 › 업무 PC 관리]에서 코드를 만들어 PC 마다 `/exec` 주소를 열고 코드를 넣는다.
+
+## 업데이트
+- 이 앱에는 업데이트 단추도, 코드를 바꾸는 권한도 두지 않는다. 기관은 서비스기록의 설정 › 업데이트 › '함께 쓰는 앱'에서 받는다(`service-record/09_update_apps.js`). 담당자에게 코드를 직접 고치게 안내하지 않는다.
+- 만드는 쪽: `node service-record/tools/apps_manifest.cjs build member-work <버전> "변경 안내"` → `... sign`(비밀번호, PowerShell) → `member-work/dist` 와 `service-record/tools/apps_history.json` 커밋·push. `06_version.js` 의 `APP_NAME_ID` 는 바꾸지 않는다.

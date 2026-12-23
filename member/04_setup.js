@@ -10,7 +10,7 @@ function 설정_초기화() {
 // 사용 현황(이름 없이 ID 와 개수만)
 function 설정_점검() {
   _editorOnly_();
-  var out = { 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
+  var out = { 버전: APP_VERSION, 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
   try {
     var apps = _rowsOf_(_appSheet_()), devs = _rowsOf_(_devSheet_());
     out.앱사용중 = apps.filter(function (r) { return String(r['상태']) === '사용'; }).length;

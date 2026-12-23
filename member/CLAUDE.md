@@ -63,3 +63,7 @@
 - 시험 도구 보정(2026-12-07): `test/integration_test.js` 가 `05_sogam.js` 를 안 올려 `설정_초기화` 에서 깨져 있던 것을 고쳤고, `harness.js` 에 `deleteRow` 를 더했다.
 - **폰 없는 회원(2026-12-09, 사용자 결정 '기관 태블릿 전용 회원')**: 직원이 서비스기록 회원 앱 카드에서 평소처럼 [연결 코드 만들기] → 회원이 기관 기기 명단 화면의 [처음 하는 회원 (폰이 없어요)]에서 코드 + 숫자 4자리 두 번 → `memCenterPair` 가 회원앱기기에 `토큰지문 = 'CENTER-ONLY'`(SHA 값이 아니라 어떤 폰 열쇠와도 안 맞음) 줄을 만들고 바로 ICF. 다음부터는 명단 → PIN. 회원당 1대 원칙 그대로(폰이 있으면 끊기고, 나중에 폰을 연결하면 이 줄이 끊김). 직원 카드에는 '기관 태블릿 전용'. 제한: 기기당 10분 10번 + 폰 연결과 같은 전체 `mpair:all`. 시험 `test/icf_test.js`.
 - 사용자가 할 일: 직원이 기관 기기마다 서비스기록에서 업무 PC 코드를 만들어 **내 기록에서** 등록 · 배포 순서는 내 기록 → 접속 페이지(push). (옛 ICF 앱 닫기는 취소 — 12-09 두 입구 유지)
+
+## 업데이트
+- 이 앱에는 업데이트 단추도, 코드를 바꾸는 권한도 두지 않는다. 기관은 서비스기록의 설정 › 업데이트 › '함께 쓰는 앱'에서 받는다(`service-record/09_update_apps.js`). 담당자에게 코드를 직접 고치게 안내하지 않는다.
+- 만드는 쪽: `node service-record/tools/apps_manifest.cjs build member <버전> "변경 안내"` → `... sign`(비밀번호, PowerShell) → `member/dist` 와 `service-record/tools/apps_history.json` 커밋·push. `06_version.js` 의 `APP_NAME_ID` 는 바꾸지 않는다.

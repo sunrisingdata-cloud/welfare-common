@@ -9,7 +9,7 @@ function 설정_초기화() {
 // 사용 현황(이름 없이 개수만)
 function 설정_점검() {
   _editorOnly_();
-  var out = { 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
+  var out = { 버전: APP_VERSION, 데이터_SS_ID설정됨: !!CONFIG.데이터_SS_ID };
   try {
     var pcs = _rowsOf_(_pcSheet_()), works = _rowsOf_(_workSheet_()), by = {};
     out.사용중PC = pcs.filter(function (r) { return String(r['활성']).toUpperCase() === 'Y'; }).length;

@@ -11657,8 +11657,8 @@
       }
       // ── 설정: 업데이트(07_update.js) ─────────────────────────────
       _openUpd() {
-        this.tab = 'upd'; this.updSt = null; this.updMsg = ''; this.updBusy = ''; this.drawer = false;
-        run('getUpdateStatus').then(r => { this.updSt = r; this.requestUpdate(); }).catch(e => { this.updSt = { error: e.message || String(e) }; });
+        this.tab = 'upd'; this.updSt = null; this.updMsg = ''; this.updBusy = ''; this.drawer = false; this.upaSt = null; this.upaMsg = ''; this.upaBusy = '';
+        run('getUpdateStatus').then(r => { this.updSt = r; this.requestUpdate(); if (r && r.isDeployer && r.onExec) this._upaLoad(); }).catch(e => { this.updSt = { error: e.message || String(e) }; });
       }
       async _updDo(kind, okReauth) {
         const st = this.updSt || {};
@@ -11710,6 +11710,64 @@
               ${st.pendingMig ? html`<button class="btn pri" ?disabled=${!!this.updBusy} @click=${() => this._updDo('migrate')}>구조 업데이트 마무리</button>` : ''}
               <button class="btn gho" @click=${() => location.reload()}>화면 새로 열기</button>
             </div>
+          </div>
+          ${st.isDeployer && st.onExec ? this._upaCard() : ''}`;
+      }
+      // 함께 쓰는 앱(자원봉사자 일지·업무 PC·내 기록) 업데이트 — 09_update_apps.js
+      async _upaLoad(refind, keepMsg) {
+        this.upaBusy = 'load'; if (!keepMsg) this.upaMsg = ''; this.requestUpdate();
+        try { this.upaSt = await run('getAppUpdateStatus', !!refind); } catch (e) { this.upaSt = { error: e.message || String(e), apps: [] }; }
+        this.upaBusy = ''; this.requestUpdate();
+      }
+      async _upaDo(kind, app, copy, ok) {
+        const nm = app.title + (app.copies.length > 1 ? ' (' + copy.name + ')' : '');
+        if (kind === 'back' && !confirm(nm + ' 앱을 업데이트 전(' + copy.rollbackTo + ')으로 되돌립니다. 진행할까요?')) return;
+        if (kind === 'apply' && !ok && !confirm(nm + ' 앱을 ' + copy.version + ' 에서 ' + app.latest + ' 로 업데이트합니다. 주소와 자료는 그대로입니다. 진행할까요?')) return;
+        this.upaBusy = copy.id; this.upaMsg = ''; this.requestUpdate();
+        try {
+          if (kind === 'back') { const r = await run('rollbackAppUpdate', app.key, copy.id); this.upaMsg = nm + ' 앱을 ' + r.version + ' 로 되돌렸습니다.'; }
+          else {
+            const r = await run('applyAppUpdate', app.key, copy.id, app.latest, ok || {});
+            if (r && r.needConfirm) {
+              this.upaBusy = ''; this.requestUpdate();
+              const q = [];
+              if ((r.edited || []).length) q.push('이 기관에서 고친 파일이 있습니다: ' + r.edited.join(', ') + '\n업데이트하면 고친 내용이 새 코드로 바뀝니다.');
+              if ((r.newServices || []).length) q.push('새 권한이 필요합니다: ' + r.newServices.join(', ') + '\n업데이트한 뒤 ' + app.title + ' 편집기에서 설정_점검 함수를 한 번 실행해 승인해야 앱이 다시 열립니다.');
+              if (confirm(q.join('\n\n') + '\n\n그래도 진행할까요?')) return this._upaDo('apply', app, copy, { edited: true, reauth: true });
+              return;
+            }
+            this.upaMsg = nm + ' 앱을 ' + r.version + ' 로 업데이트했습니다.' + (r.deployed ? '' : ' 아직 웹앱으로 배포하지 않은 사본이라 코드만 바꿨습니다.') + (r.needReauth ? ' ' + app.title + ' 편집기에서 설정_점검 함수를 실행해 새 권한을 승인해 주세요.' : '');
+          }
+        } catch (e) { this.upaMsg = e.message || String(e); }
+        return this._upaLoad(false, true);
+      }
+      _upaCard() {
+        const s = this.upaSt, busy = !!this.upaBusy || !!this.updBusy, red = 'color:#b91c1c;font-size:13px;margin-top:4px';
+        return html`
+          <div class="card" style="margin-top:14px">
+            <h3 style="margin:0 0 4px">함께 쓰는 앱</h3>
+            <p class="muted" style="margin:0 0 10px">자원봉사자 일지, 업무 PC, 내 기록의 새 버전을 여기서 받습니다. 앱 주소와 자료는 그대로입니다.</p>
+            ${this.upaMsg ? html`<div class="card" style="margin:10px 0">${this.upaMsg}</div>` : ''}
+            ${!s ? html`<p class="muted">앱을 찾는 중입니다. 처음에는 조금 걸립니다…</p>` : ''}
+            ${s && s.error ? html`<div class="card" style="border-color:#fca5a5;color:#b91c1c;margin:10px 0">${s.error}</div>` : ''}
+            ${((s && s.apps) || []).map(a => html`
+              <div style="border-top:1px solid var(--line,#e5e7eb);padding:10px 0">
+                <div style="font-weight:600">${a.title}</div>
+                ${a.error ? html`<div style=${a.none ? 'font-size:13px;margin-top:4px' : red}>${a.error}</div>`
+                  : !a.copies.length ? html`<div class="muted" style="font-size:13px;margin-top:4px">설치한 앱을 찾지 못했습니다. 쓰지 않는 앱이면 그대로 두세요.</div>` : ''}
+                ${a.copies.map(c => html`
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+                    <div style="flex:1;min-width:220px">
+                      <div>${c.error ? c.error : c.newer ? '지금 ' + c.version + ', 새 버전 ' + a.latest : c.version + ' (최신입니다)'}</div>
+                      <div class="muted" style="font-size:12px;word-break:break-all">${c.name}${a.copies.length > 1 && c.urls ? ' · ' + (c.urls.join(' , ') || '배포 전') : ''}</div>
+                      ${(c.extraFiles || []).length ? html`<div style=${red}>기관이 직접 더한 파일이 있어 업데이트할 수 없습니다: ${c.extraFiles.join(', ')}</div>` : ''}
+                      ${c.newer && a.notes.length ? html`<div style="font-size:13px;white-space:pre-wrap;margin-top:4px">${a.notes.join('\n')}</div>` : ''}
+                    </div>
+                    ${c.newer ? html`<button class="btn pri" ?disabled=${busy || !!(c.extraFiles || []).length} @click=${() => this._upaDo('apply', a, c)}>${this.upaBusy === c.id ? '바꾸는 중…' : '업데이트'}</button>` : ''}
+                    ${c.rollbackTo ? html`<button class="btn gho" ?disabled=${busy} @click=${() => this._upaDo('back', a, c)}>되돌리기</button>` : ''}
+                  </div>`)}
+              </div>`)}
+            ${s ? html`<div class="bar" style="margin:12px 0 0"><button class="btn gho" ?disabled=${busy} @click=${() => this._upaLoad(true)}>${this.upaBusy === 'load' ? '찾는 중…' : '앱 다시 찾기'}</button></div>` : ''}
           </div>`;
       }
       // ── 설정: 직원 직급·권한 ─────────────────────────────────────

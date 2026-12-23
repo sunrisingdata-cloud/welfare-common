@@ -4,7 +4,7 @@ const SR = process.env.SR_DIR || path.join(__dirname, '..', '..', 'service-recor
 const shared = { sheets: {} };
 const sr = makeEnv({ 데이터_SS_ID: 'SS1', MEMBER_APP_URL: 'https://example.test/MEM/exec' }, shared), S = sr.ctx;
 const ma = makeEnv({ 데이터_SS_ID: 'SS1' }, shared), M = ma.ctx;
-sr.load(['00_config.js', '01_lib.js', '82_member_docs.js', '85_member_app.js'], SR); ma.load(['00_config.js', '01_auth.js', '02_write.js', '03_sign.js', '05_sogam.js', '06_icf_questions.js', '06_icf.js']);
+sr.load(['00_config.js', '01_lib.js', '82_member_docs.js', '85_member_app.js'], SR); ma.load(['00_config.js', '06_version.js', '01_auth.js', '02_write.js', '03_sign.js', '05_sogam.js', '06_icf_questions.js', '06_icf.js']);
 let n = 0; const ok = (name, fn) => { try { fn(); n++; } catch (e) { console.log('실패:', name, '\n ', e.stack.split('\n').slice(0, 5).join('\n  ')); process.exitCode = 1; } };
 const ss = S.SpreadsheetApp.openById('x');
 // ── 바탕 데이터 ──
