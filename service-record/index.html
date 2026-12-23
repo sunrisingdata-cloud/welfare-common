@@ -1096,6 +1096,9 @@
         .qa-body { flex: 1; overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; } .qa-body > * { flex-shrink: 0; }
         .qa-warn { background: rgba(143,126,232,.14); color: #5b4bb5; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.6; }
         .qa-body textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 74px; line-height: 1.6; font: inherit; font-size: 14px; }
+        .qa-body .qa-find { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
+        .qa-back { align-self: flex-start; border: 0; background: transparent; padding: 6px 8px 6px 0; font: inherit; font-size: 13px; font-weight: 600; color: #4f618c; cursor: pointer; } .qa-back:hover { color: #1f2a4a; } .qa-back:disabled { opacity: .5; cursor: default; }
+        .qa-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid rgba(126,168,232,.25); padding-top: 12px; font-size: 13px; color: #4f618c; }
         .qa-sub { font-size: 12px; color: #64718c; line-height: 1.6; }
         .qa-faq { border-top: 1px solid rgba(126,168,232,.16); } .qa-body > .qa-faq { border: 0; border-radius: 12px; background: rgba(126,168,232,.08); }
         .qa-grp { border-radius: 12px; background: rgba(126,168,232,.08); overflow: hidden; } .qa-gh { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: transparent; padding: 11px 14px; font: inherit; font-size: 14px; font-weight: 700; color: #1f2a4a; cursor: pointer; } .qa-gh:hover { background: rgba(126,168,232,.12); } .qa-gh span::before { content: '▸'; display: inline-block; width: 1.1em; color: #7a88a8; } .qa-gh[aria-expanded=true] span::before { content: '▾'; } .qa-gh small { color: #7a88a8; font-size: 12px; font-weight: 600; }
@@ -9765,15 +9768,27 @@
         run('cancelMemberWork', x.작성ID).then(r => { if (!r || !r.success) alert((r && r.message) || '실패'); this._mkwLoadInbox(); }).catch(e => alert(e.message || String(e)));
       }
       // ── 직원 도움말·질문 (2026-12-09, 서버 55_qna.js — 인사회계 것을 옮김) ─────────────────────────────────────
-      //   왼쪽 메뉴 아래 [도움말·질문] → 지금 화면 위 오른쪽 패널. FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾고, 없으면 AI 에게 묻는다.
-      //   서비스기록은 보내기 전에 확인한다(사용자 결정): [AI에게 묻기] → 서버가 회원·직원 이름·번호를 가린 글(previewQna)을 보여 주고 → [이대로 보내기] 를 눌러야 askQna.
+      //   왼쪽 메뉴 아래 [도움말·질문] → 지금 화면 위 오른쪽 패널. FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾는다.
+      //   한 번에 한 단계만(qa.step, 2026-12-23): find 찾기 → ask 질문 쓰기 → check 확인 → answer 답, 그리고 report 제안·오류 신고.
+      //   검색어(qa.q)와 AI 질문(qa.ask)은 따로다 — 쓰다 만 검색어가 AI 로 가지 않게 검색어는 절대 질문으로 보내지 않는다.
+      //   서비스기록은 보내기 전에 확인한다(사용자 결정): [보낼 내용 확인] → 서버가 회원·직원 이름·번호를 가린 글(previewQna)을 보여 주고 → [이대로 보내기] 를 눌러야 askQna.
       //   답은 글자로만 그린다(HTML 로 넣지 않는다). 패널 호출은 runQuiet — 화면을 잠그지 않는다. 기록(logQnaFaqHit·rateQna)은 실패해도 조용히.
-      _qaState() { return this.qa || (this.qa = { open: false, q: '', faqs: null, faqErr: '', faqLoading: false, faqAll: false, openId: '', logged: {}, pv: null, pvBusy: false, ai: null, aiBusy: false, inbox: false, ibBusy: false, rp: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
+      _qaState() { return this.qa || (this.qa = { open: false, step: 'find', back: 'find', q: '', ask: '', askErr: null, more: false, faqs: null, faqErr: '', faqLoading: false, faqAll: false, openId: '', logged: {}, pv: null, pvBusy: false, ai: null, aiBusy: false, inbox: false, ibBusy: false, rp: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
       _qaToggle() {
         const qa = this._qaState(); qa.open = !qa.open;
         if (qa.open && !qa.faqs && !qa.faqLoading) this._qaLoadFaq();
         this.requestUpdate();
-        if (qa.open) this.updateComplete.then(() => { const t = this.shadowRoot.querySelector('.qa-panel textarea'); if (t) t.focus(); });
+        if (qa.open) this._qaFocus();
+      }
+      _qaFocus() { this.updateComplete.then(() => { const b = this.shadowRoot.querySelector('.qa-body'); if (!b) return; b.scrollTop = 0; const t = b.querySelector('.qa-find, textarea') || b.querySelector('button'); if (t) t.focus(); }); }
+      _qaGo(step) { this._qaState().step = step; this.requestUpdate(); this._qaFocus(); }
+      // 답을 본 뒤 — 끝난 질문은 비우고 옮긴다
+      _qaNew(step) { Object.assign(this._qaState(), { ask: '', askErr: null, pv: null, ai: null }); this._qaGo(step); }
+      // 신고 화면 열기. 질문을 이어서 쓸 때는 글을 옮겨 담는다(쓰던 신고 글은 지우지 않음) — 미리 보기는 다시 거친다
+      _qaReport(carry) {
+        const qa = this._qaState(), rp = qa.rp, a = carry ? qa.ask.trim() : '';
+        if (a && !rp.text.includes(a)) rp.text = (rp.text.trim() ? rp.text.trim() + '\n' + a : a).slice(0, 500);
+        rp.pv = null; rp.res = null; qa.back = qa.step; this._qaGo('report');
       }
       _qaLoadFaq() {
         const qa = this._qaState(); qa.faqLoading = true; qa.faqErr = ''; this.requestUpdate();
@@ -9803,25 +9818,30 @@
         if (qa.openId === f.id && q && !qa.logged[k]) { qa.logged[k] = 1; this._qaBg('logQnaFaqHit', q, this._qaScreen().text, f.id); }
         this.requestUpdate();
       }
-      // 1단계: 가린 글 확인
+      // 가린 글 확인
       _qaPreview() {
-        const qa = this._qaState(), q = qa.q.trim().slice(0, 300);
+        const qa = this._qaState(), q = qa.ask.trim().slice(0, 300);
         if (q.length < 2 || qa.pvBusy || qa.aiBusy) return;
-        qa.pvBusy = true; qa.pv = null; qa.ai = null; this.requestUpdate();
-        runQuiet('previewQna', q).then(r => { qa.pvBusy = false; qa.pv = { ...(r || { success: false, message: '확인하지 못했습니다.' }), q }; this.requestUpdate(); })
-          .catch(e => { qa.pvBusy = false; qa.pv = { success: false, message: (e && e.message) || '확인하지 못했습니다.', q }; this.requestUpdate(); });
+        qa.pvBusy = true; qa.pv = null; qa.ai = null; qa.askErr = null; this.requestUpdate();
+        const no = r => { qa.askErr = r; this._qaGo('ask'); };
+        runQuiet('previewQna', q).then(r => { qa.pvBusy = false; if (!r || !r.success) return no(r || { message: '확인하지 못했습니다.' }); qa.pv = { ...r, q }; this._qaGo('check'); })
+          .catch(e => { qa.pvBusy = false; no({ message: (e && e.message) || '확인하지 못했습니다.' }); });
       }
-      // 2단계: 직원이 확인한 뒤 보내기(서버가 다시 가린다)
+      // 직원이 확인한 뒤 보내기(서버가 다시 가린다). 실패하면 pv 를 남겨 [다시 보내기] 에 쓴다
       _qaAsk() {
         const qa = this._qaState(), pv = qa.pv;
         if (!pv || !pv.success || qa.aiBusy) return;
         qa.aiBusy = true; qa.ai = null; this.requestUpdate();
-        runQuiet('askQna', pv.q, this._qaScreen().text).then(r => { qa.aiBusy = false; qa.pv = null; qa.ai = r || { success: false, message: '답을 받지 못했습니다.' }; this.requestUpdate(); })
-          .catch(e => { qa.aiBusy = false; qa.ai = { success: false, message: (e && e.message) || '답을 받지 못했습니다.' }; this.requestUpdate(); });
+        const done = r => { qa.aiBusy = false; if (r.blocked) { qa.pv = null; qa.askErr = r; this._qaGo('ask'); return; } qa.ai = r; this._qaGo('answer'); };
+        runQuiet('askQna', pv.q, this._qaScreen().text).then(r => done(r || { success: false, message: '답을 받지 못했습니다.' }))
+          .catch(e => done({ success: false, message: (e && e.message) || '답을 받지 못했습니다.' }));
       }
+      // '아니요'가 저장된 뒤에야 건의함 단추를 보인다 — 서버가 도움됨=N 인 기록만 받는다
       _qaRate(v) {
-        const qa = this._qaState(); if (!qa.ai || !qa.ai.logId || qa.ai.rated) return;
-        qa.ai = { ...qa.ai, rated: v }; this._qaBg('rateQna', qa.ai.logId, v); this.requestUpdate();
+        const qa = this._qaState(), id = qa.ai && qa.ai.logId; if (!id || qa.ai.rated || qa.ai.rating) return;
+        const set = o => { if (qa.ai && qa.ai.logId === id) { qa.ai = { ...qa.ai, ...o }; this.requestUpdate(); } };
+        set({ rating: true, rateErr: false });
+        runQuiet('rateQna', id, v).then(r => set(r && r.success ? { rating: false, rated: v } : { rating: false, rateErr: true })).catch(() => set({ rating: false, rateErr: true }));
       }
       // 건의함(2026-12-10): 답을 못 받은 질문 보내기, 제안·오류 신고. 서버가 가린 글만 보낸다(직원 이름·ID 는 안 간다). qa.inbox 가 false 면 화면에 아무것도 안 보인다.
       _qaSendInbox() {
@@ -9845,18 +9865,28 @@
       }
       _renderQa() {
         const qa = this.qa; if (!qa || !qa.open || this.memberMode) return '';
-        const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names) : [], ai = qa.ai, pv = qa.pv;
+        const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names, 50) : [], ai = qa.ai, pv = qa.pv, busy = qa.pvBusy || qa.aiBusy;
         const faqItem = f => html`<div class="qa-faq"><button type="button" class="qa-q" aria-expanded=${qa.openId === f.id ? 'true' : 'false'} @click=${() => this._qaOpenFaq(f)}>${f.q}</button>
                   ${qa.openId === f.id ? html`<div class="qa-a">${f.a}</div>` : ''}</div>`;
         // 아무것도 안 썼을 때 — 대분류(메뉴 첫 칸)로만 묶어 접어 두고, 지금 화면의 대분류만 펼친다(2026-12-09 사용자: "어지럽다, 대분류로만")
         const hereNames = here.names.map(qnaNorm).filter(Boolean);
         const groups = []; (qa.faqs || []).forEach(f => { const c = String(f.cat || '기타').split('›')[0].trim() || '기타'; let g = groups.find(x => x.c === c); if (!g) groups.push(g = { c, items: [] }); g.items.push(f); });
         const grpOpen = qa.grpOpen || (qa.grpOpen = {}), isOpen = g => (g.c in grpOpen ? grpOpen[g.c] : hereNames.includes(qnaNorm(g.c)));
-        const faqList = !qa.faqs || !qa.faqs.length ? html`<div class="qa-sub">두 글자 이상 쓰면 비슷한 안내를 바로 보여 드려요.</div>`
-          : html`<div class="qa-sub">두 글자 이상 쓰면 비슷한 안내를 찾아 드려요.</div>
-            ${groups.map(g => html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${isOpen(g) ? 'true' : 'false'} @click=${() => { grpOpen[g.c] = !isOpen(g); qa.openId = ''; this.requestUpdate(); }}><span>${g.c}</span><small>${g.items.length}</small></button>${isOpen(g) ? g.items.map(faqItem) : ''}</div>`)}`;
+        const faqList = !qa.faqs || !qa.faqs.length ? ''
+          : html`${groups.map(g => html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${isOpen(g) ? 'true' : 'false'} @click=${() => { grpOpen[g.c] = !isOpen(g); qa.openId = ''; this.requestUpdate(); }}><span>${g.c}</span><small>${g.items.length}</small></button>${isOpen(g) ? g.items.map(faqItem) : ''}</div>`)}`;
         const ibBtn = a => !qa.inbox || !a.logId ? '' : a.ib ? html`<div class="qa-ib ${a.ib.success ? 'ok' : 'no'}">${a.ib.message}</div>`
-          : html`<div class="qa-acts" style="margin-top:8px"><button type="button" class="btn gho sm" ?disabled=${qa.ibBusy} @click=${() => this._qaSendInbox()}>${qa.ibBusy ? '보내는 중…' : '건의함에 보내기'}</button></div>`;
+          : html`<div class="qa-acts" style="margin-top:8px"><button type="button" class="btn gho sm" ?disabled=${qa.ibBusy} @click=${() => this._qaSendInbox()}>${qa.ibBusy ? '보내는 중…' : '이 질문을 건의함에 보내기'}</button></div>`;
+        const direct = () => qa.inbox ? html`<button type="button" class="btn gho sm" ?disabled=${busy} @click=${() => this._qaReport(true)}>건의함에 직접 쓰기</button>` : '';
+        const back = (label, fn) => html`<button type="button" class="qa-back" ?disabled=${busy || qa.rp.busy} @click=${fn}>‹ ${label}</button>`;
+        // 질문 칸 — 검색 칸과 따로. 검색 결과가 없으면 찾기 화면 아래에도 바로 열린다
+        const askLen = qa.ask.replace(/\s/g, '').length;
+        const askBox = () => html`<div class="qa-rp"><div class="qa-lab">AI에게 질문하기</div>
+            <textarea aria-label="AI에게 할 질문" maxlength="300" placeholder="어느 화면에서 무엇을 하려는지 문장으로 적어 주세요 (예: 월별기록에서 임시저장한 글은 어디서 이어 쓰나요?)" ?disabled=${busy} .value=${qa.ask} @input=${e => { qa.ask = e.target.value; qa.askErr = null; qa.pv = null; this.requestUpdate(); }}></textarea>
+            <div class="qa-sub">${qa.ask.length}/300자${here.text ? html` · 지금 화면: ${here.text}` : ''}</div>
+            ${askLen >= 2 && askLen < 10 ? html`<div class="qa-sub">조금 더 자세히 쓰면 답이 정확해요.</div>` : ''}
+            <div class="qa-warn">앱 사용법만 받습니다. 회원에 대한 질문은 받지 않습니다. 회원·직원 이름, 주민번호, 전화번호, 진단·약 같은 건강 정보는 쓰지 마세요.</div>
+            ${qa.askErr ? html`<div class="qa-err">${qa.askErr.message || '확인하지 못했습니다.'}</div>` : ''}
+            <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${qa.ask.trim().length < 2 || busy} @click=${() => this._qaPreview()}>${qa.pvBusy ? '확인하는 중…' : '보낼 내용 확인'}</button>${qa.askErr && !qa.askErr.blocked ? direct() : ''}</div></div>`;
         const rpBox = () => { if (!qa.inbox) return ''; const rp = qa.rp, rpv = rp.pv;
           return html`<div class="qa-rp"><div class="qa-lab">제안·오류 신고</div>
             <div class="qa-sub">회원 이름·개인정보는 쓰지 마세요. 화면 이름과 날짜로 적어 주세요.</div>
@@ -9870,33 +9900,43 @@
                   <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${rp.busy} @click=${() => this._qaRpSend()}>${rp.busy ? '보내는 중…' : '보내기'}</button>
                     <button type="button" class="btn gho sm" ?disabled=${rp.busy} @click=${() => { rp.pv = null; this.requestUpdate(); }}>취소</button></div></div>`}
             ${rp.res ? html`<div class="qa-ib ${rp.res.success ? 'ok' : 'no'}">${rp.res.message}</div>` : ''}</div>`; };
+        const noHit = !!qa.faqs && q.length >= 2 && !hits.length;
+        const steps = {
+          find: () => html`<input type="text" class="qa-find" aria-label="도움말 검색" maxlength="100" placeholder="도움말 검색 (예: 월별기록)" .value=${qa.q} @input=${e => { qa.q = e.target.value; qa.openId = ''; qa.more = false; this.requestUpdate(); }}>
+            ${qa.faqLoading ? html`<div class="qa-sub">안내를 불러오는 중…</div>` : ''}
+            ${qa.faqErr ? html`<div class="qa-err">${qa.faqErr} <button type="button" class="btn gho sm" @click=${() => this._qaLoadFaq()}>다시 불러오기</button></div>` : ''}
+            ${!qa.faqs ? '' : q.length < 2 ? faqList : (qa.more ? hits : hits.slice(0, 5)).map(h => faqItem(h.f))}
+            ${!qa.more && hits.length > 5 ? html`<button type="button" class="btn gho sm" @click=${() => { qa.more = true; this.requestUpdate(); }}>더 보기 (${hits.length - 5}개)</button>` : ''}
+            ${noHit ? html`<div class="qa-sub">맞는 도움말이 없어요. 아래에 질문을 적어 주세요.</div>${askBox()}` : ''}
+            <div class="qa-foot">${noHit ? '' : html`<span>찾는 답이 없나요?</span><button type="button" class="btn pri sm" @click=${() => this._qaGo('ask')}>AI에게 질문하기</button>`}
+              ${qa.inbox ? html`<button type="button" class="btn gho sm" ?disabled=${busy} @click=${() => this._qaReport(false)}>제안·오류 신고</button>` : ''}</div>`,
+          ask: () => html`${back('도움말로 돌아가기', () => this._qaGo('find'))}
+            ${q ? html`<div class="qa-sub">찾던 말: ${q}</div>` : ''}${askBox()}`,
+          check: () => html`${back('질문 고치기', () => { qa.pv = null; this._qaGo('ask'); })}
+            ${!pv ? '' : !pv.ready ? html`<div class="qa-none">AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.<div class="qa-acts" style="margin-top:8px">${direct()}</div></div>`
+              : html`<div class="qa-pv"><b>AI에게 이렇게 보냅니다</b>${pv.masked ? ' — 이름·번호 같은 부분은 가렸어요.' : ''}
+                  <div class="qa-sent">${pv.text}</div>
+                  <div style="margin-bottom:8px">다른 개인정보가 남아 있으면 [질문 고치기]를 눌러 지워 주세요. 보낸 질문은 누가 물었는지 없이 기록됩니다.</div>
+                  <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${busy} @click=${() => this._qaAsk()}>${qa.aiBusy ? 'AI 답을 찾는 중…' : '이대로 보내기'}</button></div></div>`}`,
+          answer: () => html`${back('도움말로 돌아가기', () => this._qaNew('find'))}
+            <div class="qa-sub">내 질문: ${(pv && pv.text) || qa.ask}</div>
+            ${!ai ? (qa.aiBusy ? html`<div class="qa-sub">AI 답을 찾는 중…</div>` : '') : !ai.success ? html`<div class="qa-err">${ai.message || '답을 받지 못했습니다.'}</div>
+                <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${busy} @click=${() => this._qaAsk()}>다시 보내기</button>${direct()}</div>`
+              : !ai.found ? html`<div class="qa-none">안내에 없는 내용입니다.${qa.inbox && ai.logId ? ibBtn(ai) : ' 담당자에게 물어 주세요.'}</div>`
+              : html`<div class="qa-ai"><div class="qa-lab">AI 답 — 틀릴 수 있습니다</div><div class="qa-a">${ai.answer}</div>
+                  ${ai.refs && ai.refs.length ? html`<div class="qa-sub" style="margin-top:8px">근거: ${ai.refs.join(' · ')}</div>` : ''}
+                  ${!ai.logId ? '' : ai.rated === 'Y' ? html`<div class="qa-rate">해결됐다고 남겼습니다. 고맙습니다.</div>`
+                    : ai.rated ? html`<div class="qa-rate">${qa.inbox ? '건의함에 보내면 확인해서 도움말에 반영합니다.' : '담당자에게 물어 주세요.'}</div>${ibBtn(ai)}`
+                    : html`<div class="qa-rate"><span>해결됐나요?</span><button type="button" class="btn gho sm" ?disabled=${!!ai.rating} @click=${() => this._qaRate('Y')}>해결됐어요</button><button type="button" class="btn gho sm" ?disabled=${!!ai.rating} @click=${() => this._qaRate('N')}>아니요</button></div>${ai.rateErr ? html`<div class="qa-sub">저장하지 못했습니다. 다시 눌러 주세요.</div>` : ''}`}</div>`}
+            ${ai && ai.ib && !ai.ib.success ? html`<div class="qa-acts">${direct()}</div>` : ''}
+            ${ai && ai.success ? html`<div class="qa-acts"><button type="button" class="btn gho sm" @click=${() => this._qaNew('ask')}>다른 질문 하기</button></div>` : ''}`,
+          report: () => html`${back('돌아가기', () => this._qaGo(qa.back))}${rpBox()}`
+        };
+        const body = (steps[qa.step] || steps.find)();
         return html`<aside class="qa-panel" role="dialog" aria-label="도움말·질문">
           <div class="qa-head"><b>도움말·질문</b><button type="button" class="qa-x" aria-label="닫기" @click=${() => this._qaToggle()}>×</button></div>
           <div class="qa-body">
-            <div class="qa-warn">회원·직원 이름, 주민번호, 전화번호, 진단·약 같은 건강 정보는 쓰지 마세요. 앱 사용법만 받습니다 — 회원에 대한 질문은 받지 않습니다.</div>
-            <textarea aria-label="궁금한 것" maxlength="300" placeholder="궁금한 것을 적어 보세요 (예: 월별기록 임시저장은 어디서 이어 써요?)" .value=${qa.q} @input=${e => { qa.q = e.target.value; qa.openId = ''; qa.pv = null; qa.ai = null; this.requestUpdate(); }}></textarea>
-            <div class="qa-sub">${qa.q.length}/300자${here.text ? html` · 지금 화면: ${here.text}` : ''}</div>
-            ${qa.faqLoading ? html`<div class="qa-sub">안내를 불러오는 중…</div>` : ''}
-            ${qa.faqErr ? html`<div class="qa-err">${qa.faqErr} <button type="button" class="btn gho sm" @click=${() => this._qaLoadFaq()}>다시 불러오기</button></div>` : ''}
-            ${!qa.faqs ? '' : q.length < 2 ? faqList
-              : hits.length ? hits.map(h => faqItem(h.f))
-              : html`<div class="qa-sub">비슷한 안내가 없어요.</div>`}
-            ${pv ? '' : html`<button type="button" class="btn gho sm" ?disabled=${q.length < 2 || qa.pvBusy || qa.aiBusy} @click=${() => this._qaPreview()}>${qa.pvBusy ? '확인하는 중…' : qa.aiBusy ? 'AI 답을 찾는 중…' : '원하는 답이 없어요 — AI에게 묻기'}</button>${q.length < 2 ? html`<div class="qa-sub">위 칸에 질문을 두 글자 이상 적으면 누를 수 있어요.</div>` : ''}`}
-            ${!pv ? '' : !pv.success ? html`<div class="qa-err">${pv.message || '확인하지 못했습니다.'}</div>`
-              : !pv.ready ? html`<div class="qa-none">AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.</div>`
-              : html`<div class="qa-pv"><b>AI 에 이렇게 보냅니다</b>${pv.masked ? ' — 이름·번호 같은 부분은 가렸어요.' : ''}
-                  <div class="qa-sent">${pv.text}</div>
-                  <div style="margin-bottom:8px">다른 개인정보가 남아 있으면 위 칸에서 지우고 다시 눌러 주세요. 보낸 질문은 누가 물었는지 없이 기록됩니다.</div>
-                  <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${qa.aiBusy} @click=${() => this._qaAsk()}>${qa.aiBusy ? 'AI 답을 찾는 중…' : '이대로 보내기'}</button>
-                    <button type="button" class="btn gho sm" ?disabled=${qa.aiBusy} @click=${() => { qa.pv = null; this.requestUpdate(); }}>취소</button></div></div>`}
-            ${!ai ? '' : !ai.success ? html`<div class="qa-err">${ai.message || '답을 받지 못했습니다.'}</div>`
-              : !ai.found ? html`<div class="qa-none">안내에 없는 내용입니다. 담당자에게 물어 주세요.${ibBtn(ai)}</div>`
-              : html`<div class="qa-ai"><div class="qa-lab">AI 답 — 틀릴 수 있습니다</div><div class="qa-a">${ai.answer}</div>
-                  ${ai.refs && ai.refs.length ? html`<div class="qa-sub" style="margin-top:8px">근거: ${ai.refs.join(' · ')}</div>` : ''}
-                  ${ai.logId ? html`<div class="qa-rate">${ai.rated ? (ai.rated === 'Y' ? '도움이 됐다고 남겼습니다. 고맙습니다.' : '도움이 안 됐다고 남겼습니다. 담당자가 살펴봅니다.')
-                    : html`<span>도움이 됐나요?</span><button type="button" class="btn gho sm" @click=${() => this._qaRate('Y')}>도움됨</button><button type="button" class="btn gho sm" @click=${() => this._qaRate('N')}>안 됨</button>`}</div>` : ''}
-                  ${ai.rated === 'N' ? ibBtn(ai) : ''}</div>`}
-            ${rpBox()}
+            ${body}
           </div>
         </aside>`;
       }

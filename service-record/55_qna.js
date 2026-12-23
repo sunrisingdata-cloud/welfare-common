@@ -379,7 +379,7 @@ var QN_IB_MSG = {
   DUP: '이미 보낸 글입니다.', ERR: '건의함에 문제가 있어 보내지 못했습니다. 잠시 뒤 다시 해 주세요.'
 };
 var QN_IB_FAIL = '보내지 못했습니다. 잠시 뒤 다시 해 주세요.';
-var QN_IB_EXPIRED = "시간이 지나 보낼 수 없습니다. 아래 '제안·오류 신고' 칸에 적어 주세요.";
+var QN_IB_EXPIRED = "시간이 지나 보낼 수 없습니다. '제안·오류 신고'에 적어 주세요.";
 function _qnInbox_() {
   var url = String(_prop_('QNA_INBOX_URL') || '').trim(), key = String(_prop_('QNA_INBOX_KEY') || '').trim();
   if (!url || !key) return null;

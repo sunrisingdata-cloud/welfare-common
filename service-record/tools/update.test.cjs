@@ -87,13 +87,13 @@ const fresh = (extra) => {
   state.calls = []; state.put = null; state.vn = 6; state.depVer = null; Object.keys(props).forEach((k) => delete props[k]);
   state.active = state.deployer = 'boss@x.org'; state.admin = true; ctx.UPDATE_PUBKEY_N = N;
   const oldScopes = man.oauthScopes.filter((s) => !/script\.deployments/.test(s));
-  state.curFiles = man.files.map((f) => ({ name: f.name, type: f.type, source: f.name === '06_version' ? "var APP_VERSION = '0.1.0';" : f.name === 'appsscript' ? JSON.stringify({ timeZone: 'Asia/Tokyo', oauthScopes: oldScopes, webapp: { access: 'ANYONE', executeAs: 'USER_DEPLOYING' } }) : 'x' }));
+  state.curFiles = man.files.map((f) => ({ name: f.name, type: f.type, source: f.name === '06_version' ? "var APP_VERSION = '" + ctx.APP_VERSION + "';" : f.name === 'appsscript' ? JSON.stringify({ timeZone: 'Asia/Tokyo', oauthScopes: oldScopes, webapp: { access: 'ANYONE', executeAs: 'USER_DEPLOYING' } }) : 'x' }));
   if (extra) state.curFiles.push({ name: extra, type: 'SERVER_JS', source: 'y' });
 };
 
 // 상태 보기
 fresh(); let st = ctx.getUpdateStatus();
-eq([st.current, st.latest, st.newer, st.sigOk, st.isDeployer, st.addedScopes.length, st.extraFiles], ['0.1.0', '9.9.9', true, true, true, 1, []], '상태');
+eq([st.current, st.latest, st.newer, st.sigOk, st.isDeployer, st.addedScopes.length, st.extraFiles], [ctx.APP_VERSION, '9.9.9', true, true, true, 1, []], '상태');
 fresh(); ctx.UPDATE_PUBKEY_N = ''; st = ctx.getUpdateStatus(); eq([st.keyMissing, st.sigOk, st.sigReason], [true, false, 'nokey'], '열쇠 없음 안내');
 fresh(); state.active = ''; st = ctx.getUpdateStatus(); eq([st.canView, !!st.error], [false, true], '이메일 비면 목록도 안 보임');
 fresh(); state.admin = false; throws(() => ctx.getUpdateStatus(), /최고관리자/, '최고관리자 아님');

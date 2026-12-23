@@ -256,7 +256,7 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
   });
   t('sendQnaInbox: 캐시 만료면 안내 문구·안 보냄', () => {
     const env = mkUnknown(); env.run('설정_질문답변시작()'); const a = ask(env); env.cache.delete('qnown:' + a.logId);
-    const r = J(env, 'sendQnaInbox(' + JSON.stringify(a.logId) + ')'); assert.strictEqual(r.success, false); assert.strictEqual(r.message, "시간이 지나 보낼 수 없습니다. 아래 '제안·오류 신고' 칸에 적어 주세요."); assert.strictEqual(env.ib.length, 0);
+    const r = J(env, 'sendQnaInbox(' + JSON.stringify(a.logId) + ')'); assert.strictEqual(r.success, false); assert.strictEqual(r.message, "시간이 지나 보낼 수 없습니다. '제안·오류 신고'에 적어 주세요."); assert.strictEqual(env.ib.length, 0);
   });
   t('sendQnaInbox: 없는 기록ID·엉뚱한 형식·로그인 안 함', () => {
     const env = mkIb(); assert.strictEqual(J(env, 'sendQnaInbox("QL-aaaaaaaaaaaa")').success, false); assert.strictEqual(J(env, 'sendQnaInbox("../x")').success, false); assert.strictEqual(env.ib.length, 0);
@@ -303,6 +303,11 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
     ['sendQnaInbox', 'previewQnaReport', 'sendQnaReport'].forEach(f => { assert.ok(auth.includes("'" + f + "'"), f); assert.ok(new RegExp(f + ': true').test(auth), f); assert.ok(html.includes("'" + f + "'"), f); });
     const seg = html.slice(html.indexOf('_renderQa() {'), html.indexOf('_qmState()'));
     assert.ok(/qa\.inbox/.test(seg) && /<select/.test(seg) && /제안·오류 신고/.test(seg) && /건의함에 보내기/.test(seg) && /미리 보기/.test(seg));
+  });
+  t('검색어는 AI 질문으로 가지 않음', () => {
+    const a = html.indexOf('_qaPreview() {'), b = html.indexOf('_qaRate(v) {'), seg = html.slice(a, b);
+    assert.ok(a > 0 && b > a && /qa\.ask/.test(seg) && !/qa\.q\b/.test(seg));
+    assert.strictEqual(html.split("'askQna'").length, 2); assert.strictEqual(html.split("'previewQna'").length, 2);
   });
 }
 

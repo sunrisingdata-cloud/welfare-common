@@ -11,7 +11,7 @@
 - 데이터: `데이터_SS_ID` 한 파일에 회원·프로그램·일지·ISP 등 전부. 직원명부는 스크립트 속성 `ERP_SS_ID` 로 지정(기본값 없음).
 - 컬럼은 열 번호가 아니라 1행 제목으로 찾는다(`_rows_`, `_headerMap_` in `01_lib.js`).
 - 기관 유형 기본값은 `standard`(`99_main.js` `_INST_PROFILES_`).
-- 직원용 Q&A 안내문은 `docs/staff-guide.md`·`docs/qna-faq-seed.md` → `node tools/gen-qna-guide.cjs` 로 `56_qna_guide.js` 를 만든다.
+- 직원용 Q&A 안내문은 `docs/staff-guide.md`·`docs/qna-faq-seed.md` → `node tools/gen-qna-guide.cjs` 로 `56_qna_guide.js` 를 만든다. 도움말·질문 창은 한 번에 한 단계만(`qa.step`: find·ask·check·answer·report), 검색어(`qa.q`)는 AI 질문(`qa.ask`)으로 보내거나 미리 채우지 않는다.
 
 ## 앱 안 업데이트 (06_version.js · 07_update.js · 08_migrate.js, 화면: 설정 › 업데이트)
 - 방식: GitHub raw 의 `dist/manifest.json` + `dist/manifest.sig`(RSA-SHA256 서명) → 앱에 든 공개 열쇠(`UPDATE_PUBKEY_N`)로 목록 서명 확인 → 파일 지문(SHA-256) 확인 → Apps Script API 로 코드 교체·새 버전·웹앱 배포 이동. 자동 적용 없음. 업데이트·되돌리기는 앱을 배포한 계정 본인만, 목록 보기는 최고관리자.
