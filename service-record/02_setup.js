@@ -18,7 +18,7 @@ function _dataSsName_() {
 }
 
 function 설정_스프레드시트생성() {
-  _requireSuperAdmin_();
+  _bootstrapAdmin_();
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('데이터_SS_ID');
   var msg;
@@ -47,7 +47,7 @@ function 설정_스프레드시트생성() {
 
 // 특정 파일을 통합 데이터 파일로 지정할 때
 function 설정_ID수동(데이터_SS_ID) {
-  _requireSuperAdmin_();
+  _bootstrapAdmin_();
   var p = PropertiesService.getScriptProperties();
   if (데이터_SS_ID) p.setProperty('데이터_SS_ID', 데이터_SS_ID);
   return 설정_점검();
