@@ -214,6 +214,33 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
   const unk = () => ({ code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: '없음', found: false, refs: [] }) }] }, finishReason: 'STOP' }] } });
   const mkUnknown = (o, ir) => { const env = mkIb(Object.assign({}, o), ir); const f = env.ctx.UrlFetchApp.fetch; env.ctx.UrlFetchApp.fetch = (url, opt) => { if (url === URL_) return f(url, opt); const r = unk(); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(r.body) }; }; env.run('0'); env.calls.length = 0; return env; };
 
+  // 답 돌려받기·AI 실패 기록(2026-12-23)
+  t('AI 실패: 가린 질문을 AI실패 로 남기고 건의함에 보낼 수 있음', () => {
+    const env = mkIb(); const f = env.ctx.UrlFetchApp.fetch; env.ctx.UrlFetchApp.fetch = (url, opt) => url === URL_ ? f(url, opt) : { getResponseCode: () => 503, getContentText: () => '{}' };
+    const a = ask(env); assert.strictEqual(a.success, false); assert.ok(a.logId); assert.strictEqual(logRows(env)[0][4], 'AI실패'); assert.ok(!JSON.stringify(logRows(env)).includes('박지원'));
+    const r = J(env, 'sendQnaInbox(' + JSON.stringify(a.logId) + ')'); assert.strictEqual(r.success, true); assert.strictEqual(r.src, a.logId);
+  });
+  t('AI 키가 없어도 건의함이 있으면 질문을 남기고 이어 줌, 둘 다 없으면 예전 안내', () => {
+    const env = mkEnv({ props: { QNA_INBOX_URL: URL_, QNA_INBOX_KEY: KEY } }); const pv = J(env, 'previewQna("월별기록 어디서 써요")'); assert.strictEqual(pv.ready, true); assert.strictEqual(pv.ai, false);
+    const a = ask(env, '월별기록 어디서 써요'); assert.strictEqual(a.found, false); assert.ok(a.logId); assert.strictEqual(env.calls.length, 0);
+    const e2 = mkEnv({ props: {} }); assert.strictEqual(J(e2, 'previewQna("월별기록 어디서 써요")').ready, false); assert.ok(/준비되지/.test(ask(e2, '월별기록 어디서 써요').message));
+  });
+  t('getQnaAnswers: 접수ID·원기록ID 만 보내고 물어본 것의 답만 돌려줌', () => {
+    const env = mkIb({}, () => ({ code: 200, body: { ok: true, items: [{ id: 'IB-261210-001', answer: 'ISP › 월별기록에서 씁니다.', at: '2026-12-24' }, { id: 'IB-261210-009', answer: '남의 답' }] } }));
+    const r = J(env, 'getQnaAnswers([{ id: "IB-261210-001", src: "QL-000000000001" }, { id: "x", src: "y" }])');
+    assert.deepStrictEqual(r.items, [{ id: 'IB-261210-001', answer: 'ISP › 월별기록에서 씁니다.', at: '2026-12-24' }]);
+    assert.deepStrictEqual(env.ib[0].items, [{ id: 'IB-261210-001', src: 'QL-000000000001' }]); assert.deepStrictEqual(Object.keys(env.ib[0]).sort(), ['inst', 'items', 'key', 'op']);
+    assert.strictEqual(J(mkIb({}, () => ({ code: 200, body: 'html' })), 'getQnaAnswers([{ id: "IB-261210-001", src: "QL-000000000001" }])').success, false);
+  });
+  t('getQnaFaq: 시트가 없으면 시작 FAQ 를 스스로 넣고, 두 번째는 시트를 다시 고치지 않음', () => {
+    const e = makeEnv({ owner: false }); assert.strictEqual(J(e, 'getQnaFaq()').items.length, SEED_N); assert.ok(e.sheets['질문기록']);
+    const R = e.sheets['자주묻는질문'].rows; R[1][5] = '바뀐 답'; e.run('_qnDropCache_()'); assert.strictEqual(J(e, 'getQnaFaq()').items[0].a, '바뀐 답');
+  });
+  t('화면: 내가 보낸 글은 찾기 첫 화면에만, 보낸 글 이름에 검색어(qa.q)를 쓰지 않음', () => {
+    const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+    assert.strictEqual(h.split('this._qaMineBox()').length - 1, 1); assert.ok(/q\.length < 2 \? this\._qaMineBox\(\)/.test(h));
+    const m = h.match(/this\._qaMineAdd\(r, '질문', [^;]*;/); assert.ok(m); assert.ok(!/qa\.q\b/.test(m[0]));
+  });
   t('init: 속성 둘 다 있어야 inbox true', () => {
     assert.strictEqual(J(mkEnv(), 'getQnaFaq()').inbox, true);
     assert.strictEqual(J(makeEnv({ owner: true }), 'getQnaFaq()').inbox, false);

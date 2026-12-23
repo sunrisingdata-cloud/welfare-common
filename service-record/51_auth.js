@@ -156,7 +156,7 @@ var _RPC_ALLOW_LIST_ = [
   // 사업 계획서·평가서(87_plan_eval.js, 2026-12-03) — 읽기 함수는 get…/download… 로 시작해 _RPC_READ_RE_ 에 걸린다
   'getPlanEvalConfig', 'getPlanEvals', 'getPlanEval', 'getPlanEvalHistory', 'savePlanEval', 'createPlanEvalVersion', 'uploadPlanEvalFile', 'removePlanEvalFile', 'downloadPlanEvalFile', 'actPlanEvalApproval', 'extractPlanEvalFromFile', 'extractPlanEvalFromUpload', 'summarizePrevEval', 'setActAs',
   // 직원 도움말·질문(55_qna.js, 2026-12-09)
-  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog',
+  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'getQnaAnswers', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog',
   // 설정
   '설정_주소',
   // 앱 안 업데이트(07_update.js)
@@ -211,7 +211,7 @@ function rpc(token, fn, args) {
 var _RPC_READ_RE_ = /^(get|list|load|search|find|fetch|lookup|count|query|peek|preview|auth|whoami|status|check|download)/i;
 // 이름은 읽기(get… 등)지만 시트에 값을 쓰는 요청 — 읽기 기억을 켜지 않는다(2026-12-11 점검: 저장·계산값 기록·PDF 주소 기록 등)
 var _RPC_NOMEMO_ = { getOrCreateFreeTextProgram: true, checkMemberUpload: true, getMyDashboard: true, getInsightBoard: true, getInsightWidgetResult: true,
-  downloadJournalPdf: true, downloadJournalPdfBatch: true, getPlanEvals: true, getMemberCategories: true, getAnnualList: true };
+  downloadJournalPdf: true, downloadJournalPdfBatch: true, getPlanEvals: true, getMemberCategories: true, getAnnualList: true, getQnaFaq: true };
 
 // ── 로그인 화면용 ───────────────────────────────────────────────────────────
 // 가드 없음 — 로그인하기 전에 불러야 하는 함수다. 직원 이름·소속만 내보내고

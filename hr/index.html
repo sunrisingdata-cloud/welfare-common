@@ -1322,6 +1322,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
 
       // 내 역할(getMyRole)에 따라 시작한다 — admin(회계·마스터 관리자): 전체, staff(행정담당자): 인사·근태·휴가 화면만, 그 밖: 접근 불가 안내
       firstUpdated() {
+        setTimeout(() => this._qaMineCheck(), 20000);          // 보낸 글의 답이 왔는지 한 번(기다리는 글이 있을 때만 부른다)
         srRun()
           .withSuccessHandler((role) => {
             this.myRole = role || '';
@@ -4699,10 +4700,40 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       // ── 직원 도움말·질문 (2026-12-09, 서버 56_qna.js) ─────────────────────────────────────────────────────────
       //   왼쪽 메뉴 맨 아래 [도움말·질문] → 지금 화면 위에 오른쪽 패널(닫으면 쓰던 화면 그대로). FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾고, 없으면 [AI에게 묻기].
       //   답은 글자로만 그린다(HTML 로 넣지 않는다). 기록(logQnaFaqHit·rateQna)은 뒤에서 조용히 보내며 실패해도 화면에 영향이 없다. 직원 화면 미리보기에서는 기록하지 않는다.
+      // 내가 보낸 글(2026-12-23): 접수번호와 답은 이 브라우저에만 둔다(서버·시트에는 누가 보냈는지 남기지 않는다). 최근 20건·90일.
+      _qaMine() {
+        const qa = this._qaState();
+        if (!qa.mine) { let m = []; try { m = JSON.parse(localStorage.getItem('hr_qna_mine') || '[]'); } catch (e) {} const cut = Date.now() - 90 * 86400000; qa.mine = (Array.isArray(m) ? m : []).filter(x => x && x.id && x.src && x.ts > cut).slice(0, 20); }
+        return qa.mine;
+      }
+      _qaMineSave() { try { localStorage.setItem('hr_qna_mine', JSON.stringify(this._qaMine().slice(0, 20))); } catch (e) {} this.requestUpdate(); }
+      _qaMineAdd(r, kind, text) {
+        if (!r || !r.success || !r.id || !r.src) return;
+        this._qaState().mine = [{ id: r.id, src: r.src, kind, text: String(text || '').slice(0, 80), ts: Date.now() }, ...this._qaMine()].slice(0, 20); this._qaMineSave();
+      }
+      _qaMineCheck() {
+        const qa = this._qaState(), wait = this._qaMine().filter(x => !x.a).map(x => ({ id: x.id, src: x.src }));
+        if (!wait.length || qa.mineBusy) return;
+        qa.mineBusy = true;
+        const done = r => { qa.mineBusy = false; ((r && r.items) || []).forEach(a => { const m = this._qaMine().find(x => x.id === a.id); if (m) { m.a = a.answer; m.at = a.at; m.isNew = true; } }); this._qaMineSave(); };
+        if (window.__srPreview) { qa.mineBusy = false; return; }
+        if (window.srQuiet) window.srQuiet();
+        srRun().withSuccessHandler(done).withFailureHandler(() => done(null)).getQnaAnswers(wait);
+      }
+      _qaMineNew() { return this._qaMine().filter(x => x.isNew).length; }
+      _qaMineOpen(m) { const qa = this._qaState(); qa.mineId = qa.mineId === m.id ? '' : m.id; if (m.isNew && qa.mineId) { m.isNew = false; this._qaMineSave(); } this.requestUpdate(); }
+      _qaMineBox() {
+        const qa = this._qaState(), list = this._qaMine(); if (!list.length) return '';
+        return html`<div class="qa-grp"><div class="qa-lab">내가 보낸 글</div>
+          ${list.map(m => html`<div class="qa-faq"><button type="button" class="qa-q" aria-expanded=${qa.mineId === m.id ? 'true' : 'false'} @click=${() => this._qaMineOpen(m)}>${m.a ? (m.isNew ? '새 답 · ' : '답 · ') : '확인 중 · '}${m.text || m.kind}</button>
+            ${qa.mineId === m.id ? html`<div class="qa-a">${m.a || '아직 답이 없습니다. 답이 오면 여기에 보입니다.'}</div>${m.at ? html`<div class="qa-sub">${m.at} · 접수 ${m.id}</div>` : ''}` : ''}</div>`)}
+          <div class="qa-sub">이 컴퓨터의 이 브라우저에서 보낸 글만 90일 동안 보입니다.</div></div>`;
+      }
       _qaState() { return this.qa || (this.qa = { open: false, q: '', faqs: null, faqErr: '', faqLoading: false, openId: '', logged: {}, ai: null, aiBusy: false, inbox: false, rep: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
       _qaToggle() {
         const qa = this._qaState(); qa.open = !qa.open;
         if (qa.open && !qa.faqs && !qa.faqLoading) this._qaLoadFaq();
+        if (qa.open) this._qaMineCheck();
         this.requestUpdate();
         if (qa.open) this.updateComplete.then(() => { const t = this.shadowRoot.querySelector('.qa-panel textarea'); if (t) t.focus(); });
       }
@@ -4751,7 +4782,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         const qa = this._qaState(), ai = qa.ai; if (!ai || !ai.logId || (ai.ib && (ai.ib.busy || ai.ib.ok))) return;
         const id = ai.logId, set = v => { if (qa.ai && qa.ai.logId === id) qa.ai = { ...qa.ai, ib: v }; this.requestUpdate(); };
         set({ busy: true });
-        srRun().withSuccessHandler(r => set({ ok: !!(r && r.success), msg: (r && r.message) || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }))
+        srRun().withSuccessHandler(r => { this._qaMineAdd(r, '질문', ai.sent || qa.q); set({ ok: !!(r && r.success), msg: (r && r.message) || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }); })
           .withFailureHandler(e => set({ msg: (e && e.message) || '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' })).sendQnaInbox(id);
       }
       _qaRepPreview() {
@@ -4763,15 +4794,15 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       _qaRepSend() {
         const qa = this._qaState(), rp = qa.rep; if (rp.busy || !rp.pv || !rp.pv.success) return;
         rp.busy = true; this.requestUpdate();
-        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { rp.text = ''; rp.pv = null; } this.requestUpdate(); };
+        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { this._qaMineAdd(rp.res, rp.kind, rp.pv && rp.pv.text); rp.text = ''; rp.pv = null; } this.requestUpdate(); };
         srRun().withSuccessHandler(done).withFailureHandler(e => done({ success: false, message: (e && e.message) || '' })).sendQnaReport(rp.text, rp.kind, this._qaScreen().text);
       }
       _renderQa() {
         const qa = this.qa; if (!qa || !qa.open) return '';
         const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names) : [], ai = qa.ai;
-        const ibOn = qa.inbox && ai && ai.success && ai.logId && (!ai.found || ai.rated === 'N'), ib = (ai && ai.ib) || {}, rp = qa.rep;
+        const ibOn = qa.inbox && ai && ai.logId && (!ai.found || ai.rated === 'N'), ib = (ai && ai.ib) || {}, rp = qa.rep;
         const ibBox = !ibOn ? '' : ib.ok ? html`<div class="qa-sent">${ib.msg}</div>`
-          : html`<div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${ib.busy} @click=${() => this._qaSendInbox()}>${ib.busy ? '보내는 중…' : '건의함에 보내기'}</button>${ib.msg ? html`<span class="qa-sub">${ib.msg}</span>` : html`<span class="qa-sub">담당자가 보고 FAQ·공지로 답합니다. 가린 질문 글만 갑니다.</span>`}</div>`;
+          : html`<div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${ib.busy} @click=${() => this._qaSendInbox()}>${ib.busy ? '보내는 중…' : '건의함에 보내기'}</button>${ib.msg ? html`<span class="qa-sub">${ib.msg}</span>` : html`<span class="qa-sub">담당자가 보고 답합니다. 가린 질문 글만 갑니다.</span>`}</div>`;
         const repBox = !qa.inbox ? '' : html`<div class="qa-rep"><div class="qa-lab">제안·오류 신고</div>
             <div class="qa-warn">다른 사람의 이름·개인정보는 쓰지 마세요. 화면 이름과 날짜로 적어 주세요.</div>
             <label class="qa-sub">종류 <select aria-label="종류" .value=${rp.kind} @change=${e => { rp.kind = e.target.value; this.requestUpdate(); }}><option value="제안" ?selected=${rp.kind === '제안'}>제안</option><option value="오류" ?selected=${rp.kind === '오류'}>오류</option></select></label>
@@ -4812,6 +4843,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
                   ${ai.logId ? html`<div class="qa-rate">${ai.rated ? (ai.rated === 'Y' ? '도움이 됐다고 남겼습니다. 고맙습니다.' : '도움이 안 됐다고 남겼습니다. 담당자가 살펴봅니다.')
                     : html`<span>도움이 됐나요?</span><button type="button" class="btn btn-outline btn-sm" @click=${() => this._qaRate('Y')}>도움됨</button><button type="button" class="btn btn-outline btn-sm" @click=${() => this._qaRate('N')}>안 됨</button>`}</div>` : ''}</div>`}
             ${ibBox}
+            ${this._qaMineBox()}
             ${repBox}
           </div>
         </aside>`;
@@ -4873,13 +4905,13 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         }
         const opt = (v, cur) => html`<option value=${v} ?selected=${cur === v}>${v || '전체'}</option>`;
         return html`<div>${head}${note}
-          <div class="qm-filters"><label class="qm-l" style="margin:0">처리<select @change=${e => { qm.proc = e.target.value; qm.logs = null; this._qmLoadLog(); }}>${['', 'FAQ', 'AI답', 'AI모름', '차단'].map(v => opt(v, qm.proc))}</select></label>
+          <div class="qm-filters"><label class="qm-l" style="margin:0">처리<select @change=${e => { qm.proc = e.target.value; qm.logs = null; this._qmLoadLog(); }}>${['', 'FAQ', 'AI답', 'AI모름', 'AI실패', '차단'].map(v => opt(v, qm.proc))}</select></label>
             <label class="qm-l" style="margin:0">상태<select @change=${e => { qm.state = e.target.value; qm.logs = null; this._qmLoadLog(); }}>${['', '새로', 'FAQ로 옮김', '버림', '없음'].map(v => opt(v, qm.state))}</select></label>
             <button class="btn btn-outline btn-sm" @click=${() => { qm.logs = null; this._qmLoadLog(); }}>새로고침</button><span class="qm-sub">최근 500개까지</span></div>
           <div class="db-card"><div style="overflow-x:auto"><table class="my-list lt"><thead><tr><th>일시</th><th>화면</th><th>질문</th><th>처리</th><th>AI 답</th><th>도움됨</th><th>상태</th><th></th></tr></thead><tbody>
             ${qm.logs.length ? qm.logs.map(l => html`<tr><td style="white-space:nowrap">${l.at}</td><td class=${l.screen.length > 24 ? 'l' : ''}>${l.screen}</td><td class="l" style="min-width:170px">${l.q}</td><td>${l.proc}</td>
               <td class="l" style="min-width:230px">${l.ai ? html`<div class="qm-clip">${l.ai}</div>` : ''}</td><td>${l.helpful === 'Y' ? '도움됨' : l.helpful === 'N' ? '안 됨' : ''}</td><td>${l.state}</td>
-              <td style="white-space:nowrap">${(l.proc === 'AI답' || l.proc === 'AI모름') && l.state !== 'FAQ로 옮김' ? html`<button class="btn btn-outline btn-sm" ?disabled=${qm.busy} @click=${() => this._qmPromote(l)}>FAQ로 옮기기</button> ` : ''}
+              <td style="white-space:nowrap">${['AI답', 'AI모름', 'AI실패'].includes(l.proc) && l.state !== 'FAQ로 옮김' ? html`<button class="btn btn-outline btn-sm" ?disabled=${qm.busy} @click=${() => this._qmPromote(l)}>FAQ로 옮기기</button> ` : ''}
                 ${l.state === '버림' ? html`<button class="btn btn-ghost btn-sm" ?disabled=${qm.busy} @click=${() => this._qmSetState(l, '새로')}>되돌리기</button>`
                   : l.state !== 'FAQ로 옮김' ? html`<button class="btn btn-ghost btn-sm" ?disabled=${qm.busy} @click=${() => this._qmSetState(l, '버림')}>버림</button>` : ''}</td></tr>`)
               : html`<tr><td colspan="8" class="empty">기록이 없습니다.</td></tr>`}</tbody></table></div></div></div>`;
@@ -6289,7 +6321,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
             </div>
             <div class="nav-list">${this._renderNav()}</div>
             ${this._renderPreviewPick()}
-            <div class="side-foot"><button type="button" class="side-help" aria-label="도움말·질문 열기" @click=${() => this._qaToggle()}>도움말·질문</button>버전 ${(this.orgProfile && this.orgProfile.version) || "-"}${this._ed() === "slack" ? " · 슬랙 결재" : ""}<br><span style="opacity:.72">최신 주소만 사용</span></div>
+            <div class="side-foot"><button type="button" class="side-help" aria-label="도움말·질문 열기" @click=${() => this._qaToggle()}>도움말·질문${this._qaMineNew() ? ` (새 답 ${this._qaMineNew()})` : ''}</button>버전 ${(this.orgProfile && this.orgProfile.version) || "-"}${this._ed() === "slack" ? " · 슬랙 결재" : ""}<br><span style="opacity:.72">최신 주소만 사용</span></div>
           </nav>
 
           <main class="main-content">

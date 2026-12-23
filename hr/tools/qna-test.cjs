@@ -156,8 +156,8 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
   // 횟수
   t('하루 한 사람 10번, 11번째는 거절', () => { const e = makeEnv({ master: true, hr: true, props: { QNA_AI_KEY: 'k' } }); let last; for (let i = 0; i < 11; i++) last = J(e, 'askQna("연차 질문 ' + i + '", "홈")'); assert.strictEqual(e.calls.length, 10); assert.strictEqual(last.success, false); assert.ok(/10번/.test(last.message)); });
   // 오류
-  t('AI 오류 429 → 바쁨 안내, 기록 없음, 키·질문이 오류 로그에 없음', () => { const e = makeEnv({ master: true, props: { QNA_AI_KEY: 'sk-secret' }, reply: () => ({ code: 429, body: { error: { status: 'RESOURCE_EXHAUSTED', message: 'slow' } } }) });
-    const o = J(e, 'askQna("비밀 질문 연차", "홈")'); assert.strictEqual(o.success, false); assert.ok(/바쁩/.test(o.message)); assert.strictEqual(logRows(e).length, 0); assert.ok(!e.logs.join('').includes('sk-secret') && !e.logs.join('').includes('비밀 질문')); });
+  t('AI 오류 429 → 바쁨 안내, AI실패 로 기록, 키·질문이 오류 로그에 없음', () => { const e = makeEnv({ master: true, props: { QNA_AI_KEY: 'sk-secret' }, reply: () => ({ code: 429, body: { error: { status: 'RESOURCE_EXHAUSTED', message: 'slow' } } }) });
+    const o = J(e, 'askQna("비밀 질문 연차", "홈")'); assert.strictEqual(o.success, false); assert.ok(/바쁩/.test(o.message)); assert.strictEqual(logRows(e)[0][4], 'AI실패'); assert.ok(!e.logs.join('').includes('sk-secret') && !e.logs.join('').includes('비밀 질문')); });
   t('재직 직원이 아니면 askQna 막힘', () => assert.throws(() => makeEnv({ noStaff: true }).run('askQna("연차", "홈")'), /재직/));
   // rateQna
   t('rateQna: 도움됨 한 번만(두 번째는 그대로), N 이면 상태 새로', () => {
@@ -267,6 +267,22 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
   const inboxCalls = e => e.calls.filter(c => c.url === URL);
   const ask = (e, q, scr) => J(e, 'askQna(' + JSON.stringify(q || '연차 어디서 봐요') + ', ' + JSON.stringify(scr || '홈') + ')');
 
+  // 답 돌려받기·AI 실패 기록(2026-12-23)
+  t('AI 실패: 가린 질문을 AI실패 로 남기고 건의함에 보낼 수 있음', () => {
+    const e = mk({ reply: (n, url) => (url === URL ? { code: 200, body: { ok: true, id: 'IB-261210-001' } } : { code: 503, body: {} }) }), o = ask(e, '김철수 과장 연차 어디서 봐요');
+    assert.strictEqual(o.success, false); assert.ok(o.logId); assert.strictEqual(logRows(e)[0][4], 'AI실패'); assert.ok(!JSON.stringify(logRows(e)).includes('김철수'));
+    const r = J(e, 'sendQnaInbox(' + JSON.stringify(o.logId) + ')'); assert.strictEqual(r.success, true); assert.strictEqual(r.src, o.logId);
+  });
+  t('AI 키가 없어도 건의함이 있으면 질문을 남기고 이어 줌', () => {
+    const e = mk({ props: { QNA_INBOX_URL: URL, QNA_INBOX_KEY: KEY } }), o = ask(e); assert.strictEqual(o.found, false); assert.ok(o.logId); assert.strictEqual(e.calls.length, 0);
+    assert.ok(/준비되지/.test(ask(mk({ props: {} })).message));
+  });
+  t('getQnaAnswers: 접수ID·원기록ID 만 보내고 물어본 것의 답만 돌려줌', () => {
+    const e = mk({}, true, { code: 200, body: { ok: true, items: [{ id: 'IB-261210-001', answer: '근태 › 휴가에서 봅니다.', at: '2026-12-24' }, { id: 'IB-261210-009', answer: '남의 답' }] } });
+    const r = J(e, 'getQnaAnswers([{ id: "IB-261210-001", src: "QL-000000000001" }, { id: "x", src: "y" }])');
+    assert.deepStrictEqual(r.items, [{ id: 'IB-261210-001', answer: '근태 › 휴가에서 봅니다.', at: '2026-12-24' }]);
+    const b = inboxCalls(e)[0].body; assert.deepStrictEqual(b.items, [{ id: 'IB-261210-001', src: 'QL-000000000001' }]); assert.deepStrictEqual(Object.keys(b).sort(), ['inst', 'items', 'key', 'op']);
+  });
   t('건의함 켜짐 표시: 주소·키 둘 다 있을 때만(주소는 https)', () => {
     assert.strictEqual(J(mk(), 'getQnaFaq()').inbox, true);
     assert.strictEqual(J(mk({ props: { QNA_INBOX_URL: URL } }), 'getQnaFaq()').inbox, false);
