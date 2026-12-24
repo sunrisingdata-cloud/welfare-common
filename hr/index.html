@@ -1827,8 +1827,8 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
             <div class="form-section">
               <h4>기본 정보</h4>
               <div class="form-group">
-                <label>직원ID ${this.employmentMode === 'detail' ? '' : '(자동생성)'}</label>
-                <input type="text" .value="${this.formData.id}" @change="${(e) => this._updateFormData('id', e.target.value)}" ?disabled="${this.employmentMode !== 'detail'}">
+                <label>직원ID ${this.employmentMode === 'detail' ? '(바꿀 수 없음)' : '(자동생성)'}</label>
+                <input type="text" .value="${this.formData.id}" disabled>
               </div>
               <div class="form-group">
                 <label>이름 *</label>
