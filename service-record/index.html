@@ -7142,7 +7142,7 @@
         const first = aoa[1], g = h => (h in col ? String(first[col[h]] == null ? '' : first[col[h]]).trim() : '');
         const 신원 = { 성명: g('성명'), 성별: g('성별'), 생년월일: g('생년월일'), 휴대전화: g('휴대전화번호'), 회원번호: g('회원번호') };
         const rangeCols = []; hdr.forEach((h, i) => { const m = h.match(/^(.+) 표준범위 (하한|상한)/); if (m && m[1] !== '소아비만도') rangeCols.push([m[1] === '체지방' ? '체지방량' : m[1], m[2], i]); });
-        const rows = [];
+        const rows = [], 사람 = new Set();
         for (let r = 1; r < aoa.length; r++) {
           const line = aoa[r]; if (!line || line.every(x => x === '' || x == null)) continue;
           const o = { 표준범위: {}, 상세: {} };
@@ -7152,8 +7152,11 @@
           const lo = {}, hi = {}; rangeCols.forEach(([k, s, i]) => { const n = num(line[i]); if (n !== '') (s === '하한' ? lo : hi)[k] = n; });
           Object.keys(lo).forEach(k => { if (hi[k] != null) o.표준범위[k] = [lo[k], hi[k]]; });
           if (!o.측정일시) continue;
+          사람.add(['성명', '회원번호', '생년월일', '성별'].map(h => (h in col ? String(line[col[h]] == null ? '' : line[col[h]]).trim() : '')).join('|'));
           rows.push(o);
         }
+        // 여러 사람이 섞인 파일을 한 회원에게 저장하면 남의 측정값이 들어가므로 막는다(이름은 오류 문구에 넣지 않는다).
+        if (사람.size > 1) throw new Error('이 파일에는 여러 사람의 측정 기록이 들어 있어 저장하지 않았습니다. 인바디 PC에서 이 회원 한 명만 골라 내려받은 파일을 올려 주세요.');
         if (!rows.length) throw new Error('읽을 수 있는 측정 기록이 없습니다(검사일시를 읽지 못했습니다).');
         return { 신원, rows };
       }

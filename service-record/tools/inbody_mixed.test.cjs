@@ -1,0 +1,21 @@
+// node tools/inbody_mixed.test.cjs — 회원별 인바디 올리기: 여러 사람이 섞인 파일은 막는지 시험(index.html _inbodyParse)
+const fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const body = src.slice(src.indexOf('get _INBODY_FLAT()'), src.indexOf('_inbodyPick(e) {')) + src.slice(src.indexOf('_inbodyParse(buf) {'), src.indexOf('_inbodySave() {'));
+let aoa;
+const XLSX = { read: () => ({ SheetNames: ['a'], Sheets: { a: {} } }), utils: { sheet_to_json: () => aoa } };
+const o = new Function('XLSX', 'return new (class {' + body + '})()')(XLSX);
+const H = ['1. 성명', '2. 회원번호', '4. 생년월일', '5. 성별', '14. 검사일시', '15. 체중'];
+const A = ['가', '1', '1990.01.02', 'F'], B = ['나', '2', '1980.03.04', 'M'];
+let fail = 0;
+const ok = (m, c) => { if (!c) { fail++; console.log('FAIL', m); } };
+const parse = (...rows) => { aoa = [H, ...rows]; try { return o._inbodyParse(); } catch (e) { return e.message; } };
+const T1 = ['2026.01.02 10:00:00', '50.1'], T2 = ['2026.02.02 10:00:00', '51'];
+ok('한 사람 두 번 측정', parse([...A, ...T1], [...A, ...T2]).rows.length === 2);
+ok('빈 줄은 무시', parse([...A, ...T1], ['', '', '', '', '', '']).rows.length === 1);
+const mixed = parse([...A, ...T1], [...B, ...T2]);
+ok('두 사람 막음', /여러 사람/.test(mixed)); ok('오류에 이름 없음', !/[가나] ?님|1990|1980/.test(mixed));
+ok('동명이인 막음', /여러 사람/.test(parse([...A, ...T1], ['가', '2', '1970.01.01', 'F', ...T2])));
+ok('신원 빈 줄이 섞이면 막음', /여러 사람/.test(parse([...A, ...T1], ['', '', '', '', ...T2])));
+aoa = [H.slice(4), T1, T2]; ok('신원 열이 없는 파일은 예전대로', o._inbodyParse().rows.length === 2);
+console.log(fail ? fail + ' 실패' : '통과'); process.exit(fail ? 1 : 0);
