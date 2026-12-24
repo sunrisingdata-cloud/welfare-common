@@ -1096,6 +1096,9 @@
         .qa-body { flex: 1; overflow-y: auto; padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; } .qa-body > * { flex-shrink: 0; }
         .qa-warn { background: rgba(143,126,232,.14); color: #5b4bb5; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.6; }
         .qa-body textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 74px; line-height: 1.6; font: inherit; font-size: 14px; }
+        .qa-body .qa-find { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; }
+        .qa-back { align-self: flex-start; border: 0; background: transparent; padding: 6px 8px 6px 0; font: inherit; font-size: 13px; font-weight: 600; color: #4f618c; cursor: pointer; } .qa-back:hover { color: #1f2a4a; } .qa-back:disabled { opacity: .5; cursor: default; }
+        .qa-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid rgba(126,168,232,.25); padding-top: 12px; font-size: 13px; color: #4f618c; }
         .qa-sub { font-size: 12px; color: #64718c; line-height: 1.6; }
         .qa-faq { border-top: 1px solid rgba(126,168,232,.16); } .qa-body > .qa-faq { border: 0; border-radius: 12px; background: rgba(126,168,232,.08); }
         .qa-grp { border-radius: 12px; background: rgba(126,168,232,.08); overflow: hidden; } .qa-gh { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 0; background: transparent; padding: 11px 14px; font: inherit; font-size: 14px; font-weight: 700; color: #1f2a4a; cursor: pointer; } .qa-gh:hover { background: rgba(126,168,232,.12); } .qa-gh span::before { content: '▸'; display: inline-block; width: 1.1em; color: #7a88a8; } .qa-gh[aria-expanded=true] span::before { content: '▾'; } .qa-gh small { color: #7a88a8; font-size: 12px; font-weight: 600; }
@@ -1942,9 +1945,9 @@
         const e = t.방식 === '전자', q = c.요청, can = r.수정가능, open = can ? () => this._docsOpenAct(r, t.key) : null;
         if (c.수령일) return e && c.방식 === '전자' ? pill(ok, '✓ ' + md(c.수령일), open, '전자 제출' + (can ? ' · 눌러서 보기' : ''))
           : pill(ok, '✓ ' + md(c.수령일), can ? () => this._docsToggle(r, t.key, c) : null, '종이로 받음 · 눌러서 날짜 수정·취소');
-        if (!e) return pill(no, '미수령', can ? () => this._docsToggle(r, t.key, c) : null, can ? '눌러서 받은 날짜 적기' : '담당자·팀장·국장 이상만 체크할 수 있습니다');
+        if (!e) return pill(no, '미수령', can ? () => this._docsToggle(r, t.key, c) : null, can ? '눌러서 받은 날짜 적기' : '담당자·팀 책임자·상위 결재자만 체크할 수 있습니다');
         if (q && q.상태 === '대기') return pill(q.받는방식 === '패드' || q.문자상태 === '예약됨' ? progOn : prog, q.받는방식 === '패드' ? '패드로 받는 중' : '문자 ' + (q.문자상태 || '대기'), open, (q.받는방식 === '패드' ? '직원이 패드로 받는 중' : '문자 링크로 받는 중') + ' · 기한 ' + q.만료일 + (can ? ' · 눌러서 열기' : ''));
-        return pill(no, '미수령', open, can ? '눌러서 전자 제출 요청하기(또는 종이 체크)' : '담당자·팀장·국장 이상만 요청할 수 있습니다');
+        return pill(no, '미수령', open, can ? '눌러서 전자 제출 요청하기(또는 종이 체크)' : '담당자·팀 책임자·상위 결재자만 요청할 수 있습니다');
       }
       _docsOpenAct(row, key) {
         const c = row.서류[key], q = c.요청 || null, live = q && q.상태 === '대기';
@@ -2037,7 +2040,7 @@
           ${live && q.링크 ? html`<div style="margin-top:14px;padding-top:12px;border-top:1px solid #e3eaf8">
             <span style=${lab + ';margin-top:0'}>${q.받는방식 === '패드' ? '패드로 받기 — 패드에서 이 링크를 열어 회원에게 건네 주세요' : '문자로 보낼 링크'}</span>
             <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="docs-link" type="text" readonly .value=${q.링크} style="flex:1;min-width:220px" @focus=${e => e.target.select()}><button class="btn gho sm" @click=${() => this._docsCopy(q.링크)}>링크 복사</button></div>
-            ${q.받는방식 === '패드' ? html`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div id="docs-qr" style="width:168px;min-height:40px"></div><div class="muted" style="font-size:12.5px;line-height:1.7;flex:1;min-width:200px">패드 카메라로 QR을 비추면 같은 화면이 열립니다. 회원이 읽고 서명해 제출하면 이 칸이 자동으로 ✓ 가 됩니다.</div></div>` : html`<div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">문자는 서류 현황 위의 <b>문자 발송 파일</b>에서 한꺼번에 엑셀로 받아 문자나라 웹에 올려 예약합니다(관리자·행정담당자·국장 이상). 급하면 링크를 복사해 직접 보내도 됩니다. 받은 분은 로그인 없이 휴대폰에서 열어 작성합니다.</div>`}</div>` : ''}
+            ${q.받는방식 === '패드' ? html`<div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap"><div id="docs-qr" style="width:168px;min-height:40px"></div><div class="muted" style="font-size:12.5px;line-height:1.7;flex:1;min-width:200px">패드 카메라로 QR을 비추면 같은 화면이 열립니다. 회원이 읽고 서명해 제출하면 이 칸이 자동으로 ✓ 가 됩니다.</div></div>` : html`<div class="muted" style="font-size:12.5px;line-height:1.7;margin-top:8px">문자는 서류 현황 위의 <b>문자 발송 파일</b>에서 한꺼번에 엑셀로 받아 문자나라 웹에 올려 예약합니다(관리자·행정담당자·상위 결재자). 급하면 링크를 복사해 직접 보내도 됩니다. 받은 분은 로그인 없이 휴대폰에서 열어 작성합니다.</div>`}</div>` : ''}
           ${msg}</div>`;
       }
       // ── 문자 발송 파일(2026-11-25) — 문자나라가 앱스스크립트의 유동 IP 를 받아 주지 않아, 앱이 '번호 + 링크 든 내용' 엑셀을 만들고 직원이 문자나라 웹에 올려 예약한다 ──
@@ -2158,8 +2161,8 @@
         return html`
           <h1>필수 서류 수합 현황 <span class="muted" style="font-size:14px;font-weight:600">${d.보기범위 === 'own' ? '내 담당 회원' : d.보기범위 === 'team' ? (d.내팀 || '우리 팀') : '전체'}</span></h1>
           <div class="muted" style="margin:-8px 0 14px;line-height:1.7">
-            회원이 1년에 꼭 내야 하는 서류의 수령 여부입니다. 칸을 눌러 <b>받은 날짜</b>를 적어 주세요(담당자·그 팀 팀장·국장 이상·관리자). 기한은 <b>${d.기한.slice(5).replace('-', '월 ')}일</b>까지,
-            못 받은 서류는 ${md(d.알림.담당자)}(3월 첫째 월요일)에 담당자에게, ${md(d.알림.팀장)}(4월 첫째 월요일)에 팀장에게도 알림이 갑니다.
+            회원이 1년에 꼭 내야 하는 서류의 수령 여부입니다. 칸을 눌러 <b>받은 날짜</b>를 적어 주세요(담당자·그 팀 책임자·상위 결재자·관리자). 기한은 <b>${d.기한.slice(5).replace('-', '월 ')}일</b>까지,
+            못 받은 서류는 ${md(d.알림.담당자)}(3월 첫째 월요일)에 담당자에게, ${md(d.알림.팀장)}(4월 첫째 월요일)에 팀 책임자에게도 알림이 갑니다.
             <span style="display:block;font-size:12.5px"><b>가족협약서·개인정보동의서·재등록신청서</b>는 전자로 받습니다 — 칸을 눌러 <b>문자 / 패드</b> 중 어떻게 받을지 고르고 요청을 만들면, 제출되는 즉시 칸이 ✓ 로 바뀝니다(종이로 받았다면 같은 패널에서 체크). AI 활용 동의서는 전자 제출을 만들면 자동으로 채워집니다(그전에는 종이로 받은 것을 여기서 체크). 의뢰서는 주치의에게 받는 서류, 수급증명서는 수급자격이 있는 회원만 해당합니다. 주치의 편지는 올해 쓴 일지가 있으면 작성한 것으로 봅니다.</span></div>
           <div class="bar" style="flex-wrap:wrap;margin-bottom:12px">
             <select @change=${e => { this.docsYear = Number(e.target.value); this._loadMemberDocs(Number(e.target.value)); }}>${years.map(y => html`<option value=${y} ?selected=${d.year === y}>${y}년</option>`)}</select>
@@ -4514,7 +4517,7 @@
                 ${opts.sel.map(v => html`<option value=${v} ?selected=${d[k] === v}>${opts.selLabel ? opts.selLabel(v) : v}</option>`)}
               </select>` :
             opts.emp ? html`
-              <select ?disabled=${opts.disabled} title=${opts.disabled ? '담당자는 팀장이나 행정담당자만 바꿀 수 있습니다' : ''} @change=${e => this._setF(k, e.target.value)}>
+              <select ?disabled=${opts.disabled} title=${opts.disabled ? '담당자는 팀 책임자나 행정담당자만 바꿀 수 있습니다' : ''} @change=${e => this._setF(k, e.target.value)}>
                 <option value="">(미지정)</option>
                 ${emps.map(e => html`<option value=${e.직원ID} ?selected=${String(d[k]) === String(e.직원ID)}>${e.이름} (${e.팀 || '-'})</option>`)}
               </select>` :
@@ -4538,7 +4541,7 @@
               <span style="flex:1"></span>
               ${d.회원ID && (this.boot?.superAdmin || this.me?.행정담당자) ? html`<button class="btn gho" ?disabled=${this.saving} @click=${() => this._deleteMember(d.회원ID)}>삭제 (행정담당자)</button>` : ''}
               <button class="btn gho" @click=${() => this._closeForm()}>닫기</button>
-              ${d.회원ID && d._권한 && !d._권한.edit ? html`<span class="muted" style="font-size:12.5px">담당자·팀장·행정담당자만 고칠 수 있어요(보기만)</span>` : ''}
+              ${d.회원ID && d._권한 && !d._권한.edit ? html`<span class="muted" style="font-size:12.5px">담당자·팀 책임자·행정담당자만 고칠 수 있어요(보기만)</span>` : ''}
               <button class="btn pri" ?disabled=${this.saving || (d.회원ID && d._권한 && !d._권한.edit)} @click=${() => this._save()}>${this.saving ? '저장 중…' : '저장'}</button>
             </div>
             <div class="muted" style="margin:2px 0 6px;font-size:13px">회원기초정보 시트의 항목을 모두 입력할 수 있습니다. <b>* 표시는 새로 등록할 때 꼭 입력</b>해야 합니다(적응기간 회원 등록에 필요한 정보이며, 입력한 값은 초기면담에 자동으로 채워집니다. 없는 내용은 ‘없음’·‘해당 없음’으로 적으세요).</div>
@@ -6308,8 +6311,8 @@
         return true;
       }
       // 서명패드에 그려 둔 서명을 문서에 넣는다 — [서명 완료] 버튼 없이 저장·제출을 누를 때 한꺼번에 반영(2026-11-02). 너무 크면 false.
-      _flushSigPads() {
-        for (const id of ['sig-member', 'sig-staff']) {
+      _flushSigPads(ids = ['sig-member', 'sig-staff']) {
+        for (const id of ids) {
           const c = this.renderRoot?.getElementById?.(id) || this.shadowRoot?.getElementById(id), cb = this._sigCbs?.[id];
           if (!c || !cb || c.dataset.ink !== '1') continue;
           const url = c.toDataURL('image/png');
@@ -7139,7 +7142,7 @@
         const first = aoa[1], g = h => (h in col ? String(first[col[h]] == null ? '' : first[col[h]]).trim() : '');
         const 신원 = { 성명: g('성명'), 성별: g('성별'), 생년월일: g('생년월일'), 휴대전화: g('휴대전화번호'), 회원번호: g('회원번호') };
         const rangeCols = []; hdr.forEach((h, i) => { const m = h.match(/^(.+) 표준범위 (하한|상한)/); if (m && m[1] !== '소아비만도') rangeCols.push([m[1] === '체지방' ? '체지방량' : m[1], m[2], i]); });
-        const rows = [];
+        const rows = [], 사람 = new Set();
         for (let r = 1; r < aoa.length; r++) {
           const line = aoa[r]; if (!line || line.every(x => x === '' || x == null)) continue;
           const o = { 표준범위: {}, 상세: {} };
@@ -7149,8 +7152,11 @@
           const lo = {}, hi = {}; rangeCols.forEach(([k, s, i]) => { const n = num(line[i]); if (n !== '') (s === '하한' ? lo : hi)[k] = n; });
           Object.keys(lo).forEach(k => { if (hi[k] != null) o.표준범위[k] = [lo[k], hi[k]]; });
           if (!o.측정일시) continue;
+          사람.add(['성명', '회원번호', '생년월일', '성별'].map(h => (h in col ? String(line[col[h]] == null ? '' : line[col[h]]).trim() : '')).join('|'));
           rows.push(o);
         }
+        // 여러 사람이 섞인 파일을 한 회원에게 저장하면 남의 측정값이 들어가므로 막는다(이름은 오류 문구에 넣지 않는다).
+        if (사람.size > 1) throw new Error('이 파일에는 여러 사람의 측정 기록이 들어 있어 저장하지 않았습니다. 인바디 PC에서 이 회원 한 명만 골라 내려받은 파일을 올려 주세요.');
         if (!rows.length) throw new Error('읽을 수 있는 측정 기록이 없습니다(검사일시를 읽지 못했습니다).');
         return { 신원, rows };
       }
@@ -7532,6 +7538,7 @@
           this.icfAgEdit = { 응답: { ...r.원본, ...((a && a.응답) || {}) }, 이유: { ...((a && a.이유) || {}) }, 메모: (a && a.메모) || '', 합의일: (a && a.합의일) || (t => (r.점검일 && t < r.점검일 ? r.점검일 : t))(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)), 기준수정일시: (a && a.상태 === '작성중' && a.수정일시) || '', 회원서명: '', 회원서명방식: '', 서명불가사유: '', 서명불가사유_기타: '', 직원서명: '', 패드요청ID: '' };
           this.icfAgDirty = false;
           this.icfAgOnlyChanged = false; this.sigStaffRedo = false;
+          this.icfAgSign = !!(this.icfAgEdit.회원서명 || this.icfAgEdit.회원서명방식 === '불가');          // 서명 단계(2026-12-23): 조정이 끝나야 서명 칸이 열린다
           this.requestUpdate();
         }).catch(e => { this.icfAg = null; alert(e.message || String(e)); this.requestUpdate(); });
       }
@@ -7554,9 +7561,11 @@
         const sc = 유형 === '환경' ? this.icfAg?.척도환경 : this.icfAg?.척도능력, o = (sc || []).find(x => x.값 === Number(v));
         return o ? o.라벨 : String(v);
       }
+      // 내용이 바뀌면 아직 저장 안 된 화면 서명(칸에 그린 것)도 지운다 — 바뀐 내용에 옛 서명이 붙지 않게
+      _icfAgVoidInk() { const c = this.shadowRoot?.getElementById('sig-icfa-member'); if (c && c.dataset.ink === '1') { c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.ink = ''; } }
       _icfAgSet(key, v) {
-        const e = this.icfAgEdit; if (!e || this.icfAg?.합의?.상태 === '확정') return;
-        this.icfAgEdit = { ...e, 응답: { ...e.응답, [key]: v }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true;          // 내용이 바뀌면 받은 회원 서명은 다시 받는다
+        const e = this.icfAgEdit; if (!e || this.icfAg?.합의?.상태 === '확정' || this.icfAgSign) return;
+        this.icfAgEdit = { ...e, 응답: { ...e.응답, [key]: v }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk();          // 내용이 바뀌면 받은 회원 서명은 다시 받는다
         this.requestUpdate();
       }
       // 한 칸(능력 또는 환경의 긍정·부정) 줄
@@ -7579,7 +7588,7 @@
             ${changed ? html`<button type="button" class="btn gho" style="padding:2px 10px;font-size:12.5px" @click=${() => this._icfAgSet(k.key, mine)}>회원 답으로 되돌리기</button>` : html`<span style="font-size:12.5px;color:#25766f">그대로 합의</span>`}
           </div>
           ${changed ? html`<input type="text" maxlength="300" placeholder="합의 이유 (선택) — 함께 나눈 이야기를 한 줄로" style="width:100%;box-sizing:border-box;margin-top:7px"
-              .value=${e.이유?.[k.key] || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 이유: { ...this.icfAgEdit.이유, [k.key]: ev.target.value }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; }}>` : ''}
+              .value=${e.이유?.[k.key] || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 이유: { ...this.icfAgEdit.이유, [k.key]: ev.target.value }, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk(); }}>` : ''}
         </div>`;
       }
       _icfAgreeScreen() {
@@ -7592,7 +7601,7 @@
         const toggle = html`<label style="display:inline-flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer"><input type="checkbox" .checked=${!!this.icfAgOnlyChanged} @change=${ev => { this.icfAgOnlyChanged = ev.target.checked; this.requestUpdate(); }}>함께 조정한 문항만 보기</label>`;
         const empty = this.icfAgOnlyChanged && !changed.length ? html`<div class="card muted">아직 함께 조정한 문항이 없습니다. 모든 문항이 회원 답 그대로 합의된 상태입니다. ‘함께 조정한 문항만 보기’를 끄면 전체 문항이 보입니다.</div>` : '';
         const body = groups.map(({ g, ks }) => { const vis = ks.filter(show); return vis.length ? html`<div class="card"><div class="icfsec"><h3>${g === '정신기능' ? '정신건강' : g}</h3><span class="meta">${ks.filter(k => changed.some(c => c.key === k.key)).length}개 함께 조정 · ${ks.length}칸</span></div>
-            <div style="display:flex;flex-direction:column;gap:7px">${vis.map(k => this._icfAgRow(k, done))}</div></div>` : ''; });
+            <div style="display:flex;flex-direction:column;gap:7px">${vis.map(k => this._icfAgRow(k, done || this.icfAgSign))}</div></div>` : ''; });
         const head = html`<div class="bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h1 style="margin:0">함께 점검하기</h1>
             <span class="muted">${a.회원명} 님 · ${a.점검일} 자기점검</span><span style="flex:1"></span>
             <button type="button" class="btn gho" @click=${() => this._icfAgClose(true)}>← 자기점검 목록</button></div>
@@ -7607,12 +7616,15 @@
                 <b>합의 완료</b> · 합의일 ${a.합의.합의일 || String(a.합의.확정일시 || '').slice(0, 10)} · 함께한 직원 ${a.합의.직원명 || '-'}
                 · 회원 ${a.합의.회원서명방식 === '불가' ? '서명 불가(' + a.합의.서명불가사유 + ')' : '서명'}</div>` : a.합의 ? html`<div class="muted" style="font-size:12.5px;margin-top:8px">작성 중 — 마지막 저장 ${String(a.합의.수정일시 || '').slice(0, 16)} (${a.합의.직원명 || ''})</div>` : ''}
           </div>`;
-        const memo = done ? (a.합의.메모 ? html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.7">${a.합의.메모}</div></div>` : '')
+        const memo = done || this.icfAgSign ? ((done ? a.합의.메모 : e.메모) ? html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기</h3><div style="white-space:pre-wrap;font-size:14px;line-height:1.7">${done ? a.합의.메모 : e.메모}</div></div>` : '')
           : html`<div class="card"><h3 style="margin:0 0 6px">함께 나눈 이야기 <span class="muted" style="font-weight:400;font-size:13px">(선택)</span></h3>
-              <textarea rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="점검하며 회원과 나눈 이야기, 합의하면서 서로 확인한 점" .value=${e.메모 || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 메모: ev.target.value, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; }}></textarea></div>`;
+              <textarea rows="3" maxlength="2000" style="width:100%;box-sizing:border-box" placeholder="점검하며 회원과 나눈 이야기, 합의하면서 서로 확인한 점" .value=${e.메모 || ''} @input=${ev => { this.icfAgEdit = { ...this.icfAgEdit, 메모: ev.target.value, 회원서명: '', 패드요청ID: '' }; this.icfAgDirty = true; this._icfAgVoidInk(); }}></textarea></div>`;
         const sigs = done ? html`<div class="card"><h3 style="margin:0 0 8px">서명</h3><div style="display:flex;gap:16px;flex-wrap:wrap">
               <div><div class="wlbl">직원</div>${a.합의.직원서명 ? html`<img src=${a.합의.직원서명} alt="직원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : '-'}</div>
               <div><div class="wlbl">회원</div>${a.합의.회원서명 ? html`<img src=${a.합의.회원서명} alt="회원 서명" style="max-width:240px;max-height:90px;border-bottom:1px solid #cbd5e1">` : html`<span class="muted">서명 불가 — ${a.합의.서명불가사유}</span>`}</div></div></div>`
+          : !this.icfAgSign ? html`<div class="card"><h3 style="margin:0 0 6px">합의 서명</h3>
+              <div style="font-size:14px;line-height:1.7;color:#334155">회원과 문항 조정을 모두 마친 뒤 서명을 받습니다. 서명 단계에서는 답·이유·이야기를 고칠 수 없습니다.</div>
+              <button type="button" class="btn pri" style="margin-top:10px" @click=${() => { this.icfAgSign = true; this.requestUpdate(); }}>조정 끝 — 서명 받기</button></div>`
           : this._icfAgSigBlock();
         const prev = (a.이전 || []).length ? html`<details class="card"><summary style="cursor:pointer">이전 합의 ${a.이전.length}건</summary>
             ${a.이전.map(p => html`<div style="font-size:13.5px;margin-top:8px;padding-top:8px;border-top:1px solid #e4eae7">${String(p.확정일시 || p.수정일시 || '').slice(0, 16)} · ${p.직원명 || ''}
@@ -7645,8 +7657,18 @@
             <button type="button" class="btn gho" style="padding:2px 12px;margin-top:6px" @click=${() => { this.sigStaffRedo = true; set({ 직원서명: '' }); }}>직접 서명하기</button>`
           : html`${this._sigPad('sig-icfa-staff', url => { this.sigStaffRedo = false; set({ 직원서명: url }); }, '', true)}`;
         return html`<div class="card"><h3 style="margin:0 0 8px">합의 서명</h3>
-          <div class="muted" style="font-size:12.5px;margin-bottom:8px">회원 서명은 합의 내용을 회원 본인이 확인했다는 뜻입니다. 서명을 받은 뒤 내용을 바꾸면 회원 서명을 다시 받아야 합니다.</div>
+          <div class="muted" style="font-size:12.5px;margin-bottom:8px">회원 서명은 합의 내용을 회원 본인이 확인했다는 뜻입니다. 내용을 고치려면 [내용 다시 고치기]를 누르세요 — 받은 회원 서명은 지워집니다.</div>
+          <button type="button" class="btn gho" style="padding:3px 14px;margin-bottom:10px" @click=${() => this._icfAgBackToEdit()}>내용 다시 고치기</button>
           <div style="display:flex;gap:12px;flex-wrap:wrap">${box('직원 서명', staff)}${box('회원 서명', member)}</div></div>`;
+      }
+      _icfAgBackToEdit() {
+        const e = this.icfAgEdit || {}, had = e.회원서명 || e.회원서명방식 === '불가' || this.icfPad;
+        if (had && !confirm('내용을 다시 고치면 받은 회원 서명(또는 서명 불가 사유)이 지워집니다. 계속할까요?')) return;
+        clearTimeout(this._icfPadTimer); if (this.icfPad?.id) runQuiet('cancelSignRequest', this.icfPad.id).catch(() => {});
+        this.icfPad = null; this._icfAgVoidInk();
+        this.icfAgEdit = { ...e, 회원서명: '', 회원서명방식: '', 서명불가사유: '', 서명불가사유_기타: '', 패드요청ID: '' };
+        if (had) this.icfAgDirty = true;
+        this.icfAgSign = false; this.requestUpdate();
       }
       // 패드로 회원 서명 받기 — 합의 내용을 읽기 쉬운 글로 정리해 패드에 보낸다(97_signpad.js createSignRequest — 일지 서명과 같은 길)
       _icfAgSnapshot() {
@@ -7698,9 +7720,11 @@
         }, 2500);
       }
       _icfAgSave(mode) {
+        if (!this._flushSigPads(['sig-icfa-member', 'sig-icfa-staff'])) return;
         const a = this.icfAg, e = this.icfAgEdit || {};
         const reason = e.서명불가사유 === '기타' ? (String(e.서명불가사유_기타 || '').trim() ? '기타(' + String(e.서명불가사유_기타).trim() + ')' : '기타') : (e.서명불가사유 || '');
         if (mode === 'confirm') {
+          if (!this.icfAgSign) { alert('먼저 [조정 끝 — 서명 받기]를 눌러 회원 서명을 받아 주세요.'); return; }
           if (!e.회원서명 && e.회원서명방식 !== '불가') { alert('합의를 확정하려면 회원 서명이 필요합니다. 회원이 서명하거나 서명 불가 사유를 선택해 주세요.'); return; }
           if (!e.직원서명 && (this.sigStaffRedo || !this.mySig)) { alert('직원 서명이 필요합니다. 직원 서명 칸에 서명해 주세요.'); return; }
           const ch = this._icfAgChanged().length;
@@ -9619,7 +9643,7 @@
               <div class="fld"><label>프로그램명 *</label><input .value=${f.프로그램명 || ''} @input=${e => setF('프로그램명', e.target.value)}></div>
               ${this.stageOpts?.configured ? (() => {
                 const cur = f.결재단계 || f.결재단계현재 || '', so = this.stageOpts;          // 사람이 고른 경우에만 결재단계를 서버에 보낸다(안 바꾸면 그대로)
-                return html`<div class="fld"><label>결재 순서</label><select ?disabled=${!so.canEdit} title=${so.canEdit ? '인사·회계 조직 설정의 결재선을 따릅니다' : '결재 순서는 최고관리자만 바꿀 수 있습니다'} @change=${e => setF('결재단계', e.target.value)}>${cur ? '' : html`<option value="" selected>(선택)</option>`}${so.options.map(o => html`<option value=${o.value} ?selected=${o.value === cur}>${o.label}</option>`)}</select></div>`;
+                return html`<div class="fld"><label>결재 순서</label><select ?disabled=${!so.canEdit} title=${so.canEdit ? '조직설정의 결재선을 따릅니다' : '결재 순서는 최고관리자만 바꿀 수 있습니다'} @change=${e => setF('결재단계', e.target.value)}>${cur ? '' : html`<option value="" selected>(선택)</option>`}${so.options.map(o => html`<option value=${o.value} ?selected=${o.value === cur}>${o.label}</option>`)}</select></div>`;
               })() : sel('결재상한', f.결재상한 || '팀장', [['팀장', '팀장'], ['국장', '국장'], ['원장', '원장'], ['없음', '없음 (제출하면 바로 완료)'], ['직접', '직접 지정 (일지마다 고름)']], v => setF('결재상한', v))}
               ${sel('상태', f.활성 !== false ? 'Y' : 'N', [['Y', '활성'], ['N', '비활성']], v => setF('활성', v === 'Y'))}
               ${sel('욕구 영역', f.욕구영역 || '', [['', '정하지 않음'], ...this._goalAreas().map(a => [a, a])], v => setF('욕구영역', v))}
@@ -9747,15 +9771,27 @@
         run('cancelMemberWork', x.작성ID).then(r => { if (!r || !r.success) alert((r && r.message) || '실패'); this._mkwLoadInbox(); }).catch(e => alert(e.message || String(e)));
       }
       // ── 직원 도움말·질문 (2026-12-09, 서버 55_qna.js — 인사회계 것을 옮김) ─────────────────────────────────────
-      //   왼쪽 메뉴 아래 [도움말·질문] → 지금 화면 위 오른쪽 패널. FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾고, 없으면 AI 에게 묻는다.
-      //   서비스기록은 보내기 전에 확인한다(사용자 결정): [AI에게 묻기] → 서버가 회원·직원 이름·번호를 가린 글(previewQna)을 보여 주고 → [이대로 보내기] 를 눌러야 askQna.
+      //   왼쪽 메뉴 아래 [도움말·질문] → 지금 화면 위 오른쪽 패널. FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾는다.
+      //   한 번에 한 단계만(qa.step, 2026-12-23): find 찾기 → ask 질문 쓰기 → check 확인 → answer 답, 그리고 report 제안·오류 신고.
+      //   검색어(qa.q)와 AI 질문(qa.ask)은 따로다 — 쓰다 만 검색어가 AI 로 가지 않게 검색어는 절대 질문으로 보내지 않는다.
+      //   서비스기록은 보내기 전에 확인한다(사용자 결정): [보낼 내용 확인] → 서버가 회원·직원 이름·번호를 가린 글(previewQna)을 보여 주고 → [이대로 보내기] 를 눌러야 askQna.
       //   답은 글자로만 그린다(HTML 로 넣지 않는다). 패널 호출은 runQuiet — 화면을 잠그지 않는다. 기록(logQnaFaqHit·rateQna)은 실패해도 조용히.
-      _qaState() { return this.qa || (this.qa = { open: false, q: '', faqs: null, faqErr: '', faqLoading: false, faqAll: false, openId: '', logged: {}, pv: null, pvBusy: false, ai: null, aiBusy: false, inbox: false, ibBusy: false, rp: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
+      _qaState() { return this.qa || (this.qa = { open: false, step: 'find', back: 'find', q: '', ask: '', askErr: null, more: false, faqs: null, faqErr: '', faqLoading: false, faqAll: false, openId: '', logged: {}, pv: null, pvBusy: false, ai: null, aiBusy: false, inbox: false, ibBusy: false, rp: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
       _qaToggle() {
         const qa = this._qaState(); qa.open = !qa.open;
         if (qa.open && !qa.faqs && !qa.faqLoading) this._qaLoadFaq();
         this.requestUpdate();
-        if (qa.open) this.updateComplete.then(() => { const t = this.shadowRoot.querySelector('.qa-panel textarea'); if (t) t.focus(); });
+        if (qa.open) this._qaFocus();
+      }
+      _qaFocus() { this.updateComplete.then(() => { const b = this.shadowRoot.querySelector('.qa-body'); if (!b) return; b.scrollTop = 0; const t = b.querySelector('.qa-find, textarea') || b.querySelector('button'); if (t) t.focus(); }); }
+      _qaGo(step) { this._qaState().step = step; this.requestUpdate(); this._qaFocus(); }
+      // 답을 본 뒤 — 끝난 질문은 비우고 옮긴다
+      _qaNew(step) { Object.assign(this._qaState(), { ask: '', askErr: null, pv: null, ai: null }); this._qaGo(step); }
+      // 신고 화면 열기. 질문을 이어서 쓸 때는 글을 옮겨 담는다(쓰던 신고 글은 지우지 않음) — 미리 보기는 다시 거친다
+      _qaReport(carry) {
+        const qa = this._qaState(), rp = qa.rp, a = carry ? qa.ask.trim() : '';
+        if (a && !rp.text.includes(a)) rp.text = (rp.text.trim() ? rp.text.trim() + '\n' + a : a).slice(0, 500);
+        rp.pv = null; rp.res = null; qa.back = qa.step; this._qaGo('report');
       }
       _qaLoadFaq() {
         const qa = this._qaState(); qa.faqLoading = true; qa.faqErr = ''; this.requestUpdate();
@@ -9785,25 +9821,30 @@
         if (qa.openId === f.id && q && !qa.logged[k]) { qa.logged[k] = 1; this._qaBg('logQnaFaqHit', q, this._qaScreen().text, f.id); }
         this.requestUpdate();
       }
-      // 1단계: 가린 글 확인
+      // 가린 글 확인
       _qaPreview() {
-        const qa = this._qaState(), q = qa.q.trim().slice(0, 300);
+        const qa = this._qaState(), q = qa.ask.trim().slice(0, 300);
         if (q.length < 2 || qa.pvBusy || qa.aiBusy) return;
-        qa.pvBusy = true; qa.pv = null; qa.ai = null; this.requestUpdate();
-        runQuiet('previewQna', q).then(r => { qa.pvBusy = false; qa.pv = { ...(r || { success: false, message: '확인하지 못했습니다.' }), q }; this.requestUpdate(); })
-          .catch(e => { qa.pvBusy = false; qa.pv = { success: false, message: (e && e.message) || '확인하지 못했습니다.', q }; this.requestUpdate(); });
+        qa.pvBusy = true; qa.pv = null; qa.ai = null; qa.askErr = null; this.requestUpdate();
+        const no = r => { qa.askErr = r; this._qaGo('ask'); };
+        runQuiet('previewQna', q).then(r => { qa.pvBusy = false; if (!r || !r.success) return no(r || { message: '확인하지 못했습니다.' }); qa.pv = { ...r, q }; this._qaGo('check'); })
+          .catch(e => { qa.pvBusy = false; no({ message: (e && e.message) || '확인하지 못했습니다.' }); });
       }
-      // 2단계: 직원이 확인한 뒤 보내기(서버가 다시 가린다)
+      // 직원이 확인한 뒤 보내기(서버가 다시 가린다). 실패하면 pv 를 남겨 [다시 보내기] 에 쓴다
       _qaAsk() {
         const qa = this._qaState(), pv = qa.pv;
         if (!pv || !pv.success || qa.aiBusy) return;
         qa.aiBusy = true; qa.ai = null; this.requestUpdate();
-        runQuiet('askQna', pv.q, this._qaScreen().text).then(r => { qa.aiBusy = false; qa.pv = null; qa.ai = r || { success: false, message: '답을 받지 못했습니다.' }; this.requestUpdate(); })
-          .catch(e => { qa.aiBusy = false; qa.ai = { success: false, message: (e && e.message) || '답을 받지 못했습니다.' }; this.requestUpdate(); });
+        const done = r => { qa.aiBusy = false; if (r.blocked) { qa.pv = null; qa.askErr = r; this._qaGo('ask'); return; } qa.ai = r; this._qaGo('answer'); };
+        runQuiet('askQna', pv.q, this._qaScreen().text).then(r => done(r || { success: false, message: '답을 받지 못했습니다.' }))
+          .catch(e => done({ success: false, message: (e && e.message) || '답을 받지 못했습니다.' }));
       }
+      // '아니요'가 저장된 뒤에야 건의함 단추를 보인다 — 서버가 도움됨=N 인 기록만 받는다
       _qaRate(v) {
-        const qa = this._qaState(); if (!qa.ai || !qa.ai.logId || qa.ai.rated) return;
-        qa.ai = { ...qa.ai, rated: v }; this._qaBg('rateQna', qa.ai.logId, v); this.requestUpdate();
+        const qa = this._qaState(), id = qa.ai && qa.ai.logId; if (!id || qa.ai.rated || qa.ai.rating) return;
+        const set = o => { if (qa.ai && qa.ai.logId === id) { qa.ai = { ...qa.ai, ...o }; this.requestUpdate(); } };
+        set({ rating: true, rateErr: false });
+        runQuiet('rateQna', id, v).then(r => set(r && r.success ? { rating: false, rated: v } : { rating: false, rateErr: true })).catch(() => set({ rating: false, rateErr: true }));
       }
       // 건의함(2026-12-10): 답을 못 받은 질문 보내기, 제안·오류 신고. 서버가 가린 글만 보낸다(직원 이름·ID 는 안 간다). qa.inbox 가 false 면 화면에 아무것도 안 보인다.
       _qaSendInbox() {
@@ -9827,18 +9868,28 @@
       }
       _renderQa() {
         const qa = this.qa; if (!qa || !qa.open || this.memberMode) return '';
-        const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names) : [], ai = qa.ai, pv = qa.pv;
+        const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names, 50) : [], ai = qa.ai, pv = qa.pv, busy = qa.pvBusy || qa.aiBusy;
         const faqItem = f => html`<div class="qa-faq"><button type="button" class="qa-q" aria-expanded=${qa.openId === f.id ? 'true' : 'false'} @click=${() => this._qaOpenFaq(f)}>${f.q}</button>
                   ${qa.openId === f.id ? html`<div class="qa-a">${f.a}</div>` : ''}</div>`;
         // 아무것도 안 썼을 때 — 대분류(메뉴 첫 칸)로만 묶어 접어 두고, 지금 화면의 대분류만 펼친다(2026-12-09 사용자: "어지럽다, 대분류로만")
         const hereNames = here.names.map(qnaNorm).filter(Boolean);
         const groups = []; (qa.faqs || []).forEach(f => { const c = String(f.cat || '기타').split('›')[0].trim() || '기타'; let g = groups.find(x => x.c === c); if (!g) groups.push(g = { c, items: [] }); g.items.push(f); });
         const grpOpen = qa.grpOpen || (qa.grpOpen = {}), isOpen = g => (g.c in grpOpen ? grpOpen[g.c] : hereNames.includes(qnaNorm(g.c)));
-        const faqList = !qa.faqs || !qa.faqs.length ? html`<div class="qa-sub">두 글자 이상 쓰면 비슷한 안내를 바로 보여 드려요.</div>`
-          : html`<div class="qa-sub">두 글자 이상 쓰면 비슷한 안내를 찾아 드려요.</div>
-            ${groups.map(g => html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${isOpen(g) ? 'true' : 'false'} @click=${() => { grpOpen[g.c] = !isOpen(g); qa.openId = ''; this.requestUpdate(); }}><span>${g.c}</span><small>${g.items.length}</small></button>${isOpen(g) ? g.items.map(faqItem) : ''}</div>`)}`;
+        const faqList = !qa.faqs || !qa.faqs.length ? ''
+          : html`${groups.map(g => html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${isOpen(g) ? 'true' : 'false'} @click=${() => { grpOpen[g.c] = !isOpen(g); qa.openId = ''; this.requestUpdate(); }}><span>${g.c}</span><small>${g.items.length}</small></button>${isOpen(g) ? g.items.map(faqItem) : ''}</div>`)}`;
         const ibBtn = a => !qa.inbox || !a.logId ? '' : a.ib ? html`<div class="qa-ib ${a.ib.success ? 'ok' : 'no'}">${a.ib.message}</div>`
-          : html`<div class="qa-acts" style="margin-top:8px"><button type="button" class="btn gho sm" ?disabled=${qa.ibBusy} @click=${() => this._qaSendInbox()}>${qa.ibBusy ? '보내는 중…' : '건의함에 보내기'}</button></div>`;
+          : html`<div class="qa-acts" style="margin-top:8px"><button type="button" class="btn gho sm" ?disabled=${qa.ibBusy} @click=${() => this._qaSendInbox()}>${qa.ibBusy ? '보내는 중…' : '이 질문을 건의함에 보내기'}</button></div>`;
+        const direct = () => qa.inbox ? html`<button type="button" class="btn gho sm" ?disabled=${busy} @click=${() => this._qaReport(true)}>건의함에 직접 쓰기</button>` : '';
+        const back = (label, fn) => html`<button type="button" class="qa-back" ?disabled=${busy || qa.rp.busy} @click=${fn}>‹ ${label}</button>`;
+        // 질문 칸 — 검색 칸과 따로. 검색 결과가 없으면 찾기 화면 아래에도 바로 열린다
+        const askLen = qa.ask.replace(/\s/g, '').length;
+        const askBox = () => html`<div class="qa-rp"><div class="qa-lab">AI에게 질문하기</div>
+            <textarea aria-label="AI에게 할 질문" maxlength="300" placeholder="어느 화면에서 무엇을 하려는지 문장으로 적어 주세요 (예: 월별기록에서 임시저장한 글은 어디서 이어 쓰나요?)" ?disabled=${busy} .value=${qa.ask} @input=${e => { qa.ask = e.target.value; qa.askErr = null; qa.pv = null; this.requestUpdate(); }}></textarea>
+            <div class="qa-sub">${qa.ask.length}/300자${here.text ? html` · 지금 화면: ${here.text}` : ''}</div>
+            ${askLen >= 2 && askLen < 10 ? html`<div class="qa-sub">조금 더 자세히 쓰면 답이 정확해요.</div>` : ''}
+            <div class="qa-warn">앱 사용법만 받습니다. 회원에 대한 질문은 받지 않습니다. 회원·직원 이름, 주민번호, 전화번호, 진단·약 같은 건강 정보는 쓰지 마세요.</div>
+            ${qa.askErr ? html`<div class="qa-err">${qa.askErr.message || '확인하지 못했습니다.'}</div>` : ''}
+            <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${qa.ask.trim().length < 2 || busy} @click=${() => this._qaPreview()}>${qa.pvBusy ? '확인하는 중…' : '보낼 내용 확인'}</button>${qa.askErr && !qa.askErr.blocked ? direct() : ''}</div></div>`;
         const rpBox = () => { if (!qa.inbox) return ''; const rp = qa.rp, rpv = rp.pv;
           return html`<div class="qa-rp"><div class="qa-lab">제안·오류 신고</div>
             <div class="qa-sub">회원 이름·개인정보는 쓰지 마세요. 화면 이름과 날짜로 적어 주세요.</div>
@@ -9852,33 +9903,43 @@
                   <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${rp.busy} @click=${() => this._qaRpSend()}>${rp.busy ? '보내는 중…' : '보내기'}</button>
                     <button type="button" class="btn gho sm" ?disabled=${rp.busy} @click=${() => { rp.pv = null; this.requestUpdate(); }}>취소</button></div></div>`}
             ${rp.res ? html`<div class="qa-ib ${rp.res.success ? 'ok' : 'no'}">${rp.res.message}</div>` : ''}</div>`; };
+        const noHit = !!qa.faqs && q.length >= 2 && !hits.length;
+        const steps = {
+          find: () => html`<input type="text" class="qa-find" aria-label="도움말 검색" maxlength="100" placeholder="도움말 검색 (예: 월별기록)" .value=${qa.q} @input=${e => { qa.q = e.target.value; qa.openId = ''; qa.more = false; this.requestUpdate(); }}>
+            ${qa.faqLoading ? html`<div class="qa-sub">안내를 불러오는 중…</div>` : ''}
+            ${qa.faqErr ? html`<div class="qa-err">${qa.faqErr} <button type="button" class="btn gho sm" @click=${() => this._qaLoadFaq()}>다시 불러오기</button></div>` : ''}
+            ${!qa.faqs ? '' : q.length < 2 ? faqList : (qa.more ? hits : hits.slice(0, 5)).map(h => faqItem(h.f))}
+            ${!qa.more && hits.length > 5 ? html`<button type="button" class="btn gho sm" @click=${() => { qa.more = true; this.requestUpdate(); }}>더 보기 (${hits.length - 5}개)</button>` : ''}
+            ${noHit ? html`<div class="qa-sub">맞는 도움말이 없어요. 아래에 질문을 적어 주세요.</div>${askBox()}` : ''}
+            <div class="qa-foot">${noHit ? '' : html`<span>찾는 답이 없나요?</span><button type="button" class="btn pri sm" @click=${() => this._qaGo('ask')}>AI에게 질문하기</button>`}
+              ${qa.inbox ? html`<button type="button" class="btn gho sm" ?disabled=${busy} @click=${() => this._qaReport(false)}>제안·오류 신고</button>` : ''}</div>`,
+          ask: () => html`${back('도움말로 돌아가기', () => this._qaGo('find'))}
+            ${q ? html`<div class="qa-sub">찾던 말: ${q}</div>` : ''}${askBox()}`,
+          check: () => html`${back('질문 고치기', () => { qa.pv = null; this._qaGo('ask'); })}
+            ${!pv ? '' : !pv.ready ? html`<div class="qa-none">AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.<div class="qa-acts" style="margin-top:8px">${direct()}</div></div>`
+              : html`<div class="qa-pv"><b>AI에게 이렇게 보냅니다</b>${pv.masked ? ' — 이름·번호 같은 부분은 가렸어요.' : ''}
+                  <div class="qa-sent">${pv.text}</div>
+                  <div style="margin-bottom:8px">다른 개인정보가 남아 있으면 [질문 고치기]를 눌러 지워 주세요. 보낸 질문은 누가 물었는지 없이 기록됩니다.</div>
+                  <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${busy} @click=${() => this._qaAsk()}>${qa.aiBusy ? 'AI 답을 찾는 중…' : '이대로 보내기'}</button></div></div>`}`,
+          answer: () => html`${back('도움말로 돌아가기', () => this._qaNew('find'))}
+            <div class="qa-sub">내 질문: ${(pv && pv.text) || qa.ask}</div>
+            ${!ai ? (qa.aiBusy ? html`<div class="qa-sub">AI 답을 찾는 중…</div>` : '') : !ai.success ? html`<div class="qa-err">${ai.message || '답을 받지 못했습니다.'}</div>
+                <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${busy} @click=${() => this._qaAsk()}>다시 보내기</button>${direct()}</div>`
+              : !ai.found ? html`<div class="qa-none">안내에 없는 내용입니다.${qa.inbox && ai.logId ? ibBtn(ai) : ' 담당자에게 물어 주세요.'}</div>`
+              : html`<div class="qa-ai"><div class="qa-lab">AI 답 — 틀릴 수 있습니다</div><div class="qa-a">${ai.answer}</div>
+                  ${ai.refs && ai.refs.length ? html`<div class="qa-sub" style="margin-top:8px">근거: ${ai.refs.join(' · ')}</div>` : ''}
+                  ${!ai.logId ? '' : ai.rated === 'Y' ? html`<div class="qa-rate">해결됐다고 남겼습니다. 고맙습니다.</div>`
+                    : ai.rated ? html`<div class="qa-rate">${qa.inbox ? '건의함에 보내면 확인해서 도움말에 반영합니다.' : '담당자에게 물어 주세요.'}</div>${ibBtn(ai)}`
+                    : html`<div class="qa-rate"><span>해결됐나요?</span><button type="button" class="btn gho sm" ?disabled=${!!ai.rating} @click=${() => this._qaRate('Y')}>해결됐어요</button><button type="button" class="btn gho sm" ?disabled=${!!ai.rating} @click=${() => this._qaRate('N')}>아니요</button></div>${ai.rateErr ? html`<div class="qa-sub">저장하지 못했습니다. 다시 눌러 주세요.</div>` : ''}`}</div>`}
+            ${ai && ai.ib && !ai.ib.success ? html`<div class="qa-acts">${direct()}</div>` : ''}
+            ${ai && ai.success ? html`<div class="qa-acts"><button type="button" class="btn gho sm" @click=${() => this._qaNew('ask')}>다른 질문 하기</button></div>` : ''}`,
+          report: () => html`${back('돌아가기', () => this._qaGo(qa.back))}${rpBox()}`
+        };
+        const body = (steps[qa.step] || steps.find)();
         return html`<aside class="qa-panel" role="dialog" aria-label="도움말·질문">
           <div class="qa-head"><b>도움말·질문</b><button type="button" class="qa-x" aria-label="닫기" @click=${() => this._qaToggle()}>×</button></div>
           <div class="qa-body">
-            <div class="qa-warn">회원·직원 이름, 주민번호, 전화번호, 진단·약 같은 건강 정보는 쓰지 마세요. 앱 사용법만 받습니다 — 회원에 대한 질문은 받지 않습니다.</div>
-            <textarea aria-label="궁금한 것" maxlength="300" placeholder="궁금한 것을 적어 보세요 (예: 월별기록 임시저장은 어디서 이어 써요?)" .value=${qa.q} @input=${e => { qa.q = e.target.value; qa.openId = ''; qa.pv = null; qa.ai = null; this.requestUpdate(); }}></textarea>
-            <div class="qa-sub">${qa.q.length}/300자${here.text ? html` · 지금 화면: ${here.text}` : ''}</div>
-            ${qa.faqLoading ? html`<div class="qa-sub">안내를 불러오는 중…</div>` : ''}
-            ${qa.faqErr ? html`<div class="qa-err">${qa.faqErr} <button type="button" class="btn gho sm" @click=${() => this._qaLoadFaq()}>다시 불러오기</button></div>` : ''}
-            ${!qa.faqs ? '' : q.length < 2 ? faqList
-              : hits.length ? hits.map(h => faqItem(h.f))
-              : html`<div class="qa-sub">비슷한 안내가 없어요.</div>`}
-            ${pv ? '' : html`<button type="button" class="btn gho sm" ?disabled=${q.length < 2 || qa.pvBusy || qa.aiBusy} @click=${() => this._qaPreview()}>${qa.pvBusy ? '확인하는 중…' : qa.aiBusy ? 'AI 답을 찾는 중…' : '원하는 답이 없어요 — AI에게 묻기'}</button>${q.length < 2 ? html`<div class="qa-sub">위 칸에 질문을 두 글자 이상 적으면 누를 수 있어요.</div>` : ''}`}
-            ${!pv ? '' : !pv.success ? html`<div class="qa-err">${pv.message || '확인하지 못했습니다.'}</div>`
-              : !pv.ready ? html`<div class="qa-none">AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.</div>`
-              : html`<div class="qa-pv"><b>AI 에 이렇게 보냅니다</b>${pv.masked ? ' — 이름·번호 같은 부분은 가렸어요.' : ''}
-                  <div class="qa-sent">${pv.text}</div>
-                  <div style="margin-bottom:8px">다른 개인정보가 남아 있으면 위 칸에서 지우고 다시 눌러 주세요. 보낸 질문은 누가 물었는지 없이 기록됩니다.</div>
-                  <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${qa.aiBusy} @click=${() => this._qaAsk()}>${qa.aiBusy ? 'AI 답을 찾는 중…' : '이대로 보내기'}</button>
-                    <button type="button" class="btn gho sm" ?disabled=${qa.aiBusy} @click=${() => { qa.pv = null; this.requestUpdate(); }}>취소</button></div></div>`}
-            ${!ai ? '' : !ai.success ? html`<div class="qa-err">${ai.message || '답을 받지 못했습니다.'}</div>`
-              : !ai.found ? html`<div class="qa-none">안내에 없는 내용입니다. 담당자에게 물어 주세요.${ibBtn(ai)}</div>`
-              : html`<div class="qa-ai"><div class="qa-lab">AI 답 — 틀릴 수 있습니다</div><div class="qa-a">${ai.answer}</div>
-                  ${ai.refs && ai.refs.length ? html`<div class="qa-sub" style="margin-top:8px">근거: ${ai.refs.join(' · ')}</div>` : ''}
-                  ${ai.logId ? html`<div class="qa-rate">${ai.rated ? (ai.rated === 'Y' ? '도움이 됐다고 남겼습니다. 고맙습니다.' : '도움이 안 됐다고 남겼습니다. 담당자가 살펴봅니다.')
-                    : html`<span>도움이 됐나요?</span><button type="button" class="btn gho sm" @click=${() => this._qaRate('Y')}>도움됨</button><button type="button" class="btn gho sm" @click=${() => this._qaRate('N')}>안 됨</button>`}</div>` : ''}
-                  ${ai.rated === 'N' ? ibBtn(ai) : ''}</div>`}
-            ${rpBox()}
+            ${body}
           </div>
         </aside>`;
       }
@@ -11622,7 +11683,7 @@
       }
       // ── 직원 엑셀로 여러 명 등록(2026-12-05, 서버 52_emp_upload.js — 인사회계 직원 엑셀 등록과 같은 흐름) ──
       _euTemplate() {
-        const DESC = { 이름: '꼭 적기', 팀: '예: 지원1팀', 직급: '원장·국장·팀장만 결재 단계로 쓰임', 생년월일: '1990-05-05 형식', 입사일: '2027-01-02 형식',
+        const DESC = { 이름: '꼭 적기', 팀: '예: 지원1팀', 직급: '조직설정에 적은 직급 이름과 같게', 생년월일: '1990-05-05 형식', 입사일: '2027-01-02 형식',
           연락처: '맨 앞 0이 빠지지 않게 셀을 문자 형식으로 두세요', 이메일: '앱 로그인·결재 알림에 쓰는 계정' };
         run('getEmployeeUploadColumns').then(m => {
           const G = [['항목', '꼭 필요', '적는 방법']];
@@ -11688,7 +11749,7 @@
       _empsScreen() {
         const rows = this.empList, f = this.empForm;
         return html`
-          <div class="page-head"><h1>직원 등록</h1><p class="sub">이 앱이 직원 명단을 직접 관리합니다 (인사급여 미연동). 결재 단계는 <b>직급</b>(원장·국장·팀장만 해당), 설정 접근 권한은 <b>권한</b>(관리자 이상) 칸으로 정해집니다.</p></div>
+          <div class="page-head"><h1>직원 등록</h1><p class="sub">이 앱이 직원 명단을 직접 관리합니다 (인사급여 미연동). 결재 단계는 <b>직급</b>(조직설정 직급 목록 기준), 설정 접근 권한은 <b>권한</b>(관리자 이상) 칸으로 정해집니다.</p></div>
           <div class="bar">
             <button class="btn pri" @click=${() => this._empNew()}>+ 직원 추가</button>
             <button class="btn gho" @click=${() => { this.empBulk = this.empBulk ? null : {}; }}>엑셀로 여러 명 등록</button>

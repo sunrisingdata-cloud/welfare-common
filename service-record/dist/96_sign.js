@@ -22,7 +22,7 @@ function _validSigUrl_(s) {
 
 // ── 직원 서명 등록 ──────────────────────────────────────────────────────────
 // 직원명부에 없는 옛 직원(앱시트 때 일지를 쓴 사람) — 이전한 일지의 작성자 칸에만 나오므로 서명도 이 코드로 등록할 수 있게 한다.
-var _SIG_OLD_STAFF_ = { 'EMP03': '○○○', 'EMP10': '○○○' };
+var _SIG_OLD_STAFF_ = {}; // 공용판: 기관 고유 옛 직원 목록은 넣지 않는다(필요하면 기관이 직접 채움)
 function _staffSigSheet_() { return _ensureSheet_(_ss_('기초정보_SS_ID'), '직원서명', ['직원ID', '서명', '등록일시']); }
 function _staffSigOf_(직원ID) {
   if (!직원ID) return '';

@@ -158,7 +158,7 @@ function p1_selftest() {
   out.결재라인_dryrun = safe_(function () {
     var me = whoAmI().employee;
     if (!me) return 'whoAmI 직원 없음 (CONFIG.DEV_LOGIN_AS 설정 필요)';
-    return approvalBuild_(me.직원ID, '원장');   // 저장 안 함, 조립만
+    return approvalBuild_(me.직원ID, '최상');   // 저장 안 함, 조립만
   });
 
   out.임시저장 = safe_(function () {

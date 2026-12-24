@@ -1,8 +1,9 @@
 {
   "app": "sunrising-common-service-record",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "notes": [
-    "공용 서비스기록 첫 판: 직급 결재선(조직설정 결재시작 줄이 있을 때), 같은 직급 여럿이면 상신 때 고름, 결재란 칸 이름 = 결재자 직급, 앱 안 업데이트(서명 확인)"
+    "ICF 합의: 화면에 그린 서명이 확정 때 빠지던 문제 고침, 서명 단계 분리([조정 끝 — 서명 받기]). 결재선: 결재란 칸 수를 결재선에 맞춤, 조직설정이 없으면 상신 막고 안내, 직급 방식 열람 판정. 첫 설치: 처음 설정을 실행한 계정을 관리자로 지정. 도움말·질문: 검색 칸과 AI 질문 칸을 나누고 한 번에 한 단계만 표시.",
+    "인바디: 여러 사람이 섞인 엑셀을 한 회원에게 저장하지 않도록 막음."
   ],
   "oauthScopes": [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -33,13 +34,13 @@
       "name": "02_setup",
       "type": "SERVER_JS",
       "url": "02_setup.js",
-      "sha256": "dd9b90209a185aa015a05281976a600b26f88338a7c05d37054f0b5b7789ca92"
+      "sha256": "45f82e5190a1a42278abc4ed5fd81baaa2540771874d015973938fbe225716dc"
     },
     {
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "ce0ea62cbfa36b937b1a6fed8c1603e52f1d277c1ae7b72bf977eca564701c75"
+      "sha256": "fd06d804a2ff1984f8338ebcbc1d0272ffec29e1b204f0b66ed3f2f194c353fe"
     },
     {
       "name": "07_update",
@@ -63,7 +64,7 @@
       "name": "11_admin",
       "type": "SERVER_JS",
       "url": "11_admin.js",
-      "sha256": "2835bbc15f53b4fc890367de4b7a16936b139adbc76ab08571b84b11903b70b7"
+      "sha256": "cd47f05749d1d147d574ba1f97a8ce04abe97a5bbdf3c3d17c609d4696bc740a"
     },
     {
       "name": "12_delegate",
@@ -75,13 +76,13 @@
       "name": "20_master",
       "type": "SERVER_JS",
       "url": "20_master.js",
-      "sha256": "b1c826fc5fc314b75fdbec8e7dbd3d3d061b049761ce2cb31852770bded2be41"
+      "sha256": "662112ad687a9d31d22dd6a02421525f7a072a4cdf449e1243e2ed5dc061b9f7"
     },
     {
       "name": "30_approval",
       "type": "SERVER_JS",
       "url": "30_approval.js",
-      "sha256": "01596df5dbd07513739fb0fb9b4be9320f260005dccdbf9557c057a6f4b06823"
+      "sha256": "88d6be25a3abe126cf0efa8d41591f21a414fbd276bf44a9df6325c52112258a"
     },
     {
       "name": "30_delete",
@@ -93,7 +94,7 @@
       "name": "31_org_approval",
       "type": "SERVER_JS",
       "url": "31_org_approval.js",
-      "sha256": "1b3c2e46d80ea87a1c938b3daeeed5430a05923e621b0973d111435e0824735a"
+      "sha256": "fe387ce0aa09beeaf84659d8b03844e318a22b89d9b032b3ce217f265557cb73"
     },
     {
       "name": "40_draft",
@@ -111,7 +112,7 @@
       "name": "50_perm",
       "type": "SERVER_JS",
       "url": "50_perm.js",
-      "sha256": "c0d3053c5509997d7ea74318816c027fca60dfab223b3971619fc957e9f3da13"
+      "sha256": "940e5bc0b4d262627db6792ed2d25a35fa9df3447afe2c7abe1f75a7b570feba"
     },
     {
       "name": "51_auth",
@@ -129,19 +130,19 @@
       "name": "55_qna",
       "type": "SERVER_JS",
       "url": "55_qna.js",
-      "sha256": "b2e9a7f99e8195e1f6f3eef2f13420a0d293883b3009ed20d11f0bc61aecace8"
+      "sha256": "a415559fbd5672e06af3a3e98138fc349832a0c682d485becf79a68025b89b6b"
     },
     {
       "name": "56_qna_guide",
       "type": "SERVER_JS",
       "url": "56_qna_guide.js",
-      "sha256": "dc1ab6b71f3e4bfb5afa8cfd17139b2e79c7ab02c2786bac5a3de7a9ead28bd3"
+      "sha256": "1ec5888129ea98febbcd3ee8b13b054539277870d9cfb29e8b9e316898dae2c7"
     },
     {
       "name": "60_pdf",
       "type": "SERVER_JS",
       "url": "60_pdf.js",
-      "sha256": "169704726b608de825ee6d17f6eeac197b249de383bec68cc5d14fdd4ac3a66a"
+      "sha256": "232ded23378de29d0f486ddc5dd6f316b7a9c28c98c11555a46472d9dedacb71"
     },
     {
       "name": "60_pdf_isp",
@@ -267,7 +268,7 @@
       "name": "80_session",
       "type": "SERVER_JS",
       "url": "80_session.js",
-      "sha256": "b1dd427965c7025e3a6a19611ed2af2581a167b1c6c3fd6d7dbfeaf639ff1d78"
+      "sha256": "2ad0e51008aad904a7292861fd6d0d9ac998b2c41ed4803638476dba1f1f34aa"
     },
     {
       "name": "82_member_docs",
@@ -309,7 +310,7 @@
       "name": "87_plan_eval",
       "type": "SERVER_JS",
       "url": "87_plan_eval.js",
-      "sha256": "17afe1f88db3309084f86c92501758e23fdd3de289b63cca517b3eb69054d3e4"
+      "sha256": "3b7c361a246a45beb3e3dd549621d53af3b4bb784492671b15d545c6856f0f2b"
     },
     {
       "name": "87_plan_eval_hwpx",
@@ -333,7 +334,7 @@
       "name": "90_meeting",
       "type": "SERVER_JS",
       "url": "90_meeting.js",
-      "sha256": "0457cb81b89c184e710244a419fe02c55af1e49e1b97d8de4f5f86026305cad4"
+      "sha256": "ed187b74eb23da5ae51c90fe3b2c785104f627b016f05135516263713885bb1c"
     },
     {
       "name": "92_inbox",
@@ -351,7 +352,7 @@
       "name": "93_test",
       "type": "SERVER_JS",
       "url": "93_test.js",
-      "sha256": "83ecb7894a5920233cd3a2d17806f7cd56302a75d5402fe4a45113ac3c91ffd6"
+      "sha256": "06e641914b1a464d9cfa1b43a9c8ff86aa6abb4aa904950602940837ba117d64"
     },
     {
       "name": "94_doctor_letter_form",
@@ -363,13 +364,13 @@
       "name": "94_forms",
       "type": "SERVER_JS",
       "url": "94_forms.js",
-      "sha256": "a9a84a423957694bbccd299b9609d7d80447b13f624bdcd9d1feac55f97cd612"
+      "sha256": "c0664fcd1de12ff160098a1bee4dc129485922fcf5fe7472295507882563d578"
     },
     {
       "name": "94_forms_sample",
       "type": "SERVER_JS",
       "url": "94_forms_sample.js",
-      "sha256": "81495407027ce54c379f10fe7b408630cfa0ec43b868e90dc860d85e451ab181"
+      "sha256": "8afa8e45e97fcba1a78796c4018b2dbef4c5a5934b79f828c3807f46248a7a85"
     },
     {
       "name": "94_isp_board",
@@ -393,7 +394,7 @@
       "name": "94_isp_interview",
       "type": "SERVER_JS",
       "url": "94_isp_interview.js",
-      "sha256": "3e77d3d522be50f583f393b9fa3c6655d70751f10ef43841a32a5466e4584362"
+      "sha256": "a17eb4f5322a28312bf04a8b0ff774914bbc39d60832dbf76783d8343671a571"
     },
     {
       "name": "94_isp_sample",
@@ -411,7 +412,7 @@
       "name": "95_individual",
       "type": "SERVER_JS",
       "url": "95_individual.js",
-      "sha256": "aa84b16924e06a3d99d80ac22d0ccc227257d16c0cc37fb6586ab55661c122c6"
+      "sha256": "b8267e6045468427442a56caccb8c2c0be138b5f9259fab265c4dfae9c589757"
     },
     {
       "name": "95_workvisit_goals",
@@ -423,13 +424,13 @@
       "name": "95_workvisit_month",
       "type": "SERVER_JS",
       "url": "95_workvisit_month.js",
-      "sha256": "0211fc688efa6c7da4046215513cb0a7ec182f39bc9c3cd5fd4ecc7e6743f8cc"
+      "sha256": "ef6b4800a248d3f0cc3d713031086bd68d877238b911fc9ca1e6cf4395a139ba"
     },
     {
       "name": "96_isp",
       "type": "SERVER_JS",
       "url": "96_isp.js",
-      "sha256": "d6d7351d08630df41d8014d608130bf6f288dc0bb9e8e583a1e3ed83ffed126c"
+      "sha256": "2d558a1857110329e150ea7e5ee1b6aafa247c91355047e4c4d4abb2106f88ea"
     },
     {
       "name": "96_reassess_icf",
@@ -441,7 +442,7 @@
       "name": "96_sign",
       "type": "SERVER_JS",
       "url": "96_sign.js",
-      "sha256": "46242f842c45043fe2c7a0a386a0a5420abe31d92c75e47463ed4ba934b1cee8"
+      "sha256": "2c2633001b69566a12c0d554d72099eebb7a1d39ec982667327ac2fb08e1e4cd"
     },
     {
       "name": "97_addon",
@@ -465,7 +466,7 @@
       "name": "97_med_delete",
       "type": "SERVER_JS",
       "url": "97_med_delete.js",
-      "sha256": "effc355874ecbdfc39db8bf495900bbd76c69703e62bd8ae319780626fbeab71"
+      "sha256": "2f104523fcec0503a0a2a03467b1ea909f03c984584d4c8524ce87c6be153026"
     },
     {
       "name": "97_signpad",
@@ -489,7 +490,7 @@
       "name": "99_main",
       "type": "SERVER_JS",
       "url": "99_main.js",
-      "sha256": "e4163cf857785cdecf660f42bfb0def5d358b3f677277fed2a019dddf7acb3b4"
+      "sha256": "536c590670c0e0c7de3a37809b77e30efccc4c91fbcfdb82c8e82d82b3d280a3"
     },
     {
       "name": "appsscript",
@@ -501,7 +502,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "e6e8f7f9bef832f35ba8ed9851caaa48642e86d19a229f18b8184ecca56184eb"
+      "sha256": "065ea4813a5583238da3ae0c3a61ba96cab590cb48f71b818c4cf68b3b061cb2"
     }
   ]
 }

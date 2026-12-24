@@ -213,7 +213,7 @@ function PDF_토큰진단() {
   try { doc = DocumentApp.openById(def['PDF양식DocID']); body = doc.getBody(); }
   catch (e) { return { _err: '문서 열기 실패: ' + e.toString() }; }
   var full = body.getText();
-  var toks = ['{{일시}}', '{{장소}}', '{{작성자명}}', '{{회원명}}', '{{방문목적}}', '{{방문내용}}', '{{향후계획}}', '{{결재담당}}', '{{결재팀장}}'];
+  var toks = ['{{일시}}', '{{장소}}', '{{작성자명}}', '{{회원명}}', '{{방문목적}}', '{{방문내용}}', '{{향후계획}}'].concat(_apprLabelsFor_('가정방문').토큰들);
   var 결과 = {};
   toks.forEach(function (t) {
     var re = t.replace(/[{}]/g, '\\$&');

@@ -71,15 +71,9 @@ function _makeFormDoc_(code) {
   body.setMarginTop(42).setMarginBottom(42).setMarginLeft(50).setMarginRight(50);
   var first = body.getParagraphs()[0];
 
-  // 1) 결재란 — 결재상한(팀장/국장/원장)에 맞춰 칸 개수 조절. 오른쪽 정렬.
+  // 1) 결재란 — 칸 이름·개수는 _apprLabelsFor_. 오른쪽 정렬.
   //    결재칸엔 결재자 이름 자동 표시 + 아래 도장/서명 공간.
-  var cap = '';
-  try { cap = String((getJournalDef(code) || {})['결재상한'] || ''); } catch (e) {}
-  var 단계 = ['팀장', '국장', '원장'];
-  var upto = (code === '기타회의록') ? 2 : 단계.indexOf(cap);   // 기타회의록은 건별 상한이라 4칸 고정
-  var 라벨들 = ['담당'], 토큰들 = ['{{결재담당}}'];
-  var 토큰맵 = { 팀장: '{{결재팀장}}', 국장: '{{결재국장}}', 원장: '{{결재원장}}' };
-  for (var k = 0; k <= upto; k++) { 라벨들.push(단계[k]); 토큰들.push(토큰맵[단계[k]]); }
+  var ap = _apprLabelsFor_(code), 라벨들 = ap.라벨들, 토큰들 = ap.토큰들;
 
   if (라벨들.length >= 2) {   // 결재 있는 경우만 결재란 표시
     var innerW = 라벨들.length * 56;
@@ -191,11 +185,19 @@ function _dxTable_(widths, rowsXml, borders, color, sz, jc, nested, cellLines) {
 // 칸 테두리(얇은 선) — _dxCell_ 의 bd 옵션에 넣는다. 구글 문서 변환은 표 전체 테두리를 무시하는 경우가 있어 칸마다 지정한다.
 function _dxBd_(color, sz) { return '<w:tcBorders>' + ['top', 'left', 'bottom', 'right'].map(function (k) { return '<w:' + k + ' w:val="single" w:sz="' + (sz || 4) + '" w:space="0" w:color="' + (color || '94A3B8') + '"/>'; }).join('') + '</w:tcBorders>'; }
 function _dxRow_(h, cellsXml, split) { return '<w:tr><w:trPr>' + (split ? '' : '<w:cantSplit/>') + '<w:trHeight w:val="' + h + '" w:hRule="atLeast"/></w:trPr>' + cellsXml + '</w:tr>'; }          // split: 줄 한가운데서 쪽이 넘어가도 끊길 수 있게(재사정 보드 본문 줄 — 줄 단위로만 나누면 쪽 아래가 너무 비었다, 2026-11-03)
+// 결재란 칸 — 직급 방식: 담당 + 시작 직급부터 상한까지(번호 토큰, PDF 만들 때 실제 결재선 길이에 다시 맞춘다). '결재' 줄 방식: 상한까지의 옛 칸.
 function _apprLabelsFor_(code) {
-  var cap = ''; try { cap = String((getJournalDef(code) || {})['결재상한'] || ''); } catch (e) {}
-  var 단계 = ['팀장', '국장', '원장'], upto = (code === '기타회의록') ? 2 : 단계.indexOf(cap);
-  var 토큰맵 = { 팀장: '{{결재팀장}}', 국장: '{{결재국장}}', 원장: '{{결재원장}}' }, 라벨들 = ['담당'], 토큰들 = ['{{결재담당}}'];
-  for (var k = 0; k <= upto; k++) { 라벨들.push(단계[k]); 토큰들.push(토큰맵[단계[k]]); }
+  var def = null; try { def = getJournalDef(code); } catch (e) {}
+  var cap = String((def || {})['결재상한'] || ''), org = null; try { org = _srOrg_(); } catch (e) {}
+  var 라벨들 = ['담당'], 토큰들 = ['{{결재담당}}'];
+  if (org && org.rankOn) {
+    var has = cap || String((def || {})['결재단계'] || '');
+    var stage = code === '기타회의록' ? '까지:' + org.ranks[0] : has ? _capStage_(def, cap) : '';          // 기타회의록은 건별 상한이라 맨 위까지
+    _srRankBoxes_(org, stage).forEach(function (n, i) { 라벨들.push(n); 토큰들.push('{{결재' + (i + 1) + '}}'); });
+  } else {
+    var upto = (code === '기타회의록') ? 2 : _SR_LINE_BOXES_.indexOf(cap);
+    _SR_LINE_BOXES_.slice(0, upto + 1).forEach(function (n) { 라벨들.push(n); 토큰들.push('{{결재' + n + '}}'); });
+  }
   return { 라벨들: 라벨들, 토큰들: 토큰들 };
 }
 function _formDocxXml_(code, spec) {
@@ -254,13 +256,7 @@ function _cellText_(cell, isLabel, size) {
 
 // ── 결재란 블록 (재사용) ─────────────────────────────────────────────────
 function _apprBlock_(body, code) {
-  var cap = '';
-  try { cap = String((getJournalDef(code) || {})['결재상한'] || ''); } catch (e) {}
-  var 단계 = ['팀장', '국장', '원장'];
-  var upto = (code === '기타회의록') ? 2 : 단계.indexOf(cap);
-  var 라벨들 = ['담당'], 토큰들 = ['{{결재담당}}'];
-  var 토큰맵 = { 팀장: '{{결재팀장}}', 국장: '{{결재국장}}', 원장: '{{결재원장}}' };
-  for (var k = 0; k <= upto; k++) { 라벨들.push(단계[k]); 토큰들.push(토큰맵[단계[k]]); }
+  var ap = _apprLabelsFor_(code), 라벨들 = ap.라벨들, 토큰들 = ap.토큰들;
   if (라벨들.length < 2) return;
   var innerW = 라벨들.length * 56;
   var wrap = body.appendTable([['', '']]);
