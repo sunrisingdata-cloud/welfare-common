@@ -62,7 +62,7 @@ function webSetup(opts) {
   try { boundId = SpreadsheetApp.getActiveSpreadsheet().getId(); } catch (e) {}
   if (boundId && !p.getProperty('데이터_SS_ID')) p.setProperty('데이터_SS_ID', boundId);
   if (boundId && !p.getProperty('ERP_SS_ID') && !opts.erp) p.setProperty('ERP_SS_ID', boundId);
-  if (opts.erp) p.setProperty('ERP_SS_ID', String(opts.erp).trim());
+  if (opts.erp) { var linkStop = _empLinkSet_(opts.erp); if (linkStop) return { success: false, message: linkStop }; }          // 직원ID가 다르면 연결하지 않는다(13_emp_align.js)
   // 고정 템플릿이 아니고 기관이 이번에 새로 지정됐으면: ISP 스키마가 로드 시 고정이라 새로고침 필요
   if (!forced && 기관전 !== 기관후) {
     return { success: true, 단계: 1, 기관: (_INST_PROFILES_[기관후] || {}).기관명, 관리자: p.getProperty('SUPER_ADMIN_EMAILS') };
@@ -121,7 +121,8 @@ function getBootstrap() {
       error: (_emps && _emps._error) ? String(_emps._error) : '',
       erpName: _erpNm,
       selfHost: _selfHostEmp_(),
-      erpLinked: _erpLinked_()
+      erpLinked: _erpLinked_(),
+      linkStop: _empLinkGate_()          // 직원ID가 어긋나 멈춘 까닭(없으면 '')
     },
     masters: safe_(getMasters)
   };

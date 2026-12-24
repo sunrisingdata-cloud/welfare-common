@@ -10,6 +10,7 @@
 - 프론트: `index.html` (LitElement + SheetJS). 화면 기준은 `DESIGN.md`.
 - 데이터: `데이터_SS_ID` 한 파일에 회원·프로그램·일지·ISP 등 전부. 직원명부는 스크립트 속성 `ERP_SS_ID` 로 지정(기본값 없음).
 - 컬럼은 열 번호가 아니라 1행 제목으로 찾는다(`_rows_`, `_headerMap_` in `01_lib.js`).
+- **직원ID**: 인사·회계와 이 앱은 직원 번호를 따로 붙인다. `ERP_SS_ID` 를 새로 넣는 코드는 반드시 `_empLinkSet_` 을 거치고(직접 `setProperty` 금지), rpc 와 시간 트리거는 `_empLinkGate_` 을 지난다(`13_emp_align.js`). 새 시간 트리거에도 `if (_empLinkGate_()) return;` 을 넣을 것. 직원ID를 스크립트 속성에 새로 저장하면 `_elProps_` 의 목록에도, 시트에 새 모양으로 저장하면 `_elMapText_` 에도 더할 것. 시험: `node tools/emp_align.test.cjs`.
 - 기관 유형 기본값은 `standard`(`99_main.js` `_INST_PROFILES_`).
 - 직원용 Q&A 안내문은 `docs/staff-guide.md`·`docs/qna-faq-seed.md` → `node tools/gen-qna-guide.cjs` 로 `56_qna_guide.js` 를 만든다. 도움말·질문 창은 한 번에 한 단계만(`qa.step`: find·ask·check·answer·report), 검색어(`qa.q`)는 AI 질문(`qa.ask`)으로 보내거나 미리 채우지 않는다.
 

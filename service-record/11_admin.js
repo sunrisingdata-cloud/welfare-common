@@ -42,7 +42,7 @@ function saveAppSettings(opts) {
         var esh = SpreadsheetApp.openById(eid).getSheetByName('직원명부');
         if (!esh) return { success: false, message: '그 스프레드시트에 "직원명부" 시트가 없습니다.' };
       } catch (e) { return { success: false, message: '스프레드시트를 열 수 없습니다. ID를 확인하세요.' }; }
-      p.setProperty('ERP_SS_ID', eid);
+      var stop = _empLinkSet_(eid); if (stop) return { success: false, message: stop };          // 직원ID가 다르면 연결하지 않는다(13_emp_align.js)
     } else {
       p.deleteProperty('ERP_SS_ID');
     }

@@ -80,6 +80,7 @@ function getMyDashboard(force, asEmpId) {
 function 동기화_내대시보드() {
   _ownerOnly_(arguments[0]);
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   var t0 = Date.now();
   var emps = {};
   _rows_(_memberSheet_()).forEach(function (r) { if (r['회원ID'] && r['담당자'] && _isActive_(r['이용상태'])) emps[String(r['담당자'])] = true; });

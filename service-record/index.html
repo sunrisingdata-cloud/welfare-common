@@ -4082,6 +4082,7 @@
 
       _staffBanner(b) {
         const st = b.staff;
+        if (b.configured && st && st.linkStop) return html`<div class="card banner"><b>서비스기록을 잠시 멈췄습니다.</b><div class="muted" style="margin-top:5px;color:inherit;opacity:.85">${st.linkStop}</div></div>`;          // 직원ID가 인사·회계와 어긋남(13_emp_align.js)
         if (!b.configured || !st || st.count > 0) return '';
         const admin = b.superAdmin;
         return html`<div class="card banner" style="display:flex;gap:14px;align-items:flex-start">
@@ -4091,10 +4092,10 @@
               ${st.selfHost
                 ? html`이 앱이 직원 명단을 직접 관리합니다.
                        ${admin ? html`<br>· <b>설정 → 직원 등록</b>에서 직원을 추가하세요.
-                       <br>· 인사급여 시스템을 함께 쓰려면 편집기에서 <code>설정_옵션({erp:'인사급여 데이터 파일 ID'})</code> 를 실행합니다.` : ''}`
+                       <br>· 인사·회계를 함께 쓸 기관은 여기서 등록하지 말고, <b>인사·회계에 직원을 먼저 등록</b>한 뒤 스크립트 속성 <code>ERP_SS_ID</code> 에 인사·회계 파일 ID를 넣어 주세요. 따로 등록하면 같은 직원의 번호가 서로 달라집니다.` : ''}`
                 : html`인사급여 <b>${st.erpName || '(지정 안 됨)'}</b> 에서 직원을 읽지 못했습니다.
                        ${st.error ? html`<br><span style="font-size:12px">${st.error}</span>` : ''}
-                       ${admin ? html`<br>· 편집기의 <code>설정_옵션({erp:'파일 ID'})</code> 에 넣은 인사급여 데이터 파일이 맞는지, 그 파일에 <code>직원명부</code> 시트가 있는지 확인하세요.
+                       ${admin ? html`<br>· 스크립트 속성 <code>ERP_SS_ID</code> 에 넣은 인사급여 데이터 파일이 맞는지, 그 파일에 <code>직원명부</code> 시트가 있는지 확인하세요.
                        <br>· 이 앱을 배포한 계정이 그 인사급여 파일에 접근 권한이 있어야 합니다.` : ''}`}
               ${!admin ? html`<br>관리자에게 문의하세요.` : ''}
             </div>
@@ -11802,6 +11803,9 @@
         const rows = this.empList, f = this.empForm;
         return html`
           <div class="page-head"><h1>직원 등록</h1><p class="sub">이 앱이 직원 명단을 직접 관리합니다 (인사급여 미연동). 결재 단계는 <b>직급</b>(조직설정 직급 목록 기준), 설정 접근 권한은 <b>권한</b>(관리자 이상) 칸으로 정해집니다.</p></div>
+          <div class="card banner" style="margin-bottom:12px"><b>인사·회계도 쓰는 기관은 여기서 등록하지 마세요.</b>
+            <div class="muted" style="margin-top:5px;color:inherit;opacity:.85">두 앱이 직원 번호를 따로 붙여 같은 직원의 번호가 서로 달라집니다. 인사·회계에 직원을 먼저 등록하고, 서비스기록에 연결해 쓰세요.
+              이미 여기에 등록했다면 그대로 쓰다가, 연결할 때 편집기의 <code>직원ID_1_확인</code> 함수로 번호를 맞춥니다.</div></div>
           <div class="bar">
             <button class="btn pri" @click=${() => this._empNew()}>+ 직원 추가</button>
             <button class="btn gho" @click=${() => { this.empBulk = this.empBulk ? null : {}; }}>엑셀로 여러 명 등록</button>

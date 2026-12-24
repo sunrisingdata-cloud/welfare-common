@@ -244,6 +244,7 @@ function _mdocRun_(year, stage, dry) {
 function 서류알림_매일() {
   _ownerOnly_(arguments[0]);
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   var today = _todayYmd_(), year = Number(today.slice(0, 4)), p = PropertiesService.getScriptProperties(), out = [];
   [3, 4].forEach(function (month) {
     var start = _mdocFirstMonday_(year, month), end = new Date(_mdUtc_(start) + 6 * 86400000).toISOString().slice(0, 10), key = 'MDOC_REM:' + year + ':' + month;
