@@ -66,7 +66,7 @@ var ISP_TYPES_STANDARD = {
   // ── 초기면담지 (I. 정보수집: 개인신상/병력/물질·자살/개인력/가족력) ──
   초기면담: {
     code: '초기면담', 명: '초기면담일지', prefix: 'IM', sheet: '초기면담',
-    dateKey: '면담일', 라벨: '{회원명}_초기면담_{yyyymmdd}', 결재상한: '원장',          // 2026-10-27 사용자 확인: 초기면담은 원장까지 결재
+    dateKey: '면담일', 라벨: '{회원명}_초기면담_{yyyymmdd}', 결재상한: '최상',          // 2026-10-27 사용자 확인: 초기면담은 원장까지 결재
     fields: [
       { k: '면담일', t: 'date', req: true }, { k: '회원명', t: 'member', req: true },
       _sec_('1. 개인신상'),
@@ -136,7 +136,7 @@ var ISP_TYPES_STANDARD = {
   // ── 재사정 기록지 ──
   재사정: {
     code: '재사정', 명: '재사정', prefix: 'RA', sheet: '재사정',
-    dateKey: '재사정일', 라벨: '{회원명}_재사정_{yyyymmdd}', 결재상한: '원장', 목표: '생성',
+    dateKey: '재사정일', 라벨: '{회원명}_재사정_{yyyymmdd}', 결재상한: '최상', 목표: '생성',
     fields: [
       { k: '재사정일', t: 'date', req: true }, { k: '회원명', t: 'member', req: true },
       _sec_('1. 나의 강점과 도움이 필요한 점', '작성 지침: 자기점검 보드를 보고 각 영역별 자신의 강점과 도움이 필요한 점을 서술하세요. 기록 형식은 하이픈 기호(-)를 사용하여 간결하게 서술하며, \u2018ICF 키워드 : 내용 서술식\u2019으로 3개 이내 작성합니다. (예. 기본적인 경제적 거래 : 필요할 때 마트에 가서 스스로 물품을 구입한다.) \u2018나\u2019와 \u2018진단\u2019은 회원 정보에서 자동으로 채워지며 직접 고칠 수 있습니다.'),
@@ -1106,7 +1106,7 @@ function saveISP(code, data, submit, draftId) {
 
   if (!_noAppr_(code, T)) {          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
     var capP = getJournalDef(code) || { 일지종류코드: code };
-    var pcP = approvalPrecheck_(authorId, _capStage_(capP, capP['결재상한'] || T.결재상한 || '팀장'), data.picks); if (pcP) return pcP;
+    var pcP = approvalPrecheck_(authorId, _capStage_(capP, capP['결재상한'] || T.결재상한 || '시작'), data.picks); if (pcP) return pcP;
   }
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -1176,7 +1176,7 @@ function saveISP(code, data, submit, draftId) {
       _pdfAfterSave_(ref, lock);
       res.approval = { state: '완료', status: '완료' };
     } else {
-      var capDef = getJournalDef(code) || { 일지종류코드: code }, cap = _capStage_(capDef, capDef['결재상한'] || T.결재상한 || '팀장');
+      var capDef = getJournalDef(code) || { 일지종류코드: code }, cap = _capStage_(capDef, capDef['결재상한'] || T.결재상한 || '시작');
       res.approval = safe_(function () { return approvalSubmit_(ref, authorId, cap, data.picks); });
     }
     return res;

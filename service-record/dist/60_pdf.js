@@ -107,7 +107,7 @@ function renderPdf_(journalCode, rowObj, opts) {
   var appr = opts.approval || null;
   if (!appr) { try { appr = rowObj['결재JSON'] ? JSON.parse(rowObj['결재JSON']) : null; } catch (e) {} }
   // 승인(작성)한 사람은 등록해 둔 서명 이미지가 칸에 들어가고(아래에 이름), 서명이 없으면 이름 글자, 승인 전·반려는 상태 글자.
-  _ensureApprovalCols_(body, appr);          // 결재선에 국장·원장이 있는데 양식에 그 칸이 없으면 칸을 늘린다
+  _fitApprovalCols_(body, appr);             // 결재란 칸 수를 결재선에 맞춘다
   _padApprovalBox_(body);                    // 결재란 왼쪽·오른쪽 테두리가 칸 경계에 잘려 가늘게 보이지 않게 1pt 여백을 준다
   _renameApprovalHeads_(body, appr);         // 직급 방식 — 결재란 칸 제목을 결재자의 직급 이름으로
   var 결재cells = _approvalCells_(appr, rowObj);
@@ -116,6 +116,7 @@ function renderPdf_(journalCode, rowObj, opts) {
     if (cell.sig && _fillApprovalSig_(body, k, cell)) return;
     body.replaceText('\\{\\{결재' + k + '\\}\\}', cell.text);
   });
+  body.replaceText('\\{\\{결재(담당|팀장|국장|원장|[0-9]+)\\}\\}', '');          // 결재선에 없는 칸의 토큰은 비운다
 
   // 회원 기본정보 토큰 (개별형·ISP) — {{회원_성별}} {{회원_생년월일}} {{회원_주소}} {{회원_연락처}} {{회원_나이}}
   if (rowObj['회원ID']) {
@@ -468,16 +469,18 @@ function _renameApprovalHeads_(body, appr) {
 }
 
 function _approvalCells_(appr, rowObj) {
-  var cells = { '담당': { text: '', name: '', sig: '' }, '팀장': { text: '', name: '', sig: '' }, '국장': { text: '', name: '', sig: '' }, '원장': { text: '', name: '', sig: '' } };
+  var cells = {}, n = 0;
+  ['담당'].concat(_SR_LINE_BOXES_).forEach(function (k) { cells[k] = { text: '', name: '', sig: '' }; });
   var line = (appr && appr.line) || [];
   var isDone = function (l) { return l.act === '승인' || l.act === '작성'; };
   var sigs = _staffSigMapFor_(line.filter(isDone).map(function (l) { return l.empId; }));
   line.forEach(function (l) {
-    var key = (l.step === 0) ? '담당' : String(l.직급코드 || '');
-    if (!cells.hasOwnProperty(key)) return;
+    // 결재자는 번호 칸('1','2'…)과 옛 직급 칸에 함께 넣는다 — 양식에 있는 토큰만 실제로 쓰인다
+    var keys = l.step === 0 ? ['담당'] : [String(++n)].concat(_SR_LINE_BOXES_.indexOf(l.직급코드) >= 0 ? [l.직급코드] : []);
     var done = isDone(l);
     var own = (l.step === 0 && rowObj && _validSigUrl_(String(rowObj['직원서명'] || ''))) ? String(rowObj['직원서명']) : '';
-    cells[key] = { text: done ? (l.name || '') : (l.act || ''), name: done ? (l.name || '') : '', sig: done ? (sigs[String(l.empId)] || own || '') : '' };
+    var cell = { text: done ? (l.name || '') : (l.act || ''), name: done ? (l.name || '') : '', sig: done ? (sigs[String(l.empId)] || own || '') : '' };
+    keys.forEach(function (k) { cells[k] = cell; });
   });
   return cells;
 }
@@ -553,13 +556,16 @@ function _padApprovalBox_(body) {
 function _removeApprovalBox_(body) {
   try { body.getTables().forEach(function (t) { if (t.getText().indexOf('{{결재담당}}') >= 0) body.removeChild(t); }); } catch (e) {}
 }
-// 결재란에 국장·원장 칸이 없으면 칸을 덧붙인다. 양식의 결재란은 [여백 칸 | 결재칸을 담은 바깥 표 칸] 구조(94_forms.js _makeFormDoc_)라서,
-//   안쪽 결재 표에 칸을 늘리고 바깥 표의 칸 폭도 같이 조정해야 쪽 밖으로 밀려나지 않는다. 실패해도 PDF 만들기는 계속한다.
-function _ensureApprovalCols_(body, appr) {
+// 결재란 칸 맞추기. 직급 방식 결재(직급명)·세 칸을 넘는 결재선·번호 토큰 양식은 '담당 + 결재선 길이'로 늘리거나 줄이고,
+//   그 밖(옛 결재 + 옛 양식)은 예전처럼 국장·원장 칸만 덧붙인다. 양식의 결재란은 [여백 칸 | 결재칸을 담은 바깥 표 칸] 구조(94_forms.js _makeFormDoc_)라서,
+//   안쪽 결재 표의 칸을 바꾸면 바깥 표의 칸 폭도 같이 조정해야 쪽 밖으로 밀려나지 않는다. 실패해도 PDF 만들기는 계속한다.
+function _fitApprovalCols_(body, appr) {
   try {
-    var line = (appr && appr.line) || [], need = [];
-    ['국장', '원장'].forEach(function (k) { if (line.some(function (l) { return l.step !== 0 && String(l.직급코드 || '') === k; })) need.push(k); });
-    if (!need.length) return;
+    if (!appr || !appr.line) return;          // 결재 정보가 없으면(빈 양식) 그대로
+    var line = appr.line.filter(function (l) { return l.step !== 0; });
+    var byLine = !!body.findText('\\{\\{결재[0-9]+\\}\\}') || line.some(function (l) { return l.직급명 || !l.직급코드; });
+    var need = byLine ? [] : _SR_LINE_BOXES_.slice(1).filter(function (k) { return line.some(function (l) { return l.직급코드 === k; }); });
+    if (!byLine && !need.length) return;
     var inner = null, wrap = null, wrapCol = -1;
     body.getTables().forEach(function (t) {
       if (inner) return;
@@ -579,19 +585,34 @@ function _ensureApprovalCols_(body, appr) {
     var tokRow = -1;
     for (var r2 = 0; r2 < inner.getNumRows(); r2++) { var rw = inner.getRow(r2); for (var c2 = 0; c2 < rw.getNumCells(); c2++) if (rw.getCell(c2).getText().indexOf('{{결재') >= 0) tokRow = r2; }
     if (tokRow < 0) return;
-    need.forEach(function (k) {
-      for (var r3 = 0; r3 < inner.getNumRows(); r3++) { var rw3 = inner.getRow(r3); for (var c3 = 0; c3 < rw3.getNumCells(); c3++) if (rw3.getCell(c3).getText().indexOf('{{결재' + k + '}}') >= 0) return; }   // 이미 칸이 있음
-      var nc = inner.getRow(0).getNumCells(), w = 56;
+    var add = function (head, token) {          // 오른쪽에 칸 하나 — 모양은 옆 칸을 따른다
+      var nc = inner.getRow(tokRow).getNumCells(), w = 56;
       try { var lw = inner.getColumnWidth(nc - 1); if (lw) w = lw; } catch (e) {}
       for (var r4 = 0; r4 < inner.getNumRows(); r4++) {
         var rw4 = inner.getRow(r4), last = rw4.getCell(rw4.getNumCells() - 1);
-        var cell2 = rw4.appendTableCell(r4 === tokRow ? '{{결재' + k + '}}' : (r4 === tokRow - 1 ? k : ''));
+        var cell2 = rw4.appendTableCell(r4 === tokRow ? token : (r4 === tokRow - 1 ? head : ''));
         try { cell2.setAttributes(last.getAttributes()); } catch (e) {}
         try { cell2.getChild(0).asParagraph().setAlignment(last.getChild(0).asParagraph().getAlignment()); } catch (e) {}
         try { var lt = last.editAsText(), nt = cell2.editAsText(); if (lt.getText().length) { var f = lt.getFontFamily(0), z = lt.getFontSize(0); if (f) nt.setFontFamily(f); if (z) nt.setFontSize(z); nt.setBold(!!lt.isBold(0)); } } catch (e) {}
       }
       try { inner.setColumnWidth(nc, w); } catch (e) {}
-    });
+    };
+    if (byLine) {
+      var base = -1;          // '담당' 칸 — 그 오른쪽이 결재자 칸
+      for (var c4 = 0; c4 < inner.getRow(tokRow).getNumCells(); c4++) if (inner.getRow(tokRow).getCell(c4).getText().indexOf('{{결재담당}}') >= 0) base = c4;
+      if (base < 0) return;
+      line.forEach(function (l, i) {
+        var c = base + 1 + i, head = String(l.직급명 || l.직급코드 || '결재'), token = '{{결재' + (i + 1) + '}}';
+        if (c >= inner.getRow(tokRow).getNumCells()) return add(head, token);
+        inner.getRow(tokRow).getCell(c).editAsText().setText(token);
+        if (tokRow > 0) inner.getRow(tokRow - 1).getCell(c).editAsText().setText(head);
+      });
+      for (var r5 = 0; r5 < inner.getNumRows(); r5++) { var rw5 = inner.getRow(r5); while (rw5.getNumCells() > base + 1 + line.length) rw5.removeCell(rw5.getNumCells() - 1); }
+    } else {
+      need.forEach(function (k) {
+        if (inner.getText().indexOf('{{결재' + k + '}}') < 0) add(k, '{{결재' + k + '}}');
+      });
+    }
     if (wrap && wrapCol > 0) {          // 바깥 표: 결재칸 쪽 칸을 넓히고 여백 칸을 그만큼 줄인다(전체 폭 유지)
       var n = inner.getRow(0).getNumCells(), innerW = 0; for (var ci = 0; ci < n; ci++) { try { innerW += inner.getColumnWidth(ci) || 56; } catch (e) { innerW += 56; } }
       var total = wrap.getColumnWidth(wrapCol - 1) + wrap.getColumnWidth(wrapCol);

@@ -57,7 +57,7 @@ var IND_TYPES = {
   },
   취업장방문: {
     code: '취업장방문', 명: '취업장방문일지', prefix: 'WV', sheet: '취업장방문',
-    결재상한: '원장',
+    결재상한: '최상',
     // 방문 1건 = 일지 1건 (모바일 현장 입력). 기존 양식은 월 1장이지만 앱은 방문마다 작성.
     fields: [
       { k: '취업장', t: 'worksite', req: true },
@@ -146,7 +146,7 @@ function saveIndividual(code, data, submit, draftId) {
 
   if (!_noAppr_(code, T)) {          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
     var defP = getJournalDef(code) || { 일지종류코드: code };
-    var pcI = approvalPrecheck_(authorId, _capStage_(defP, defP['결재상한'] || '팀장'), data.picks); if (pcI) return pcI;
+    var pcI = approvalPrecheck_(authorId, _capStage_(defP, defP['결재상한'] || '시작'), data.picks); if (pcI) return pcI;
   }
 
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -205,7 +205,7 @@ function saveIndividual(code, data, submit, draftId) {
     var def = getJournalDef(code) || { 일지종류코드: code };
     var ref = _indRef_(code, id);
     _tm_('일지저장:상신준비');
-    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '팀장'), data.picks); });
+    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '시작'), data.picks); });
 
     return { success: true, 일지ID: id, 라벨: 라벨, approval: appr };
   } finally { lock.releaseLock(); }
@@ -467,7 +467,7 @@ function 취업장방문_정비() {
   var capMsg = '행 없음';
   if (row) {
     capMsg = String(row['결재상한'] || '');
-    if (capMsg !== '원장') { jd.getRange(row._row, hm['결재상한'] + 1).setValue('원장'); capMsg = '팀장 → 원장'; }
+    var 최상 = _srCapName_('최상'); if (capMsg !== 최상) { jd.getRange(row._row, hm['결재상한'] + 1).setValue(최상); capMsg = (capMsg || '(빈칸)') + ' → ' + 최상; }
   }
   var out = { 추가컬럼: added, 결재상한: capMsg, 다음단계: '양식_전체생성(true) 실행 → 취업장방문 양식 새로 생성' };
   console.log(JSON.stringify(out, null, 2));

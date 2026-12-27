@@ -122,7 +122,7 @@ function previewApprovalLines() {
   Object.keys(byTeam).forEach(function (team) {
     var member = byTeam[team].slice().sort(function (a, b) { return (a.위계순위 || 0) - (b.위계순위 || 0); })[0];
     if (!member) return;
-    ['팀장', '국장', '원장'].forEach(function (cap) {
+    ['시작', '최상'].forEach(function (cap) {
       var j = safe_(function () { return approvalBuild_(member.직원ID, cap); });
       out.push({
         팀: team, 작성자: member.이름 + '(' + (member.직급코드 || '코드없음') + ')', 결재상한: cap,

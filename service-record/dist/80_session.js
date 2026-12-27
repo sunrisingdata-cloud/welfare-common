@@ -43,12 +43,7 @@ function getSessionConfig() {
       return getMembers({ 이용상태: '등록' }).map(function (m) { return { 회원ID: m.회원ID, 이름: m.이름, 이용구분: m.이용구분 || '' }; });
     }),
     // 결재상한이 '직접'인 프로그램(직원회의 등)에서 문서마다 고를 수 있는 결재자 — 직급별로 한 단계씩(팀장 → 국장 → 원장)
-    결재자후보: safe_(function () {
-      var byOrg = _srCustomCands_(); if (byOrg) return byOrg;          // 조직설정 기준(팀장·결재선에 있는 사람) — 없으면 예전 직급 이름 기준
-      var out = { 팀장: [], 국장: [], 원장: [] };
-      (safe_(_getEmployees_) || []).forEach(function (e) { if (out[e.직급코드]) out[e.직급코드].push({ 직원ID: e.직원ID, 이름: e.이름, 팀: e.팀 || '' }); });
-      return out;
-    })
+    결재자후보: safe_(_srCustomCands_)          // 조직설정 기준(팀장·결재선에 있는 사람)
   };
 }
 
@@ -80,7 +75,7 @@ function saveSession(data, submit, draftId) {
     return { success: true, draft: true, draftId: d.draftId, savedAt: d.savedAt, note: d.note, reused: !!d.reused };
   }
 
-  var capPre = _capStage_(prog, String(prog['결재상한'] || '팀장')), pcS = approvalPrecheck_(authorId, capPre === '없음' ? '' : capPre, data.picks);          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+  var capPre = _capStage_(prog, String(prog['결재상한'] || '시작')), pcS = approvalPrecheck_(authorId, capPre === '없음' ? '' : capPre, data.picks);          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
   if (pcS) return pcS;
   if (_capStage_(prog, String(prog['결재상한'] || '')) === '직접') { try { approvalBuildCustom_(authorId, data.결재선); } catch (e) { return { success: false, message: String(e.message || e) }; } }          // 결재자 지정이 잘못됐으면 저장 전에 알린다
 
@@ -131,7 +126,7 @@ function saveSession(data, submit, draftId) {
       // 결재봇연동(프로그램별 설정) 켜져 있으면 다음 결재자에게 슬랙 버튼으로 알린다(30_approval.js _botNotify_).
       botEnabled: String(prog['결재봇연동'] || '').toUpperCase() === 'Y',
       pdfOpts: { 프로그램명: prog['프로그램명'], 프로그램코드: prog['프로그램코드'], 일지ID: 세션ID } };
-    var capRaw = _capStage_(prog, String(prog['결재상한'] || '팀장')), appr;
+    var capRaw = _capStage_(prog, String(prog['결재상한'] || '시작')), appr;
     if (capRaw === '직접') appr = approvalSubmitCustom_(ref, authorId, data.결재선);          // 문서마다 결재자를 고른다(오류는 화면에 그대로 알린다)
     else appr = safe_(function () { return approvalSubmit_(ref, authorId, capRaw === '없음' ? '' : capRaw, data.picks); });
     if (appr && appr.state === '완료') _pdfAfterSave_(ref, lock);          // 결재 없이 바로 완료되면 PDF 를 만든다(저장은 기다리지 않는다)

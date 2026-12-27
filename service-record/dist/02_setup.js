@@ -18,7 +18,7 @@ function _dataSsName_() {
 }
 
 function 설정_스프레드시트생성() {
-  _requireSuperAdmin_();
+  _bootstrapAdmin_();
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('데이터_SS_ID');
   var msg;
@@ -47,7 +47,7 @@ function 설정_스프레드시트생성() {
 
 // 특정 파일을 통합 데이터 파일로 지정할 때
 function 설정_ID수동(데이터_SS_ID) {
-  _requireSuperAdmin_();
+  _bootstrapAdmin_();
   var p = PropertiesService.getScriptProperties();
   if (데이터_SS_ID) p.setProperty('데이터_SS_ID', 데이터_SS_ID);
   return 설정_점검();
@@ -115,6 +115,12 @@ function 설정_시트생성() {
     _ensureSheet_(기초, '직원명부', ['직원ID', '이름', '연락처', '긴급연락처', '주소', 'DISC', 'MBTI', '생년월일',
       '팀이름', '직급', '권한', '이메일', '서명', '급수', '현재호봉', '다음승급예정월', '자격증', '자격증급수',
       '자격증취득일', '운전면허증', '운전가능여부', '입사일', '퇴사일', '재직중']);
+    // 결재선 기본값(직급 방식) — 기관에 맞게 탭을 직접 고친다. 전체열람 줄은 넣지 않는다
+    var 조직 = _ensureSheet_(기초, '조직설정', ['구분', '이름', '직원ID']);
+    if (조직.getLastRow() < 2) {
+      조직.getRange(2, 1, 5, 3).setValues([['직급', '원장', ''], ['직급', '국장', ''], ['직급', '팀장', ''], ['직급', '팀원', ''], ['체계', '결재시작', '팀장']]);
+      _srOrgCacheClear_();
+    }
   }
 
   // ── 기초정보: 마스터 ──────────────────────────────────────────────

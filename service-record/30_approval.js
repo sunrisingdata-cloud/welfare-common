@@ -627,6 +627,7 @@ function _nqRun_() {
     } else { delete job.claimed; props.setProperty(k, JSON.stringify(job)); }
   }
   try { _mwNotifyRun_(); } catch (e) {}          // 회원이 보낸 글 알림(85_member_write.js) — 새로 보낸 게 있을 때만 일한다
+  try { _apWarmIfMissing_(); } catch (e) {}          // 결재함 요약·직원 명단·기준표 기억이 비었으면 미리 채운다(92_inbox.js)
 }
 function 설정_알림대기트리거설치() {
   _requireSuperAdmin_();

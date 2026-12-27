@@ -41,6 +41,29 @@ function isSuperAdmin() {
 function _requireSuperAdmin_() {
   if (!isSuperAdmin()) throw new Error('이 작업은 최고관리자(인사급여의 마스터 관리자)만 할 수 있습니다.');
 }
+// 첫 설치 관리자 지정(2026-12-23) — 새로 설치하면 관리자 명단·직원명부가 아직 없어 첫 설정 함수를 아무도 못 돌렸다.
+//   설정_스프레드시트생성·설정_ID수동에서만 부른다. 속성 4개가 모두 비었고, 실행한 계정이 스크립트를 실제로 돌리는 계정
+//   (편집기 실행자, 웹앱이면 배포자 본인)일 때 한 번만 그 계정을 관리자로 적는다. 웹 방문자는 effective user 가 배포자라 통과 못 한다.
+var _BOOT_KEYS_ = ['SUPER_ADMIN_EMAILS', '데이터_SS_ID', 'ERP_SS_ID', 'BOOTSTRAP_DONE'];
+function _bootstrapOk_(props, active, effective) {
+  return !!active && active === effective && _BOOT_KEYS_.every(function (k) { return !props.getProperty(k); });
+}
+function _bootstrapAdmin_() {
+  if (isSuperAdmin()) return;
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(30000); } catch (e) { throw new Error('다른 작업이 실행 중입니다. 잠시 뒤 다시 실행해 주세요.'); }
+  try {
+    var a = '', f = '';
+    try { a = String(Session.getActiveUser().getEmail() || '').toLowerCase(); f = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+    var p = PropertiesService.getScriptProperties();
+    if (_bootstrapOk_(p, a, f)) {
+      p.setProperties({ SUPER_ADMIN_EMAILS: a, BOOTSTRAP_DONE: '1' });
+      console.log('bootstrap admin set');          // 이메일은 남기지 않는다
+      return;
+    }
+  } finally { lock.releaseLock(); }
+  _requireSuperAdmin_();
+}
 
 // 편집기·트리거 전용 문(2026-11-28 권한 점검) — Apps Script 는 이름이 밑줄로 끝나지 않는 전역 함수를 화면(브라우저 콘솔)에서 누구나 부를 수 있다.
 //   점검·설정·이전·자동 실행 함수는 첫 줄에서 _ownerOnly_(arguments[0]) 를 부른다: 관리자(데이터 계정)가 편집기에서 실행했거나,
@@ -244,7 +267,7 @@ function _requireMemberAccess_(회원ID) {
   var g = _requireStaff_();
   if (g.superAdmin) return g;
   if (!canViewIndividual(g.employee.직원ID, 회원ID)) {
-    throw new Error('이 회원의 정보를 열람할 권한이 없습니다. (담당자·담당 팀장·국장·원장만 열람 가능)');
+    throw new Error('이 회원의 정보를 열람할 권한이 없습니다. (담당자·담당 팀 책임자·상위 결재자만 열람 가능)');
   }
   return g;
 }
@@ -265,6 +288,6 @@ function _requireDocAccess_(회원ID, 결재JSON) {
   var g = _requireStaff_();
   if (g.superAdmin) return g;
   var ok = canViewIndividual(g.employee.직원ID, 회원ID) || _canViewViaApproval_(g.employee.직원ID, 결재JSON);
-  if (!ok) throw new Error('이 기록을 열람할 권한이 없습니다. (담당자·담당 팀장·국장·원장 또는 결재선에 있는 사람만)');
+  if (!ok) throw new Error('이 기록을 열람할 권한이 없습니다. (담당자·담당 팀 책임자·상위 결재자 또는 결재선에 있는 사람만)');
   return g;
 }

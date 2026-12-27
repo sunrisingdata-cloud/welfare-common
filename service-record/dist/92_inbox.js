@@ -162,6 +162,23 @@ function _apIndex_(force) {
   return list;
 }
 
+// 결재함 공용 요약 미리 만들기(2026-12-27 속도) — 누가 저장하면 요약이 지워져 그다음 결재함을 여는 사람이 일지 시트를 다 훑느라 5~13초 기다렸다.
+//   ① 저장한 사람의 화면이 저장 직후 이것을 뒤에서 한 번 부른다(index.html run) ② 1분 알림 트리거(30_approval.js _nqRun_)가 평일 낮에 요약이 없으면 만든다(직원 명단·기준표 기억도).
+//   버전 열쇠(ap:ver)는 그대로라 옛 요약을 보여 주는 일은 없다 — 기다리는 사람이 줄 뿐이다.
+function getApprovalWarm() { _apIndex_(false); return { ok: true }; }
+function _apWarmIfMissing_(always) {
+  var d = new Date(), h = Number(Utilities.formatDate(d, 'Asia/Seoul', 'H')), wd = Number(Utilities.formatDate(d, 'Asia/Seoul', 'u'));
+  if (!always && (wd > 5 || h < 7 || h >= 21)) return;          // 평일 7~21시만(트리거 시간 아끼기)
+  _apIndex_(false);
+  // 첫 화면(authStatus)이 읽는 직원 명단·기준표 기억도 비어 있으면 채운다 — 10분 지나거나 누가 저장하면 지워져 첫 화면이 4~5초 더 걸렸다.
+  //   기준표 서버 기억(01_lib.js _SRV_SHEETS_)은 읽기 요청에서만 채워지므로 여기서만 잠깐 그 상태로 읽는다. 값은 읽기 요청이 넣는 것과 같다.
+  safe_(_getEmployees_);
+  _READ_MEMO_ = {}; _SRV_OFF_ = false;
+  try { safe_(getMasters); } finally { _READ_MEMO_ = null; }
+}
+// 편집기 점검용 — 요일·시간과 관계없이 한 번 미리 채우고 걸린 시간만 적는다.
+function 점검_기억미리채우기() { _ownerOnly_(arguments[0]); var t = Date.now(); _apWarmIfMissing_(true); Logger.log('결재함 요약·직원 명단·기준표 미리 채움 — ' + (Date.now() - t) + 'ms'); }
+
 // 내 결재 대기 + 내가 상신한 문서를 공용 요약에서 고른다(예전엔 직원마다 일지 시트를 전수 스캔했다).
 function _scanInboxAndMine_(empId, limit, force) {
   var inbox = [], mine = [], me = String(empId);

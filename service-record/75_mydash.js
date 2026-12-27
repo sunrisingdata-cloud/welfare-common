@@ -83,9 +83,9 @@ function 동기화_내대시보드() {
   var t0 = Date.now();
   var emps = {};
   _rows_(_memberSheet_()).forEach(function (r) { if (r['회원ID'] && r['담당자'] && _isActive_(r['이용상태'])) emps[String(r['담당자'])] = true; });
-  var rows = [], at = _mdNow_(), n = 0;
+  var rows = [], at = _mdNow_(), n = 0, skip = 0;
   Object.keys(emps).forEach(function (id) {
-    if (Date.now() - t0 > 300000) return;                   // 5분 넘으면 멈춤(남은 직원은 첫 화면에서 계산)
+    if (Date.now() - t0 > 300000) { skip++; return; }      // 5분 넘으면 멈춤(남은 직원은 첫 화면에서 계산)
     var me = safe_(function () { return _getEmployeeById_(id); });
     if (!me || me._error || !me.직원ID) return;
     var d = safe_(function () { return _myDashCompute_(me); });
@@ -93,7 +93,7 @@ function 동기화_내대시보드() {
     rows.push([me.직원ID, at, JSON.stringify(d)]); n++;
   });
   _mdSave_(rows);
-  Logger.log('내 대시보드 미리 계산 — 직원 ' + n + '명, ' + Math.round((Date.now() - t0) / 1000) + '초');
+  Logger.log('내 대시보드 미리 계산 — 직원 ' + n + '명' + (skip ? '(시간이 모자라 ' + skip + '명 못 함)' : '') + ', ' + Math.round((Date.now() - t0) / 1000) + '초');
   var cat = safe_(동기화_회원구분);              // 회원 구분 판정도 같은 새벽 트리거에서(97_category.js)
   safe_(_arAfterNightly_);                        // 11~2월: 1분 뒤 애뉴얼 리포트 자동 만들기(72_annual_auto.js)
   return { ok: true, 직원수: n, 회원구분: cat };
@@ -129,8 +129,11 @@ function _myDashCompute_(me, keep) {
 }
 // 필수 서류 수합 — 상자에는 4가지만(2026-11-28 사용자 지정, 상자가 커지지 않게). 대상·수령 기준은 82_member_docs.js(이용 중 정원회원).
 var _MD_DOC_ROWS_ = [['재등록신청서', '재등록 신청서'], ['개인정보동의서', '개인정보이용동의서'], ['가족협약서', '가족협약서'], ['의뢰서', '의뢰서']];
+// 새벽 계산은 직원마다 같은 전체 계산을 되풀이해 5분 안에 다 못 끝냈다 — 한 번 실행 안에서는 연도별로 한 번만 계산한다(2026-12-27).
+var _MD_MEMO_ = {};
+function _mdMemo_(key, fn) { return _MD_MEMO_.hasOwnProperty(key) ? _MD_MEMO_[key] : (_MD_MEMO_[key] = fn()); }
 function _mdDocs_(idSet, year) {
-  var rows = _mdocBuild_(year).filter(function (r) { return idSet[r.회원ID]; }), done = 0, all = 0;
+  var rows = _mdMemo_('docs:' + year, function () { return _mdocBuild_(year); }).filter(function (r) { return idSet[r.회원ID]; }), done = 0, all = 0;
   var list = _MD_DOC_ROWS_.map(function (t) {
     var d = 0, n = 0;
     rows.forEach(function (r) { var c = r.서류[t[0]]; if (!c || !c.해당) return; n++; if (c.수령일) d++; });
@@ -142,7 +145,7 @@ function _mdDocs_(idSet, year) {
 // ISP 진행(83_progress.js 와 같은 기준 — 이용 중 정원회원). 네 가지를 늘 보여 주고, 아직 때가 안 된 것(시작)은 전체 % 에서 뺀다.
 function _mdProgress_(idSet, year, now) {
   var ids = _rowsCached_(_memberSheet_()).filter(function (m) { return idSet[String(m['회원ID'])] && String(m['이용구분'] || '').trim() === '정원회원'; }).map(function (m) { return String(m['회원ID']); });
-  var st = _pgStatus_(year), exp = _pgExpected_(year, now), list = [], done = 0, all = 0;
+  var st = _mdMemo_('pg:' + year, function () { return _pgStatus_(year); }), exp = _pgExpected_(year, now), list = [], done = 0, all = 0;
   var add = function (명, d, t, due, from) { list.push({ 명: 명, 실행: d, 목표: t, 시작: due ? '' : from }); if (due) { done += d; all += t; } };
   var count = function (map) { return ids.filter(function (id) { return map[id] === '완료'; }).length; };
   var monthDone = ids.reduce(function (n, id) { var o = st.월별[id] || {}; return n + exp.월별.filter(function (m) { return o[m] === '완료'; }).length; }, 0);

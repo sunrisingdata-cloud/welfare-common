@@ -242,6 +242,9 @@
       dlg.showModal(); if (sels[0]) sels[0].focus();
     });
     const PICKS_SET = new WeakSet();
+    // 저장 뒤 결재함 공용 요약을 뒤에서 미리 만들게 한다(92_inbox.js getApprovalWarm) — 화면을 잠그지 않고, 연달아 저장하면 마지막 한 번만.
+    let _apWarmT = 0;
+    const _apWarmSoon = () => { clearTimeout(_apWarmT); _apWarmT = setTimeout(() => { if (!AUTH.token) return; try { google.script.run.withFailureHandler(() => {}).rpc(AUTH.token, 'getApprovalWarm', []); } catch (e) {} }, 1500); };
     const run = (fn, ...args) => new Promise((res, rej) => {
       const t0 = Date.now();          // 성능 측정용(임시): 1.5초 넘게 걸린 호출은 콘솔(F12)에 이름과 시간을 남긴다
       const done = v => {
@@ -255,7 +258,7 @@
             run(fn, ...a2).then(res, rej);
           });
           return;
-        } const ms = Date.now() - t0; _tmCli(fn, ms); if (ms > 1500) console.log('[호출] ' + fn + ' — ' + (ms / 1000).toFixed(1) + '초'); if (!READ_FN.test(fn)) { Object.keys(LIST_CACHE).forEach(k => delete LIST_CACHE[k]); Object.keys(PF).forEach(k => delete PF[k]); } res(v);
+        } const ms = Date.now() - t0; _tmCli(fn, ms); if (ms > 1500) console.log('[호출] ' + fn + ' — ' + (ms / 1000).toFixed(1) + '초'); if (!READ_FN.test(fn)) { Object.keys(LIST_CACHE).forEach(k => delete LIST_CACHE[k]); Object.keys(PF).forEach(k => delete PF[k]); _apWarmSoon(); } res(v);
         // 저장은 됐는데 결재 상신이 실패한 경우(서버가 삼킨 오류) — 예전엔 아무 표시 없이 문서가 '작성'으로 남았다(2026-11-30)
         if (v && v.success && v.approval && v.approval._error) setTimeout(() => alert('저장은 되었지만 결재 상신에 실패했습니다.\n문서는 \'작성\' 상태로 남아 있습니다. 잠시 뒤 다시 제출해 보시고, 계속 안 되면 관리자에게 알려 주세요.\n\n원인: ' + String(v.approval._error).replace(/^Error:\s*/, '')), 0); };
       srRun().withSuccessHandler(done).withFailureHandler(rej).rpc(AUTH.token, fn, args);

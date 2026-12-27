@@ -52,7 +52,7 @@ function _wvmSave_(data, submit, draftId, g, member, author, authorId) {
     if (_ymd_(visits[i].방문일).indexOf(ymPrefix) !== 0) return { success: false, message: (visits[i].방문주차 || (i + 1) + '번째 방문') + '의 방문일(' + _ymd_(visits[i].방문일) + ')이 이 일지의 ' + 년 + '년 ' + 월 + '월이 아닙니다. 방문일 또는 년·월을 고치세요.' };
   }
   var defW = getJournalDef('취업장방문') || { 일지종류코드: '취업장방문' };
-  var pcW = approvalPrecheck_(authorId, _capStage_(defW, defW['결재상한'] || '원장'), data.picks); if (pcW) return pcW;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
+  var pcW = approvalPrecheck_(authorId, _capStage_(defW, defW['결재상한'] || '최상'), data.picks); if (pcW) return pcW;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = _wvmSheet_(), id = data.일지ID, all = _rows_(sh), prev = id ? all.filter(function (r) { return String(r['일지ID']) === String(id); })[0] : null;
@@ -94,7 +94,7 @@ function _wvmSave_(data, submit, draftId, g, member, author, authorId) {
     safe_(function () { _syncWorkVisitGoals_(회원ID, id, data.취업목표 || []); });
     if (draftId) draftDelete_(draftId);
     var def = defW, ref = _indRef_('취업장방문', id);
-    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '원장'), data.picks); });
+    var appr = safe_(function () { return approvalSubmit_(ref, authorId, _capStage_(def, def['결재상한'] || '최상'), data.picks); });
     return { success: true, 일지ID: id, 라벨: 라벨, approval: appr };
   } finally { lock.releaseLock(); }
 }

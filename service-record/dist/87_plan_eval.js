@@ -17,7 +17,7 @@ var PE_SHEET_ = '계획평가서';
 var PE_GOAL_SHEET_ = '계획평가_목표';
 var PE_KINDS_ = ['계획서', '평가서'];
 var PE_CODE_ = { '계획서': 'PLAN', '평가서': 'EVAL' };                                // 일지정의 시트의 일지종류코드
-var PE_TYPES = { PLAN: { 명: '사업 계획서', 결재상한: '팀장' }, EVAL: { 명: '사업 평가서', 결재상한: '팀장' } };          // 일지 결재선 설정 카드(_journalCapGroups_)용
+var PE_TYPES = { PLAN: { 명: '사업 계획서', 결재상한: '시작' }, EVAL: { 명: '사업 평가서', 결재상한: '시작' } };          // 일지 결재선 설정 카드(_journalCapGroups_)용
 var PE_STAGE_DEFAULT_ = 'L:1,2,3';
 var PE_MAX_BYTES_ = 10 * 1024 * 1024;          // 파일당 10MB(인재육성과 같은 값 — HEAD 에서 9.5MB 실측 뒤 확정, 안 되면 8MB)
 var PE_MAX_ATTACH_ = 5;
@@ -422,7 +422,7 @@ function 설정_계획평가서추가() {
     var code = PE_CODE_[kind];
     if (have[code]) return;
     var mirror = _peStr_(safe_(function () { return _srMirrorCap_(PE_STAGE_DEFAULT_); }));
-    _append_(jd, { 일지종류코드: code, 일지종류명: PE_TYPES[code].명, 접두사: 'PE', 유형: '그룹', 라벨포맷: '{연도} {사업명} ' + kind, 결재상한: /^(팀장|국장|원장)$/.test(mirror) ? mirror : '원장',
+    _append_(jd, { 일지종류코드: code, 일지종류명: PE_TYPES[code].명, 접두사: 'PE', 유형: '그룹', 라벨포맷: '{연도} {사업명} ' + kind, 결재상한: mirror || _srCapName_('최상'),
       결재단계: PE_STAGE_DEFAULT_, 결재봇연동: 'Y', 저장SS: '일지_SS_ID', 저장시트: PE_SHEET_, PDF양식DocID: '', 활성: 'Y' });
     made.push(code);
   });
@@ -631,7 +631,7 @@ function savePlanEval(data) {
     if (submit) {
       var miss = _peMissing_(kind, check, files.본문, _peCleanRows_(kind, rowsIn, id || 'PE-0000-0000'));
       if (miss.length) return { success: false, message: '결재를 올리려면 다음 항목을 채워 주세요: ' + miss.join(', ') };
-      var def0 = _peDef_(kind), stage0 = _capStage_(def0, String(def0['결재상한'] || '팀장'));
+      var def0 = _peDef_(kind), stage0 = _capStage_(def0, String(def0['결재상한'] || '시작'));
       if (stage0 === '직접') return { success: false, message: '계획서·평가서는 결재선 직접 지정을 지원하지 않습니다. 일지 결재선 설정에서 결재 순서를 고르세요.' };
       var pcE = approvalPrecheck_(me, stage0, data.picks); if (pcE) return pcE;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
     }
@@ -655,7 +655,7 @@ function savePlanEval(data) {
     _peGoalRowsWrite_(row, _peCleanRows_(kind, rowsIn, docId));
     var out = { success: true, id: docId, 판: ver, 라벨: label };
     if (submit) {
-      var def = _peDef_(kind), stage = _capStage_(def, String(def['결재상한'] || '팀장'));
+      var def = _peDef_(kind), stage = _capStage_(def, String(def['결재상한'] || '시작'));
       out.approval = safe_(function () { return approvalSubmit_(_peRef_(docId), me, stage, data.picks); });
       if (out.approval && out.approval.state === '완료') safe_(function () { _peSettle_(docId); });          // 결재선이 없어 바로 끝난 경우
     }

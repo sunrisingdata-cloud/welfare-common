@@ -81,8 +81,8 @@ function getMeetingConfig() {
     members: safe_(function () {
       return getMembers({ 이용상태: '등록' }).map(function (m) { return { 회원ID: m.회원ID, 이름: m.이름 }; });
     }),
-    기본결재상한: safe_(function () { var d = getJournalDef('전체회의록'); return d ? d['결재상한'] : '원장'; }),
-    기타기본상한: safe_(function () { var d = getJournalDef('기타회의록'); return d ? d['결재상한'] : '팀장'; })
+    기본결재상한: safe_(function () { var d = getJournalDef('전체회의록'); return d ? d['결재상한'] : _srCapName_('최상'); }),
+    기타기본상한: safe_(function () { var d = getJournalDef('기타회의록'); return d ? d['결재상한'] : _srCapName_('시작'); })
   };
 }
 
@@ -106,11 +106,11 @@ function saveMeeting(kind, data, submit, draftId) {
 
   // 문서마다 보낸 결재상한은 팀장·국장·원장만 받는다(그 밖의 값은 결재선이 비어 결재 없이 완료되는 길이었다) — 결재단계가 정해져 있으면 그것만 쓴다
   var cap = kind === '전체'
-    ? _capStage_(getJournalDef('전체회의록') || { 일지종류코드: '전체회의록' }, safe_(function () { return getJournalDef('전체회의록')['결재상한']; }) || '원장')
+    ? _capStage_(getJournalDef('전체회의록') || { 일지종류코드: '전체회의록' }, safe_(function () { return getJournalDef('전체회의록')['결재상한']; }) || '최상')
     : (function () {
       var d = getJournalDef('기타회의록'), stage = _capStage_(d, '');
       if (stage) return stage;
-      return ['팀장', '국장', '원장'].indexOf(String(data.결재상한)) >= 0 ? data.결재상한 : (safe_(function () { return d['결재상한']; }) || '팀장');
+      return _SR_LINE_BOXES_.indexOf(String(data.결재상한)) >= 0 ? data.결재상한 : (safe_(function () { return d['결재상한']; }) || _srCapName_('시작'));
     })();
   var pc = approvalPrecheck_(authorId, cap, data.picks); if (pc) return pc;          // 직급 방식은 행을 쓰기 전에 막는다(상신은 행을 쓴 뒤 오류가 삼켜진다)
 

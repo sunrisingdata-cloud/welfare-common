@@ -79,6 +79,7 @@ function _sessionEmp_(token) {
 //   · 목록은 index.html 의 run(...)/_open(...) 호출을 그대로 뽑아 만든 것이다.
 var _RPC_ALLOW_LIST_ = [
   'logClientTimes',          // 속도 측정(임시, 01_lib.js)
+  'getApprovalWarm',          // 저장 뒤 결재함 요약 미리 만들기(92_inbox.js)
   // 패드 서명(97_signpad.js)
   'getLatestWorkVisitInfo', 'getSessionPhoto', 'getJournalPhoto', 'getSignPads', 'createSignPad', 'reissueSignPadCode', 'removeSignPad', 'createSignRequest', 'getSignRequest', 'cancelSignRequest', 'getSignPadUrl',
   // ISP
