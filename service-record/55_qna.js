@@ -485,6 +485,45 @@ function getQnaAnswers(list) {
   } catch (e) { console.error('건의함 답 읽기 실패'); return { success: false, items: [] }; }
 }
 
+// ── 건의함 연결(2026-12-28) — 연결 코드 하나를 설정 › Q&A 관리 › 건의함 연결에 붙여 넣는다. 최고관리자만. ─────────
+//   코드 = 'IB1.<받는 쪽 배포ID>.<기관ID>.<비밀값>.<확인 여섯 글자>'. 주소는 여기서 script.google.com 으로만 만든다. 코드·열쇠는 화면·로그로 돌려주지 않는다.
+function _qnLinkParse_(code) {
+  var s = String(code == null ? '' : code).replace(/\s+/g, '');
+  var m = /^(IB1\.([A-Za-z0-9_\-]{40,120})\.(I\d{2,4})\.([0-9a-f]{64}))\.([0-9a-f]{6})$/.exec(s);
+  if (!m) return null;
+  var sum = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, m[1], Utilities.Charset.UTF_8).slice(0, 3).map(function (b) { return ('0' + ((b + 256) & 255).toString(16)).slice(-2); }).join('');
+  return sum === m[5] ? { url: 'https://script.google.com/macros/s/' + m[2] + '/exec', key: m[3] + '.' + m[4], inst: m[3] } : null;
+}
+function getQnaInboxLink() {
+  var me = _qnAdmin_(), cf = _qnInbox_();
+  return { success: true, on: !!cf, inst: cf ? cf.inst : '', can: me.superAdmin };
+}
+function saveQnaInboxLink(code) {
+  var me = _qnMe_();
+  if (!me.superAdmin) throw new Error('건의함 연결은 최고관리자만 할 수 있습니다.');
+  var ib = _qnLinkParse_(code);
+  if (!ib) return { success: false, message: '연결 코드가 맞지 않습니다. 받은 코드를 처음부터 끝까지 모두 복사했는지 확인해 주세요.' };
+  var o;
+  try {
+    var res = UrlFetchApp.fetch(ib.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ op: 'ping', inst: ib.inst, key: ib.key }) });
+    o = JSON.parse(res.getContentText());
+  } catch (e) { console.error('건의함 연결 확인 실패'); return { success: false, message: '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' }; }
+  if (!o || o.ok !== true) {
+    var c = String((o && o.code) || '');
+    return { success: false, message: c === 'KEY' ? '지금은 쓸 수 없는 코드입니다. 코드를 보낸 분에게 새 코드를 받아 주세요.' : c === 'OFF' ? '연결이 끊긴 기관의 코드입니다. 코드를 보낸 분에게 알려 주세요.' : '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' };
+  }
+  var p = PropertiesService.getScriptProperties();
+  p.setProperty('QNA_INBOX_URL', ib.url); p.setProperty('QNA_INBOX_KEY', ib.key);
+  return { success: true, on: true, inst: ib.inst, can: true, name: _qnLine1_(o.name, 60) };
+}
+function clearQnaInboxLink() {
+  var me = _qnMe_();
+  if (!me.superAdmin) throw new Error('건의함 연결은 최고관리자만 할 수 있습니다.');
+  var p = PropertiesService.getScriptProperties();
+  p.deleteProperty('QNA_INBOX_KEY'); p.deleteProperty('QNA_INBOX_URL');
+  return { success: true, on: false, inst: '', can: true };
+}
+
 // ── 관리(최고관리자 + 행정담당자) ─────────────────────────────────────────
 function listQnaFaqAll() {
   _qnAdmin_();

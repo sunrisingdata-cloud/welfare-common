@@ -56,10 +56,10 @@ function makeEnv(opts) {
   const ctx = vm.createContext({
     console: { log() {}, error: e => logs.push(String(e)) }, JSON, Math, Object, Array, String, Number, Date, RegExp, Set, Map, Error,
     Logger: { log: x => logs.push(String(x)) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, String(v)), deleteProperty: k => props.delete(k) }) },
     CacheService: { getScriptCache: () => ({ get: k => (cache.has(k) ? cache.get(k) : null), put: (k, v) => cache.set(k, v), remove: k => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Utilities: { getUuid: () => require('crypto').randomUUID(), formatDate: (d, tz, f) => { const k = KST(d), Y = k.getUTCFullYear(), M = p2(k.getUTCMonth() + 1), D = p2(k.getUTCDate()), h = p2(k.getUTCHours()), mi = p2(k.getUTCMinutes());
+    Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (alg, x, cs) => Array.from(require('crypto').createHash(alg).update(String(x), cs).digest()).map(b => (b > 127 ? b - 256 : b)), getUuid: () => require('crypto').randomUUID(), formatDate: (d, tz, f) => { const k = KST(d), Y = k.getUTCFullYear(), M = p2(k.getUTCMonth() + 1), D = p2(k.getUTCDate()), h = p2(k.getUTCHours()), mi = p2(k.getUTCMinutes());
       return f === 'yyyy-MM-dd HH' ? `${Y}-${M}-${D} ${h}` : f === 'yyyy-MM-dd HH:mm' ? `${Y}-${M}-${D} ${h}:${mi}` : `${Y}-${M}-${D}`; } },
     UrlFetchApp: { fetch: (url, o) => { calls.push({ url, o, body: JSON.parse(o.payload) }); const r = opts.reply ? opts.reply(calls.length) : { code: 200, body: { candidates: [{ content: { parts: [{ text: JSON.stringify({ answer: 'ISP › 월별기록에서 씁니다.', found: true, refs: ['ISP › 월별기록'] }) }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 5020, candidatesTokenCount: 30, thoughtsTokenCount: 10 } } };
       return { getResponseCode: () => r.code, getContentText: () => JSON.stringify(r.body) }; } },
@@ -373,6 +373,34 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
     e.run('동기화_시드FAQ()');
     assert.strictEqual(JSON.stringify(R), snap);                         // 두 번째는 아무것도 바뀌지 않음
     assert.ok(e.logs.some(x => /시드 FAQ 동기화/.test(x)));
+  });
+}
+
+// ── 2026-12-28 건의함 연결 코드 ──────────────────────────────────────────
+{
+  const crypto = require('crypto'), DEP = 'AKfycb' + 'x'.repeat(60), SEC = 'ab12'.repeat(16), URL2 = 'https://script.google.com/macros/s/' + DEP + '/exec';
+  const mkCode = (dep, inst, sec) => { const b = ['IB1', dep, inst, sec].join('.'); return b + '.' + crypto.createHash('sha256').update(b).digest('hex').slice(0, 6); };
+  const CODE = mkCode(DEP, 'I02', SEC);
+  const on = (o, body, status) => makeEnv(Object.assign({ reply: () => ({ code: status || 200, body: body || { ok: true, name: '가나다 센터' } }) }, o));
+  const save = (e, c) => J(e, 'saveQnaInboxLink(' + JSON.stringify(c) + ')');
+  t('연결 코드: 확인한 뒤 주소·열쇠를 저장하고 기관 이름을 돌려줌(열쇠는 안 돌려줌)', () => {
+    const e = on({ superAdmin: true }), r = save(e, CODE); assert.strictEqual(r.success, true); assert.strictEqual(r.name, '가나다 센터'); assert.strictEqual(r.inst, 'I02');
+    assert.strictEqual(e.props.get('QNA_INBOX_URL'), URL2); assert.strictEqual(e.props.get('QNA_INBOX_KEY'), 'I02.' + SEC);
+    assert.strictEqual(e.calls[0].url, URL2); assert.deepStrictEqual(e.calls[0].body, { op: 'ping', inst: 'I02', key: 'I02.' + SEC });
+    assert.ok(!JSON.stringify([r, J(e, 'getQnaInboxLink()'), e.logs]).includes(SEC)); assert.strictEqual(J(e, 'getQnaFaq()').inbox, true);
+  });
+  t('연결 코드: 줄바꿈·띄어쓰기가 섞여도 됨', () => { const e = on({ superAdmin: true }); assert.strictEqual(save(e, '  ' + CODE.slice(0, 70) + '\n ' + CODE.slice(70) + '\n').success, true); });
+  t('연결 코드: 잘린 것·한 글자 다른 것·다른 모양은 보내지도 저장하지도 않음', () => {
+    ['', null, CODE.slice(0, -1), CODE.slice(5), CODE.replace('.I02.', '.I03.'), 'I02.' + SEC, mkCode('../../evil/' + DEP, 'I02', SEC), mkCode(DEP, 'I02', 'zz')].forEach(c => { const e = on({ superAdmin: true }), r = save(e, c); assert.strictEqual(r.success, false, String(c)); assert.strictEqual(e.calls.length, 0); assert.ok(!e.props.has('QNA_INBOX_KEY')); });
+  });
+  t('연결 코드: 받는 쪽이 거절하거나 답이 이상하면 앞의 연결을 그대로 둠', () => {
+    [[{ ok: false, code: 'KEY' }, /새 코드/], [{ ok: false, code: 'OFF' }, /끊긴/], [{ ok: false, code: 'BAD' }, /연결하지 못했습니다/], ['html', /연결하지 못했습니다/]].forEach(([b, re]) => {
+      const e = on(Object.assign({}, { superAdmin: true }, { props: { QNA_INBOX_URL: 'https://old/exec', QNA_INBOX_KEY: 'I01.old' } }), b), r = save(e, CODE); assert.strictEqual(r.success, false); assert.ok(re.test(r.message), r.message); assert.strictEqual(e.props.get('QNA_INBOX_KEY'), 'I01.old'); });
+  });
+  t('연결 끊기: 둘 다 지우고 화면에서 사라짐', () => { const e = on({ superAdmin: true }); save(e, CODE); assert.strictEqual(J(e, 'clearQnaInboxLink()').on, false); assert.ok(!e.props.has('QNA_INBOX_KEY') && !e.props.has('QNA_INBOX_URL')); assert.strictEqual(J(e, 'getQnaInboxLink()').on, false); });
+  t('연결 권한: 바꾸기는 맨 위 관리자만, 행정담당자는 보기만, 일반 직원은 막힘', () => {
+    const a = on({ admin: true }); assert.strictEqual(J(a, 'getQnaInboxLink()').can, false); [a, on({})].forEach(e => { ['saveQnaInboxLink(' + JSON.stringify(CODE) + ')', 'clearQnaInboxLink()'].forEach(c => assert.throws(() => e.run(c), /최고관리자/)); assert.strictEqual(e.calls.length, 0); });
+    assert.throws(() => on({}).run('getQnaInboxLink()')); assert.strictEqual(J(on({ superAdmin: true }), 'getQnaInboxLink()').can, true);
   });
 }
 
