@@ -10006,23 +10006,24 @@
         if (!confirm('이 질문을 FAQ 초안으로 옮깁니다. 직원에게는 보이지 않는 상태(안 씀)로 만들어지고, FAQ 탭에서 답을 확인해 고친 뒤 사용으로 바꿔야 합니다. 옮길까요?')) return;
         this._qmCall('promoteQnaLog', [l.id], r => { const qm = this._qmState(); l.state = 'FAQ로 옮김'; qm.faqs = r.items; qm.note = 'FAQ 초안을 만들었습니다(안 씀). FAQ 탭에서 답을 확인해 고친 뒤 사용으로 바꿔 주세요.'; });
       }
-      // 건의함 연결(2026-12-28) — 연결 코드는 저장한 뒤 화면에 남기지 않는다
-      _qmLoadLink() { const qm = this._qmState(); qm.err = ''; this.requestUpdate(); run('getQnaInboxLink').then(r => { qm.link = r; this.requestUpdate(); }).catch(e => { qm.err = (e && e.message) || String(e); this.requestUpdate(); }); }
-      _qmLinkDone(r, note) { const qm = this._qmState(); qm.link = r; qm.code = ''; qm.note = note; if (this.qa) this.qa.inbox = !!r.on; }
-      _qmLinkSave() { const qm = this._qmState(); this._qmCall('saveQnaInboxLink', [qm.code], r => this._qmLinkDone(r, `연결했습니다${r.name ? `(기관 이름: ${r.name})` : ''}. 도움말·질문에서 [제안·오류 신고]로 글을 하나 보내 확인해 주세요.`)); }
-      _qmLinkClear() { if (!confirm('건의함 연결을 끊습니다. 직원 화면에서 [제안·오류 신고]와 [건의함에 보내기]가 사라집니다. 끊을까요?')) return; this._qmCall('clearQnaInboxLink', [], r => this._qmLinkDone(r, '연결을 끊었습니다.')); }
+      // 건의함 연결(2026-12-28) — [연결 신청]만 누르면 받는 쪽 승인 뒤 저절로 이어진다
+      _qmLoadLink() { const qm = this._qmState(); qm.err = ''; this.requestUpdate(); run('getQnaInboxLink').then(r => { this._qmLinkDone(r, this._qmLinkNote(r)); this.requestUpdate(); }).catch(e => { qm.err = (e && e.message) || String(e); this.requestUpdate(); }); }
+      _qmLinkDone(r, note) { const qm = this._qmState(); qm.link = r; qm.note = note || ''; if (this.qa) this.qa.inbox = !!r.on; }
+      _qmLinkNote(r) { return r.state === 'on' ? '연결됐습니다. 도움말·질문에서 [제안·오류 신고]로 글을 하나 보내 확인해 주세요.' : r.state === 'no' ? '연결 신청이 받아들여지지 않았습니다. 이 앱을 만든 곳에 알려 주세요.' : r.state === 'err' ? '지금은 확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.' : ''; }
+      _qmLinkAsk() { this._qmCall('requestQnaInboxLink', [], r => this._qmLinkDone(r, this._qmLinkNote(r))); }
+      _qmLinkCheck() { this._qmCall('getQnaInboxLink', [], r => this._qmLinkDone(r, this._qmLinkNote(r) || '아직 확인을 기다리고 있습니다.')); }
+      _qmLinkClear(wait) { if (!confirm(wait ? '연결 신청을 취소합니다. 다시 하려면 [연결 신청]을 누르면 됩니다. 취소할까요?' : '건의함 연결을 끊습니다. 직원 화면에서 [제안·오류 신고]와 [건의함에 보내기]가 사라집니다. 끊을까요?')) return; this._qmCall('clearQnaInboxLink', [], r => this._qmLinkDone(r, wait ? '신청을 취소했습니다.' : '연결을 끊었습니다.')); }
       _qmLinkCard() {
-        const qm = this._qmState(), l = qm.link, code = qm.code || '';
-        return html`<div class="card"><b>${l.on ? '연결되어 있습니다' : '아직 연결하지 않았습니다'}</b>${l.on ? ` (기관 번호 ${l.inst})` : ''}
-          ${!l.can ? html`<p style="margin:10px 0 0">연결은 최고관리자만 바꿀 수 있습니다.</p>` : html`<div class="qm-ed" style="margin-top:10px"><label class="wide">${l.on ? '새 연결 코드로 바꾸기' : '연결 코드'}<textarea rows="3" maxlength="400" autocomplete="off" spellcheck="false" placeholder="받은 연결 코드를 그대로 붙여 넣어 주세요" .value=${code} @input=${e => { qm.code = e.target.value; this.requestUpdate(); }}></textarea></label></div>
-            <div class="qa-acts" style="margin-top:10px"><button type="button" class="btn pri sm" ?disabled=${qm.busy || !code.trim()} @click=${() => this._qmLinkSave()}>${qm.busy ? '확인하는 중…' : '연결하기'}</button>
-              ${l.on ? html`<button type="button" class="btn gho sm" ?disabled=${qm.busy} @click=${() => this._qmLinkClear()}>연결 끊기</button>` : ''}</div>`}</div>`;
+        const qm = this._qmState(), l = qm.link, w = l.wait, b = (cls, t, f) => html`<button type="button" class=${cls} ?disabled=${qm.busy} @click=${f}>${t}</button>`;
+        return html`<div class="card"><b>${l.on ? '연결되어 있습니다' : w ? '확인을 기다리고 있습니다' : '아직 연결하지 않았습니다'}</b>${l.on ? ` (기관 번호 ${l.inst})` : ''}
+          ${w ? html`<p style="margin:10px 0 0;line-height:1.7">확인 번호 <b style="font-size:18px;letter-spacing:2px">${w.code}</b> (${w.at} 신청)<br>이 번호를 이 앱을 만든 곳에 알려 주세요. 확인이 끝나면 저절로 연결됩니다.</p>` : !l.on && l.can ? html`<p style="margin:10px 0 0;line-height:1.7">[연결 신청]을 누르면 '${l.name}' 이름으로 신청이 갑니다. 붙여 넣거나 적을 것은 없습니다.</p>` : ''}
+          ${!l.can ? html`<p style="margin:10px 0 0">연결은 최고관리자만 바꿀 수 있습니다.</p>` : html`<div class="qa-acts" style="margin-top:10px">${l.on ? b('btn gho sm', '연결 끊기', () => this._qmLinkClear()) : w ? [b('btn pri sm', qm.busy ? '확인하는 중…' : '지금 확인', () => this._qmLinkCheck()), b('btn gho sm', '신청 취소', () => this._qmLinkClear(true))] : b('btn pri sm', qm.busy ? '신청하는 중…' : '연결 신청', () => this._qmLinkAsk())}</div>`}</div>`;
       }
       _qmScreen() {
         const qm = this._qmState(), tab = qm.tab, loaded = tab === 'faq' ? qm.faqs : tab === 'link' ? qm.link : qm.logs, ed = qm.edit;
-        const tabs = html`<div class="qm-tabs">${[['faq', 'FAQ'], ['log', '질문기록'], ['link', '건의함 연결']].map(([k, n]) => html`<button type="button" class="btn ${tab === k ? 'pri' : 'gho'} sm" @click=${() => { qm.tab = k; qm.edit = null; qm.note = ''; qm.code = ''; if (k === 'faq') this._qmLoadFaq(); else if (k === 'link') this._qmLoadLink(); else this._qmLoadLog(); }}>${n}</button>`)}</div>`;
+        const tabs = html`<div class="qm-tabs">${[['faq', 'FAQ'], ['log', '질문기록'], ['link', '건의함 연결']].map(([k, n]) => html`<button type="button" class="btn ${tab === k ? 'pri' : 'gho'} sm" @click=${() => { qm.tab = k; qm.edit = null; qm.note = ''; if (k === 'faq') this._qmLoadFaq(); else if (k === 'link') this._qmLoadLink(); else this._qmLoadLog(); }}>${n}</button>`)}</div>`;
         const head = html`<h1>Q&A 관리</h1>${tabs}
-          <div class="muted" style="margin:0 0 12px;line-height:1.7">${tab === 'link' ? '연결하면 직원이 [제안·오류 신고]나 [건의함에 보내기]로 보낸 글이 이 앱을 만든 곳의 건의함으로 갑니다. 이름과 번호를 가린 글만 가고, 누가 보냈는지는 가지 않습니다. 연결 코드도 그곳에서 받습니다.' : tab === 'faq' ? '직원이 [도움말·질문]에서 보는 자주 묻는 질문입니다. 사용으로 둔 것만 직원에게 보이고, AI 도 이 내용을 참고합니다. 회원·직원 이름이나 번호는 넣지 마세요(저장되지 않습니다).' : '직원이 물어본 기록입니다. 누가 물었는지는 남기지 않고, 이름·번호·건강 정보 같은 부분은 [회원]·[이름]·[번호]처럼 가려 남습니다.'}</div>`;
+          <div class="muted" style="margin:0 0 12px;line-height:1.7">${tab === 'link' ? '연결하면 직원이 [제안·오류 신고]나 [건의함에 보내기]로 보낸 글이 이 앱을 만든 곳의 건의함으로 갑니다. 이름과 번호를 가린 글만 가고, 누가 보냈는지는 가지 않습니다.' : tab === 'faq' ? '직원이 [도움말·질문]에서 보는 자주 묻는 질문입니다. 사용으로 둔 것만 직원에게 보이고, AI 도 이 내용을 참고합니다. 회원·직원 이름이나 번호는 넣지 마세요(저장되지 않습니다).' : '직원이 물어본 기록입니다. 누가 물었는지는 남기지 않고, 이름·번호·건강 정보 같은 부분은 [회원]·[이름]·[번호]처럼 가려 남습니다.'}</div>`;
         if (qm.err) return html`${head}<div class="qa-err">${qm.err}</div>`;
         if (!loaded) return html`${head}<div class="card"><div class="muted">불러오는 중…</div></div>`;
         const note = qm.note ? html`<div class="qm-note">${qm.note}</div>` : '';

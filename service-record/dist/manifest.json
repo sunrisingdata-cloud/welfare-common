@@ -1,11 +1,9 @@
 {
   "app": "sunrising-common-service-record",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "notes": [
-    "건의함 연결: 설정 › Q&A 관리 › 건의함 연결에 받은 연결 코드를 붙여 넣으면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음",
-    "질문에 온 답은 도움말 첫 화면의 '내가 보낸 질문'에서 봄. AI가 답하지 못해도 쓴 질문이 사라지지 않음",
-    "인사·회계와 직원ID가 다르면 기록이 다른 직원 이름으로 바뀌지 않도록 조회와 저장을 멈추고 알려 줌. 편집기 13_emp_align.js 의 직원ID_1_확인, 직원ID_2_맞추기 함수로 맞춤",
-    "설정 › 업데이트 아래쪽 '함께 쓰는 앱'에서 자원봉사자 일지, 업무 PC, 내 기록도 업데이트할 수 있음"
+    "건의함 연결이 쉬워짐: 설정 › Q&A 관리 › 건의함 연결에서 [연결 신청]만 누르면 됨. 붙여 넣거나 적을 것이 없고, 확인이 끝나면 저절로 연결됨",
+    "0.1.2 내용: 질문에 온 답은 도움말 첫 화면의 '내가 보낸 질문'에서 봄. 인사·회계와 직원ID가 다르면 멈추고 알려 줌. 설정 › 업데이트 아래쪽 '함께 쓰는 앱'에서 자원봉사자 일지, 업무 PC, 내 기록도 업데이트할 수 있음"
   ],
   "oauthScopes": [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -42,7 +40,7 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "2ce3e4f8542158e2997c33d7d400561e72d6460e70ec6ce1e4437119b1600c6b"
+      "sha256": "bc1e5a95967b5ce6b15edf70d796b0254517f624f95678e66059e854aa0b58bf"
     },
     {
       "name": "07_update",
@@ -132,7 +130,7 @@
       "name": "51_auth",
       "type": "SERVER_JS",
       "url": "51_auth.js",
-      "sha256": "bbdfe70206ca72dd54c0cecafd8c28f902d476a4b55e17015cf80201a7bdaa6d"
+      "sha256": "7594d1b84714b0b17723870dffe3b5d16a59f3991a3afd1e763e199ed5d9bb9e"
     },
     {
       "name": "52_emp_upload",
@@ -144,13 +142,13 @@
       "name": "55_qna",
       "type": "SERVER_JS",
       "url": "55_qna.js",
-      "sha256": "ecbcf40b2eede9e154d8d8f136f8ddcafc04894bafb9dc768ff7ff5569ce3e04"
+      "sha256": "21abe2eedb18bf39cec4f1a31f66878cdacadde4f0140a37840901bc8afc0686"
     },
     {
       "name": "56_qna_guide",
       "type": "SERVER_JS",
       "url": "56_qna_guide.js",
-      "sha256": "1acc3778dd712e0c90642d480da44a02ad0f6bfabd40dbed44aa7c18252abfea"
+      "sha256": "84d39e7d01f069dcb297314191c3e996e4d2f9149a31b0b8f16e6b03592f6041"
     },
     {
       "name": "60_pdf",
@@ -516,7 +514,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "0f5c8612eb9e6c28bffc960a6c81c4c62fe166072163cf7594292118e4028908"
+      "sha256": "ff6781bb02edc15e17f788aeca255e975a09916ecd75ca9be2dcdca447e557c2"
     }
   ]
 }

@@ -158,7 +158,7 @@ var _RPC_ALLOW_LIST_ = [
   // 사업 계획서·평가서(87_plan_eval.js, 2026-12-03) — 읽기 함수는 get…/download… 로 시작해 _RPC_READ_RE_ 에 걸린다
   'getPlanEvalConfig', 'getPlanEvals', 'getPlanEval', 'getPlanEvalHistory', 'savePlanEval', 'createPlanEvalVersion', 'uploadPlanEvalFile', 'removePlanEvalFile', 'downloadPlanEvalFile', 'actPlanEvalApproval', 'extractPlanEvalFromFile', 'extractPlanEvalFromUpload', 'summarizePrevEval', 'setActAs',
   // 직원 도움말·질문(55_qna.js, 2026-12-09)
-  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'getQnaAnswers', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog', 'getQnaInboxLink', 'saveQnaInboxLink', 'clearQnaInboxLink',
+  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'getQnaAnswers', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog', 'getQnaInboxLink', 'requestQnaInboxLink', 'clearQnaInboxLink',
   // 설정
   '설정_주소',
   // 앱 안 업데이트(07_update.js)
@@ -166,7 +166,7 @@ var _RPC_ALLOW_LIST_ = [
   // 함께 쓰는 앱 업데이트(09_update_apps.js)
   'getAppUpdateStatus', 'applyAppUpdate', 'rollbackAppUpdate'
 ];
-var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true, saveQnaInboxLink: true, clearQnaInboxLink: true };
+var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true, requestQnaInboxLink: true, clearQnaInboxLink: true };
 var _RPC_UPD_PASS_ = { getUpdateStatus: true, applyUpdate: true, rollbackUpdate: true, runUpdateMigrations: true, getBootstrap: true, logClientTimes: true };
 var _RPC_ALLOW_ = null;
 function _rpcAllowed_(name) {

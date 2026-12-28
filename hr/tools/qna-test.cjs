@@ -579,31 +579,37 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
   });
 }
 
-// ── 2026-12-28 건의함 연결 코드 ──────────────────────────────────────────
+// ── 2026-12-28 건의함 연결 신청(붙여 넣기 없음) ──────────────────────────────
 {
-  const crypto = require('crypto'), DEP = 'AKfycb' + 'x'.repeat(60), SEC = 'ab12'.repeat(16), URL2 = 'https://script.google.com/macros/s/' + DEP + '/exec';
-  const mkCode = (dep, inst, sec) => { const b = ['IB1', dep, inst, sec].join('.'); return b + '.' + crypto.createHash('sha256').update(b).digest('hex').slice(0, 6); };
-  const CODE = mkCode(DEP, 'I02', SEC);
-  const on = (o, body, status) => makeEnv(Object.assign({ reply: () => ({ code: status || 200, body: body || { ok: true, name: '가나다 센터' } }) }, o));
-  const save = (e, c) => J(e, 'saveQnaInboxLink(' + JSON.stringify(c) + ')');
-  t('연결 코드: 확인한 뒤 주소·열쇠를 저장하고 기관 이름을 돌려줌(열쇠는 안 돌려줌)', () => {
-    const e = on({ master: true, hr: true }), r = save(e, CODE); assert.strictEqual(r.success, true); assert.strictEqual(r.name, '가나다 센터'); assert.strictEqual(r.inst, 'I02');
-    assert.strictEqual(e.props.get('QNA_INBOX_URL'), URL2); assert.strictEqual(e.props.get('QNA_INBOX_KEY'), 'I02.' + SEC);
-    assert.strictEqual(e.calls[0].url, URL2); assert.deepStrictEqual(e.calls[0].body, { op: 'ping', inst: 'I02', key: 'I02.' + SEC });
-    assert.ok(!JSON.stringify([r, J(e, 'getQnaInboxLink()'), e.logs]).includes(SEC)); assert.strictEqual(J(e, 'getQnaFaq()').inbox, true);
+  const crypto = require('crypto'), sha = x => crypto.createHash('sha256').update(x).digest('hex'), HOME = /^https:\/\/script\.google\.com\/macros\/s\/AKfycb[\w-]{60,}\/exec$/;
+  // st.v = 받는 쪽이 join-check 에 주는 답
+  const on = (o, st) => { const e = makeEnv(Object.assign({ reply: () => ({ code: 200, body: {} }) }, o)); e.run("_orgName_ = function () { return '가나다 센터'; };"); e.st = st || { join: { ok: true, state: 'wait' }, v: { ok: true, state: 'wait' } }; e.sent = [];
+    e.ctx.UrlFetchApp.fetch = (url, x) => { const b = JSON.parse(x.payload); e.sent.push({ url, b }); const r = b.op === 'join' ? e.st.join : e.st.v; if (r === 'net') throw new Error('x'); return { getResponseCode: () => 200, getContentText: () => (typeof r === 'string' ? r : JSON.stringify(r)) }; }; return e; };
+  const TOP = { master: true, hr: true }, ask = e => J(e, 'requestQnaInboxLink()'), look = e => J(e, 'getQnaInboxLink()');
+  t('연결 신청: 지문만 보내고, 화면에는 확인 번호만(비밀값은 어디에도 안 나감)', () => {
+    const e = on(TOP), r = ask(e), j = JSON.parse(e.props.get('QNA_JOIN')); assert.strictEqual(r.on, false); assert.strictEqual(r.state, 'wait');
+    assert.ok(HOME.test(e.sent[0].url)); assert.deepStrictEqual(e.sent[0].b, { op: 'join', rid: j.rid, hash: sha(j.sec), name: '가나다 센터', app: '인사회계' });
+    assert.strictEqual(r.wait.code, ('000' + parseInt(sha(j.sec).slice(0, 6), 16) % 10000).slice(-4)); assert.ok(!JSON.stringify([r, e.sent, e.logs]).includes(j.sec)); assert.ok(!e.props.has('QNA_INBOX_KEY')); assert.strictEqual(J(e, 'getQnaFaq()').inbox, false);
   });
-  t('연결 코드: 줄바꿈·띄어쓰기가 섞여도 됨', () => { const e = on({ master: true, hr: true }); assert.strictEqual(save(e, '  ' + CODE.slice(0, 70) + '\n ' + CODE.slice(70) + '\n').success, true); });
-  t('연결 코드: 잘린 것·한 글자 다른 것·다른 모양은 보내지도 저장하지도 않음', () => {
-    ['', null, CODE.slice(0, -1), CODE.slice(5), CODE.replace('.I02.', '.I03.'), 'I02.' + SEC, mkCode('../../evil/' + DEP, 'I02', SEC), mkCode(DEP, 'I02', 'zz')].forEach(c => { const e = on({ master: true, hr: true }), r = save(e, c); assert.strictEqual(r.success, false, String(c)); assert.strictEqual(e.calls.length, 0); assert.ok(!e.props.has('QNA_INBOX_KEY')); });
+  t('연결 신청: 두 번 눌러도 같은 신청', () => { const e = on(TOP), a = ask(e), b = ask(e); assert.strictEqual(a.wait.code, b.wait.code); assert.strictEqual(e.sent[0].b.rid, e.sent[1].b.rid); });
+  t('연결 신청: 못 보냈거나 거절이면 남기지 않고 안내', () => { [[{ ok: false, code: 'LIMIT' }, /내일/], [{ ok: false, code: 'BAD' }, /잠시 뒤/], ['net', /잠시 뒤/], ['<html>', /잠시 뒤/]].forEach(([v, re]) => { const e = on(TOP, { join: v }), r = ask(e); assert.strictEqual(r.success, false); assert.ok(re.test(r.message)); assert.ok(!e.props.has('QNA_JOIN')); }); });
+  t('승인되면 화면을 열 때 이어지고, 그 열쇠로 보냄', () => {
+    const e = on(TOP); ask(e); const sec = JSON.parse(e.props.get('QNA_JOIN')).sec; assert.strictEqual(look(e).state, 'wait'); e.st.v = { ok: true, state: 'on', inst: 'I02' };
+    const r = look(e); assert.deepStrictEqual([r.on, r.inst, r.state, r.wait], [true, 'I02', 'on', null]); assert.ok(HOME.test(e.props.get('QNA_INBOX_URL'))); assert.strictEqual(e.props.get('QNA_INBOX_KEY'), 'I02.' + sec); assert.ok(!e.props.has('QNA_JOIN'));
+    const n = e.sent.length; look(e); assert.strictEqual(e.sent.length, n, '이어진 뒤에는 묻지 않음'); assert.strictEqual(ask(e).on, true); assert.strictEqual(e.sent.length, n);
   });
-  t('연결 코드: 받는 쪽이 거절하거나 답이 이상하면 앞의 연결을 그대로 둠', () => {
-    [[{ ok: false, code: 'KEY' }, /새 코드/], [{ ok: false, code: 'OFF' }, /끊긴/], [{ ok: false, code: 'BAD' }, /연결하지 못했습니다/], ['html', /연결하지 못했습니다/]].forEach(([b, re]) => {
-      const e = on(Object.assign({}, { master: true, hr: true }, { props: { QNA_INBOX_URL: 'https://old/exec', QNA_INBOX_KEY: 'I01.old' } }), b), r = save(e, CODE); assert.strictEqual(r.success, false); assert.ok(re.test(r.message), r.message); assert.strictEqual(e.props.get('QNA_INBOX_KEY'), 'I01.old'); });
+  t('승인 뒤 직원이 도움말을 열어도 이어지고, 기다리는 동안은 10분에 한 번만 물음', () => {
+    const e = on(TOP); J(e, 'getQnaFaq()'); assert.strictEqual(e.sent.length, 0, '신청이 없으면 묻지 않음'); ask(e); J(e, 'getQnaFaq()'); J(e, 'getQnaFaq()'); assert.strictEqual(e.sent.length, 2); e.cache.clear(); e.st.v = { ok: true, state: 'on', inst: 'I02' }; assert.strictEqual(J(e, 'getQnaFaq()').inbox, true);
+    const f = on(TOP); ask(f); f.cache.clear(); f.st.v = 'net'; assert.strictEqual(J(f, 'getQnaFaq()').success, true); assert.ok(f.props.has('QNA_JOIN'));
   });
-  t('연결 끊기: 둘 다 지우고 화면에서 사라짐', () => { const e = on({ master: true, hr: true }); save(e, CODE); assert.strictEqual(J(e, 'clearQnaInboxLink()').on, false); assert.ok(!e.props.has('QNA_INBOX_KEY') && !e.props.has('QNA_INBOX_URL')); assert.strictEqual(J(e, 'getQnaInboxLink()').on, false); });
-  t('연결 권한: 바꾸기는 맨 위 관리자만, 행정담당자는 보기만, 일반 직원은 막힘', () => {
-    const a = on({ hr: true }); assert.strictEqual(J(a, 'getQnaInboxLink()').can, false); [a, on({})].forEach(e => { ['saveQnaInboxLink(' + JSON.stringify(CODE) + ')', 'clearQnaInboxLink()'].forEach(c => assert.throws(() => e.run(c), /마스터/)); assert.strictEqual(e.calls.length, 0); });
-    assert.throws(() => on({}).run('getQnaInboxLink()')); assert.strictEqual(J(on({ master: true, hr: true }), 'getQnaInboxLink()').can, true);
+  t('거절·사라진 신청은 지우고, 통신 오류·이상한 답은 그대로 둠', () => {
+    [{ ok: true, state: 'no' }, { ok: false, code: 'NONE' }, { ok: false, code: 'KEY' }, { ok: false, code: 'OFF' }].forEach(v => { const e = on(TOP); ask(e); e.st.v = v; const r = look(e); assert.strictEqual(r.state, 'no'); assert.strictEqual(r.wait, null); assert.ok(!e.props.has('QNA_JOIN')); });
+    ['net', '<html>', { ok: false, code: 'ERR' }, { ok: true, state: 'on', inst: 'zz' }].forEach(v => { const e = on(TOP); ask(e); e.st.v = v; const r = look(e); assert.strictEqual(r.state, 'err'); assert.ok(r.wait && !r.on); });
+  });
+  t('끊기·신청 취소: 모두 지움', () => { const e = on(TOP); ask(e); assert.strictEqual(J(e, 'clearQnaInboxLink()').wait, null); ask(e); e.st.v = { ok: true, state: 'on', inst: 'I02' }; look(e); assert.strictEqual(J(e, 'clearQnaInboxLink()').on, false); ['QNA_INBOX_KEY', 'QNA_INBOX_URL', 'QNA_JOIN'].forEach(k => assert.ok(!e.props.has(k))); });
+  t('연결 권한: 신청·끊기는 맨 위 관리자만, 행정담당자는 보기만(받는 쪽에 묻지 않음), 일반 직원은 막힘', () => {
+    const a = on({ hr: true }); a.props.set('QNA_JOIN', JSON.stringify({ rid: 'J' + 'a'.repeat(16), sec: 'b'.repeat(64), at: '2026-12-28' })); assert.strictEqual(look(a).can, false); assert.strictEqual(a.sent.length, 0);
+    [a, on({})].forEach(e => { ['requestQnaInboxLink()', 'clearQnaInboxLink()'].forEach(c => assert.throws(() => e.run(c), /마스터/)); assert.strictEqual(e.sent.length, 0); }); assert.throws(() => on({}).run('getQnaInboxLink()'));
   });
 }
 

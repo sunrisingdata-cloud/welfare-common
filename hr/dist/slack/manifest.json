@@ -1,8 +1,8 @@
 {
   "app": "sunrising-common-hr",
   "edition": "slack",
-  "version": "0.3.2",
-  "notes": "0.3.2: 직원상세정보에서 직원ID를 고칠 수 없게 함(다른 번호로 바꿔 저장하면 그 번호를 쓰는 직원의 정보가 덮어써지던 문제를 막음). 설정 › Q&A 관리 › 건의함 연결에 받은 연결 코드를 붙여 넣으면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음. 질문에 온 답은 같은 창의 '내가 보낸 질문'에서 봄.",
+  "version": "0.3.3",
+  "notes": "0.3.3: 설정 › Q&A 관리 › 건의함 연결에서 [연결 신청]만 누르면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음(붙여 넣거나 적을 것 없음). 직원상세정보에서 직원ID를 고칠 수 없게 함(다른 번호로 바꿔 저장하면 그 번호를 쓰는 직원의 정보가 덮어써지던 문제를 막음). 질문에 온 답은 같은 창의 '내가 보낸 질문'에서 봄.",
   "files": [
     {
       "name": "00_config",
@@ -32,7 +32,7 @@
       "name": "04_setup",
       "type": "SERVER_JS",
       "url": "04_setup.js",
-      "sha256": "e4f26ccfadde2e394b0ffa64231a2a0cac47f35ae21b999abc829542c984f23c"
+      "sha256": "614631c045091c266d7a6bda3d9a5beb1f5ce00692b52c93040334ca7a68a666"
     },
     {
       "name": "05_org_rules",
@@ -44,7 +44,7 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "616fedd54674ff4d2064dd695bbeb0e3fba3de8f4f5fa83cae01a4b24d07e318"
+      "sha256": "409bd67ea1674a40290e3a2527a133a566cca38f3eb33f2781eea3628959dbd7"
     },
     {
       "name": "07_update",
@@ -338,13 +338,13 @@
       "name": "57_qna",
       "type": "SERVER_JS",
       "url": "57_qna.js",
-      "sha256": "90662777c52620acd97da0d19327af9a46c0e94a7d8cbacd2e418bed523c344c"
+      "sha256": "98a81568fe5ed0e5cdcb0184f90daefb3955652bca4cb154e0b2438c5bce83c0"
     },
     {
       "name": "58_qna_guide",
       "type": "SERVER_JS",
       "url": "58_qna_guide.js",
-      "sha256": "3d56fa4db3760586fd1675470ce78839b4c126a628204fef9a2d9333eb8ed7a6"
+      "sha256": "0f7aec435e9e1397a007c5cc474a20d51e4ebad6e142071c1dde2b76c765bf4f"
     },
     {
       "name": "80_slackbot",
@@ -362,7 +362,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "31534ecd2dba40cc05dac9c8b9e11e3a13263c2147232bd02a2d05a586f60056"
+      "sha256": "00b436089e714f9302565efcbbf145c7fb0202c82486031076e0749d69496140"
     }
   ]
 }

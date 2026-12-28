@@ -249,6 +249,7 @@ function _qnSeedLog_(r) { return 'FAQ 시드 반영: 새로 ' + r.added + '개 /
 function getQnaFaq() {
   _qnMe_();
   try { _qnSeedSync_(); } catch (e) { try { Logger.log('질문답변: FAQ 시드 반영을 건너뜀(오류) — FAQ 보기는 그대로'); } catch (e2) {} }          // 빠른 길이라 가볍고, 오류가 나도 FAQ 보기를 막지 않는다
+  try { _qnJoinAuto_(); } catch (e) {}
   return { success: true, items: _qnActiveFaq_(), inbox: !!_qnInbox_() };
 }
 
@@ -518,42 +519,71 @@ function rateQna(logId, helpful) {
   } finally { lock.releaseLock(); }
 }
 
-// ── 건의함 연결(2026-12-28) — 연결 코드 하나를 설정 › Q&A 관리 › 건의함 연결에 붙여 넣는다. 마스터 관리자만. ─────────
-//   코드 = 'IB1.<받는 쪽 배포ID>.<기관ID>.<비밀값>.<확인 여섯 글자>'. 주소는 여기서 script.google.com 으로만 만든다. 코드·열쇠는 화면·로그로 돌려주지 않는다.
-function _qnLinkParse_(code) {
-  const s = String(code == null ? '' : code).replace(/\s+/g, '');
-  const m = /^(IB1\.([A-Za-z0-9_\-]{40,120})\.(I\d{2,4})\.([0-9a-f]{64}))\.([0-9a-f]{6})$/.exec(s);
-  if (!m) return null;
-  const sum = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, m[1], Utilities.Charset.UTF_8).slice(0, 3).map(function (b) { return ('0' + ((b + 256) & 255).toString(16)).slice(-2); }).join('');
-  return sum === m[5] ? { url: 'https://script.google.com/macros/s/' + m[2] + '/exec', key: m[3] + '.' + m[4], inst: m[3] } : null;
+// ── 건의함 연결(2026-12-28) — [연결 신청]만 누르면 받는 쪽이 승인한 뒤 저절로 이어진다(붙여 넣는 것 없음). 마스터 관리자만. ─────────
+//   비밀값은 이 앱이 만들어 스크립트 속성에만 두고, 신청할 때는 그 지문(sha256)만 보낸다. 승인되면 QNA_INBOX_URL·QNA_INBOX_KEY 를 스스로 채운다.
+//   확인 번호 = 지문에서 만든 네 자리. 받는 쪽 시트에도 같은 번호가 보여, 담당자가 알려 준 번호와 맞춰 보고 승인한다. 비밀값은 화면·로그로 돌려주지 않는다.
+var QN_IB_HOME = 'https://script.google.com/macros/s/AKfycbw0oEERZrpSe7VHFUL9KMEH-8YzW0jZH1ZN5HRrwVqO2td4WDwKDTynxe8t8Fj9EuER7Q/exec';
+var QN_JOIN_PROP = 'QNA_JOIN';
+function _qnJoin_() {
+  let j = null;
+  try { j = JSON.parse(PropertiesService.getScriptProperties().getProperty(QN_JOIN_PROP) || 'null'); } catch (e) { j = null; }
+  return j && /^J[0-9a-f]{16}$/.test(String(j.rid)) && /^[0-9a-f]{64}$/.test(String(j.sec)) ? j : null;
+}
+function _qnJoinHash_(s) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8).map(function (b) { return ('0' + ((b + 256) & 255).toString(16)).slice(-2); }).join(''); }
+function _qnJoinCall_(o) {
+  try {
+    const res = UrlFetchApp.fetch(QN_IB_HOME, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify(o) });
+    const r = JSON.parse(res.getContentText());
+    return r && typeof r === 'object' ? r : null;
+  } catch (e) { console.error('건의함 연결 신청 확인 실패'); return null; }
+}
+// 승인됐는지 물어보고, 됐으면 연결을 저장한다. 'on' | 'wait' | 'no' | 'err' | ''(신청 없음)
+function _qnJoinCheck_() {
+  const j = _qnJoin_();
+  if (!j) return '';
+  const o = _qnJoinCall_({ op: 'join-check', rid: j.rid, sec: j.sec }), p = PropertiesService.getScriptProperties(), code = String((o && o.code) || '');
+  if (o && o.ok === true && o.state === 'on' && /^I\d{2,4}$/.test(String(o.inst || ''))) {
+    p.setProperty('QNA_INBOX_URL', QN_IB_HOME); p.setProperty('QNA_INBOX_KEY', o.inst + '.' + j.sec); p.deleteProperty(QN_JOIN_PROP);
+    return 'on';
+  }
+  if (o && o.ok === true && o.state === 'wait') return 'wait';
+  if ((o && o.ok === true && o.state === 'no') || code === 'NONE' || code === 'KEY' || code === 'OFF') { p.deleteProperty(QN_JOIN_PROP); return 'no'; }
+  return 'err';
+}
+// 직원이 도움말을 열 때 기다리는 신청이 있으면 10분에 한 번 스스로 확인한다(승인 뒤 관리자가 다시 들어오지 않아도 이어지게). 실패해도 도움말은 그대로
+function _qnJoinAuto_() {
+  if (_qnInbox_() || !_qnJoin_()) return;
+  const cache = CacheService.getScriptCache(), k = _ck_('qnjoin');
+  if (cache.get(k)) return;
+  cache.put(k, '1', 600);
+  _qnJoinCheck_();
+}
+function _qnLinkState_(can, state) {
+  const cf = _qnInbox_(), j = cf ? null : _qnJoin_();
+  return { success: true, on: !!cf, inst: cf ? cf.inst : '', can: !!can, name: _qnLine1_((_orgName_() || '이름 없음'), 40), state: state || '', wait: j ? { code: ('000' + (parseInt(_qnJoinHash_(j.sec).slice(0, 6), 16) % 10000)).slice(-4), at: String(j.at || '').slice(0, 10) } : null };
 }
 function getQnaInboxLink() {
   requireHrWrite_();
-  const ib = _qnInbox_();
-  return { success: true, on: !!ib, inst: ib ? ib.inst : '', can: isMaster_() };
+  const can = isMaster_();
+  return _qnLinkState_(can, can && !_qnInbox_() ? _qnJoinCheck_() : '');
 }
-function saveQnaInboxLink(code) {
+function requestQnaInboxLink() {
   requireMaster_();
-  const ib = _qnLinkParse_(code);
-  if (!ib) return { success: false, message: '연결 코드가 맞지 않습니다. 받은 코드를 처음부터 끝까지 모두 복사했는지 확인해 주세요.' };
-  let o;
+  const lock = _qnLock_();
   try {
-    const res = UrlFetchApp.fetch(ib.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ op: 'ping', inst: ib.inst, key: ib.key }) });
-    o = JSON.parse(res.getContentText());
-  } catch (e) { console.error('건의함 연결 확인 실패'); return { success: false, message: '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' }; }
-  if (!o || o.ok !== true) {
-    const c = String((o && o.code) || '');
-    return { success: false, message: c === 'KEY' ? '지금은 쓸 수 없는 코드입니다. 코드를 보낸 분에게 새 코드를 받아 주세요.' : c === 'OFF' ? '연결이 끊긴 기관의 코드입니다. 코드를 보낸 분에게 알려 주세요.' : '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' };
-  }
-  const p = PropertiesService.getScriptProperties();
-  p.setProperty('QNA_INBOX_URL', ib.url); p.setProperty('QNA_INBOX_KEY', ib.key);
-  return { success: true, on: true, inst: ib.inst, can: true, name: _qnLine1_(o.name, 60) };
+    if (_qnInbox_()) return _qnLinkState_(true, 'on');
+    const old = _qnJoin_(), hex = function () { return Utilities.getUuid().replace(/-/g, ''); }, j = old || { rid: 'J' + hex().slice(0, 16), sec: hex() + hex(), at: _qnToday_() };
+    const o = _qnJoinCall_({ op: 'join', rid: j.rid, hash: _qnJoinHash_(j.sec), name: _qnLine1_((_orgName_() || '이름 없음'), 40), app: '인사회계' });
+    if (!o || o.ok !== true) return { success: false, message: o && o.code === 'LIMIT' ? '오늘은 연결 신청이 많아 더 받지 못했습니다. 내일 다시 눌러 주세요.' : '연결 신청을 보내지 못했습니다. 잠시 뒤 다시 눌러 주세요.' };
+    if (!old) PropertiesService.getScriptProperties().setProperty(QN_JOIN_PROP, JSON.stringify(j));
+    return _qnLinkState_(true, 'wait');
+  } finally { lock.releaseLock(); }
 }
 function clearQnaInboxLink() {
   requireMaster_();
   const p = PropertiesService.getScriptProperties();
-  p.deleteProperty('QNA_INBOX_KEY'); p.deleteProperty('QNA_INBOX_URL');
-  return { success: true, on: false, inst: '', can: true };
+  p.deleteProperty('QNA_INBOX_KEY'); p.deleteProperty('QNA_INBOX_URL'); p.deleteProperty(QN_JOIN_PROP);
+  return _qnLinkState_(true, '');
 }
 
 // ── 관리(행정담당자 이상 = requireHrWrite_) ──────────────────────────────
