@@ -428,7 +428,7 @@ function _qnInboxPost_(ib, kind, text, screen, srcId) {
       payload: JSON.stringify({ inst: ib.inst, key: ib.key, app: '인사회계', ver: QNA_APP_VER, screen: screen || '', kind: kind, text: text, srcId: srcId }) });
     o = JSON.parse(res.getContentText());
   } catch (e) { return { success: false, message: QN_IB_MSG.fail }; }
-  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, src: srcId, message: '보냈습니다(접수 ' + o.id + '). 한 주에 한 번 모아서 살펴보고, 답은 이 창의 \'내가 보낸 글\'에 보입니다.' };
+  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, src: srcId, message: '보냈습니다(접수 ' + o.id + '). 한 주에 한 번 모아서 살펴' + (kind === '답못함' ? '보고, 답은 이 창의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정)
   const code = String((o && o.code) || '');
   if (code !== 'ERR' && code !== 'DUP') console.error('건의함 거절 ' + code.slice(0, 10));
   return { success: false, code: code.slice(0, 10), message: QN_IB_MSG.codes[code] || QN_IB_MSG.fail };
@@ -483,7 +483,7 @@ function sendQnaReport(text, kind, screen) {
   return _qnInboxPost_(ib, kind, clean, sc, 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 16));
 }
 
-// 내가 보낸 글의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.
+// 내가 보낸 질문의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.
 function getQnaAnswers(list) {
   _qnMe_();
   const ib = _qnInbox_();

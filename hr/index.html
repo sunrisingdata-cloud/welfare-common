@@ -4700,7 +4700,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       // ── 직원 도움말·질문 (2026-12-09, 서버 56_qna.js) ─────────────────────────────────────────────────────────
       //   왼쪽 메뉴 맨 아래 [도움말·질문] → 지금 화면 위에 오른쪽 패널(닫으면 쓰던 화면 그대로). FAQ 는 처음 열 때 한 번 받아 브라우저에서 찾고, 없으면 [AI에게 묻기].
       //   답은 글자로만 그린다(HTML 로 넣지 않는다). 기록(logQnaFaqHit·rateQna)은 뒤에서 조용히 보내며 실패해도 화면에 영향이 없다. 직원 화면 미리보기에서는 기록하지 않는다.
-      // 내가 보낸 글(2026-12-23): 접수번호와 답은 이 브라우저에만 둔다(서버·시트에는 누가 보냈는지 남기지 않는다). 최근 20건·90일.
+      // 내가 보낸 질문(2026-12-23, 답은 질문에만 — 제안·오류는 목록에 넣지 않는다): 접수번호와 답은 이 브라우저에만 둔다(서버·시트에는 누가 보냈는지 남기지 않는다). 최근 20건·90일.
       _qaMine() {
         const qa = this._qaState();
         if (!qa.mine) { let m = []; try { m = JSON.parse(localStorage.getItem('hr_qna_mine') || '[]'); } catch (e) {} const cut = Date.now() - 90 * 86400000; qa.mine = (Array.isArray(m) ? m : []).filter(x => x && x.id && x.src && x.ts > cut).slice(0, 20); }
@@ -4724,10 +4724,10 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       _qaMineOpen(m) { const qa = this._qaState(); qa.mineId = qa.mineId === m.id ? '' : m.id; if (m.isNew && qa.mineId) { m.isNew = false; this._qaMineSave(); } this.requestUpdate(); }
       _qaMineBox() {
         const qa = this._qaState(), list = this._qaMine(); if (!list.length) return '';
-        return html`<div class="qa-grp"><div class="qa-lab">내가 보낸 글</div>
+        return html`<div class="qa-grp"><div class="qa-lab">내가 보낸 질문</div>
           ${list.map(m => html`<div class="qa-faq"><button type="button" class="qa-q" aria-expanded=${qa.mineId === m.id ? 'true' : 'false'} @click=${() => this._qaMineOpen(m)}>${m.a ? (m.isNew ? '새 답 · ' : '답 · ') : '확인 중 · '}${m.text || m.kind}</button>
             ${qa.mineId === m.id ? html`<div class="qa-a">${m.a || '아직 답이 없습니다. 답이 오면 여기에 보입니다.'}</div>${m.at ? html`<div class="qa-sub">${m.at} · 접수 ${m.id}</div>` : ''}` : ''}</div>`)}
-          <div class="qa-sub">이 컴퓨터의 이 브라우저에서 보낸 글만 90일 동안 보입니다.</div></div>`;
+          <div class="qa-sub">이 컴퓨터의 이 브라우저에서 보낸 질문만 90일 동안 보입니다.</div></div>`;
       }
       _qaState() { return this.qa || (this.qa = { open: false, q: '', faqs: null, faqErr: '', faqLoading: false, openId: '', logged: {}, ai: null, aiBusy: false, inbox: false, rep: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
       _qaToggle() {
@@ -4794,7 +4794,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
       _qaRepSend() {
         const qa = this._qaState(), rp = qa.rep; if (rp.busy || !rp.pv || !rp.pv.success) return;
         rp.busy = true; this.requestUpdate();
-        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { this._qaMineAdd(rp.res, rp.kind, rp.pv && rp.pv.text); rp.text = ''; rp.pv = null; } this.requestUpdate(); };
+        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { rp.text = ''; rp.pv = null; } this.requestUpdate(); };
         srRun().withSuccessHandler(done).withFailureHandler(e => done({ success: false, message: (e && e.message) || '' })).sendQnaReport(rp.text, rp.kind, this._qaScreen().text);
       }
       _renderQa() {

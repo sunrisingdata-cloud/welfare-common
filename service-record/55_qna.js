@@ -419,7 +419,7 @@ function _qnInboxPost_(me, p) {
       payload: JSON.stringify({ inst: cf.inst, key: cf.key, app: '서비스기록', ver: QNA_APP_VER, screen: p.screen, kind: p.kind, text: p.text, srcId: p.srcId }) });
     out = JSON.parse(res.getContentText());
   } catch (e) { console.error('건의함 보내기 실패(연결·읽기)'); return { success: false, message: QN_IB_FAIL }; }
-  if (out && out.ok === true && /^IB-[0-9A-Za-z\-]{3,30}$/.test(String(out.id || ''))) return { success: true, id: String(out.id), src: p.srcId, message: '보냈습니다(접수 ' + out.id + '). 한 주에 한 번 모아서 살펴보고, 답은 도움말 첫 화면의 \'내가 보낸 글\'에 보입니다.' };
+  if (out && out.ok === true && /^IB-[0-9A-Za-z\-]{3,30}$/.test(String(out.id || ''))) return { success: true, id: String(out.id), src: p.srcId, message: '보냈습니다(접수 ' + out.id + '). 한 주에 한 번 모아서 살펴' + (p.kind === '답못함' ? '보고, 답은 도움말 첫 화면의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정) — 제안·오류는 받아서 살펴보기만
   var code = String((out && out.code) || '');
   console.error('건의함 거절 ' + code.slice(0, 10));
   return { success: false, code: code, message: QN_IB_MSG[code] || QN_IB_FAIL };
@@ -459,7 +459,8 @@ function sendQnaReport(text, kind, screen) {
   var me = _qnMe_();
   if (!_qnInbox_()) return { success: false, message: '건의함이 아직 연결되지 않았습니다.' };
   kind = String(kind || '');
-  if (kind !== '제안' && kind !== '오류') return { success: false, message: '종류를 골라 주세요.' };
+  if (kind === '질문') kind = '답못함';          // AI 가 막혔을 때 [건의함에 직접 쓰기] 로 이어 쓴 질문 — 받는 쪽 종류 이름으로
+  if (kind !== '제안' && kind !== '오류' && kind !== '답못함') return { success: false, message: '종류를 골라 주세요.' };
   text = _qnClean_(text, QN_IB_MAX);
   if (text.length < 2) return { success: false, message: '내용을 써 주세요.' };
   var mk = _qnMask_(text);
@@ -467,7 +468,7 @@ function sendQnaReport(text, kind, screen) {
   return _qnInboxPost_(me, { kind: kind, screen: _qnMask_(_qnClean_(screen, QN_MAX_SCREEN)).text, text: mk.text, srcId: 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 12) });
 }
 
-// 내가 보낸 글의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.
+// 내가 보낸 질문의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.
 function getQnaAnswers(list) {
   _qnMe_();
   var cf = _qnInbox_();

@@ -236,10 +236,16 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
     const e = makeEnv({ owner: false }); assert.strictEqual(J(e, 'getQnaFaq()').items.length, SEED_N); assert.ok(e.sheets['질문기록']);
     const R = e.sheets['자주묻는질문'].rows; R[1][5] = '바뀐 답'; e.run('_qnDropCache_()'); assert.strictEqual(J(e, 'getQnaFaq()').items[0].a, '바뀐 답');
   });
-  t('화면: 내가 보낸 글은 찾기 첫 화면에만, 보낸 글 이름에 검색어(qa.q)를 쓰지 않음', () => {
+  t('답은 질문에만: 제안·오류 안내에는 답 이야기가 없고, 이어 쓴 질문은 답못함 으로 감', () => {
+    const go = k => { const env = mkIb(); const r = J(env, 'sendQnaReport("월별기록 저장이 어디 있어요", ' + JSON.stringify(k) + ', "ISP")'); return [r, env.ib[0] && env.ib[0].kind]; };
+    ['제안', '오류'].forEach(k => { const [r, sent] = go(k); assert.strictEqual(r.success, true); assert.strictEqual(sent, k); assert.ok(!/답/.test(r.message), r.message); });
+    const [r, sent] = go('질문'); assert.strictEqual(r.success, true); assert.strictEqual(sent, '답못함'); assert.ok(/내가 보낸 질문/.test(r.message)); assert.strictEqual(go('기타')[0].success, false);
+  });
+  t('화면: 내가 보낸 질문은 찾기 첫 화면에만, 이름에 검색어(qa.q)를 쓰지 않음', () => {
     const h = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
     assert.strictEqual(h.split('this._qaMineBox()').length - 1, 1); assert.ok(/q\.length < 2 \? this\._qaMineBox\(\)/.test(h));
     const m = h.match(/this\._qaMineAdd\(r, '질문', [^;]*;/); assert.ok(m); assert.ok(!/qa\.q\b/.test(m[0]));
+    assert.ok(/if \(rp\.kind === '질문'\) this\._qaMineAdd\(/.test(h)); assert.strictEqual(h.split('this._qaMineAdd(').length - 1, 2);
   });
   t('init: 속성 둘 다 있어야 inbox true', () => {
     assert.strictEqual(J(mkEnv(), 'getQnaFaq()').inbox, true);

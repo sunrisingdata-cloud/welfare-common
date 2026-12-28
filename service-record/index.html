@@ -9780,7 +9780,7 @@
       //   검색어(qa.q)와 AI 질문(qa.ask)은 따로다 — 쓰다 만 검색어가 AI 로 가지 않게 검색어는 절대 질문으로 보내지 않는다.
       //   서비스기록은 보내기 전에 확인한다(사용자 결정): [보낼 내용 확인] → 서버가 회원·직원 이름·번호를 가린 글(previewQna)을 보여 주고 → [이대로 보내기] 를 눌러야 askQna.
       //   답은 글자로만 그린다(HTML 로 넣지 않는다). 패널 호출은 runQuiet — 화면을 잠그지 않는다. 기록(logQnaFaqHit·rateQna)은 실패해도 조용히.
-      // 내가 보낸 글(2026-12-23): 접수번호와 답은 이 브라우저에만 둔다(서버·시트에는 누가 보냈는지 남기지 않는다). 최근 20건·90일.
+      // 내가 보낸 질문(2026-12-23, 답은 질문에만 — 제안·오류는 목록에 넣지 않는다): 접수번호와 답은 이 브라우저에만 둔다(서버·시트에는 누가 보냈는지 남기지 않는다). 최근 20건·90일.
       _qaMine() {
         const qa = this._qaState();
         if (!qa.mine) { let m = []; try { m = JSON.parse(localStorage.getItem('sr_qna_mine') || '[]'); } catch (e) {} const cut = Date.now() - 90 * 86400000; qa.mine = (Array.isArray(m) ? m : []).filter(x => x && x.id && x.src && x.ts > cut).slice(0, 20); }
@@ -9804,10 +9804,10 @@
       _qaMineBox() {
         const qa = this._qaState(), list = this._qaMine(), nw = this._qaMineNew(); if (!list.length) return '';
         const open = qa.mineAll === undefined ? nw > 0 || !!qa.mineId : qa.mineAll;
-        return html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${open ? 'true' : 'false'} @click=${() => { qa.mineAll = !open; qa.mineId = ''; this.requestUpdate(); }}><span>내가 보낸 글</span><small>${nw ? `새 답 ${nw}` : list.length}</small></button>
+        return html`<div class="qa-grp"><button type="button" class="qa-gh" aria-expanded=${open ? 'true' : 'false'} @click=${() => { qa.mineAll = !open; qa.mineId = ''; this.requestUpdate(); }}><span>내가 보낸 질문</span><small>${nw ? `새 답 ${nw}` : list.length}</small></button>
           ${!open ? '' : html`${list.map(m => html`<div class="qa-faq"><button type="button" class="qa-q" aria-expanded=${qa.mineId === m.id ? 'true' : 'false'} @click=${() => this._qaMineOpen(m)}>${m.a ? (m.isNew ? '새 답 · ' : '답 · ') : '확인 중 · '}${m.text || m.kind}</button>
             ${qa.mineId === m.id ? html`<div class="qa-a">${m.a || '아직 답이 없습니다. 답이 오면 여기에 보입니다.'}</div>${m.at ? html`<div class="qa-sub">${m.at} · 접수 ${m.id}</div>` : ''}` : ''}</div>`)}
-          <div class="qa-sub" style="padding:8px 14px">이 컴퓨터의 이 브라우저에서 보낸 글만 90일 동안 보입니다.</div>`}</div>`;
+          <div class="qa-sub" style="padding:8px 14px">이 컴퓨터의 이 브라우저에서 보낸 질문만 90일 동안 보입니다.</div>`}</div>`;
       }
       _qaState() { return this.qa || (this.qa = { open: false, step: 'find', back: 'find', q: '', ask: '', askErr: null, more: false, faqs: null, faqErr: '', faqLoading: false, faqAll: false, openId: '', logged: {}, pv: null, pvBusy: false, ai: null, aiBusy: false, inbox: false, ibBusy: false, rp: { kind: '제안', text: '', pv: null, busy: false, res: null } }); }
       _qaToggle() {
@@ -9828,6 +9828,7 @@
       _qaReport(carry) {
         const qa = this._qaState(), rp = qa.rp, a = carry ? qa.ask.trim() : '';
         if (a && !rp.text.includes(a)) rp.text = (rp.text.trim() ? rp.text.trim() + '\n' + a : a).slice(0, 500);
+        rp.ask = !!a; rp.kind = a ? '질문' : rp.kind === '질문' ? '제안' : rp.kind;          // 이어 쓴 질문은 '질문'으로 보내야 답이 돌아온다
         rp.pv = null; rp.res = null; qa.back = qa.step; this._qaGo('report');
       }
       _qaLoadFaq() {
@@ -9900,7 +9901,7 @@
       _qaRpSend() {
         const rp = this._qaState().rp, pv = rp.pv; if (!pv || !pv.success || rp.busy) return;
         rp.busy = true; this.requestUpdate();
-        runQuiet('sendQnaReport', pv.q, rp.kind, this._qaScreen().text).then(r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { this._qaMineAdd(rp.res, rp.kind, pv.text); rp.pv = null; rp.text = ''; } this.requestUpdate(); })
+        runQuiet('sendQnaReport', pv.q, rp.kind, this._qaScreen().text).then(r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { if (rp.kind === '질문') this._qaMineAdd(rp.res, '질문', pv.text); rp.pv = null; rp.text = ''; } this.requestUpdate(); })
           .catch(e => { rp.busy = false; rp.res = { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; this.requestUpdate(); });
       }
       _renderQa() {
@@ -9928,9 +9929,9 @@
             ${qa.askErr ? html`<div class="qa-err">${qa.askErr.message || '확인하지 못했습니다.'}</div>` : ''}
             <div class="qa-acts"><button type="button" class="btn pri sm" ?disabled=${qa.ask.trim().length < 2 || busy} @click=${() => this._qaPreview()}>${qa.pvBusy ? '확인하는 중…' : '보낼 내용 확인'}</button>${qa.askErr && !qa.askErr.blocked ? direct() : ''}</div></div>`;
         const rpBox = () => { if (!qa.inbox) return ''; const rp = qa.rp, rpv = rp.pv;
-          return html`<div class="qa-rp"><div class="qa-lab">제안·오류 신고</div>
+          return html`<div class="qa-rp"><div class="qa-lab">${rp.ask ? '건의함에 직접 쓰기' : '제안·오류 신고'}</div>
             <div class="qa-sub">회원 이름·개인정보는 쓰지 마세요. 화면 이름과 날짜로 적어 주세요.</div>
-            <select aria-label="종류" .value=${rp.kind} @change=${e => { rp.kind = e.target.value; rp.pv = null; rp.res = null; this.requestUpdate(); }}><option value="제안" ?selected=${rp.kind === '제안'}>제안</option><option value="오류" ?selected=${rp.kind === '오류'}>오류</option></select>
+            <select aria-label="종류" .value=${rp.kind} @change=${e => { rp.kind = e.target.value; rp.pv = null; rp.res = null; this.requestUpdate(); }}>${rp.ask ? html`<option value="질문" ?selected=${rp.kind === '질문'}>질문</option>` : ''}<option value="제안" ?selected=${rp.kind === '제안'}>제안</option><option value="오류" ?selected=${rp.kind === '오류'}>오류</option></select>
             <textarea aria-label="제안·오류 내용" maxlength="500" placeholder="어느 화면에서 무엇이 어떻게 되는지 적어 주세요" .value=${rp.text} @input=${e => { rp.text = e.target.value; rp.pv = null; rp.res = null; this.requestUpdate(); }}></textarea>
             <div class="qa-sub">${rp.text.length}/500자</div>
             ${rpv ? '' : html`<div class="qa-acts"><button type="button" class="btn gho sm" ?disabled=${rp.text.trim().length < 2 || rp.busy} @click=${() => this._qaRpPreview()}>${rp.busy ? '확인하는 중…' : '미리 보기'}</button></div>`}
