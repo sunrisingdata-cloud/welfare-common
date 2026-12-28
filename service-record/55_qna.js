@@ -21,7 +21,7 @@ var QN_MAX_Q = 300, QN_MAX_SCREEN = 50;
 var QN_CACHE_KEY = 'QNA_FAQ_V1', QN_CACHE_SEC = 600;
 var QN_FAQ_ID_RE = /^FQ-\d{3,}$/;
 var QN_LOG_ID_RE = /^QL-[0-9a-f]{12}$/;
-var QNA_APP_VER = '2026-12-24';          // 건의함에 같이 보내는 앱 버전 표시(고치면 올릴 것)
+var QNA_APP_VER = '2026-12-28';          // 건의함에 같이 보내는 앱 버전 표시(고치면 올릴 것)
 var QN_LOG_PER_DAY = 60;          // 한 사람이 하루에 남길 수 있는 기록 수(셈은 캐시에만 — 시트에는 ID 를 남기지 않는다)
 
 function _qnTxt_(v, n) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim().slice(0, n || 500); }

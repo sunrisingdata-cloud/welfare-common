@@ -388,7 +388,7 @@ function askQna(q, screen) {
 //   스크립트 속성 QNA_INBOX_URL(받는 쪽 웹앱 주소, https)·QNA_INBOX_KEY('<기관ID>.<비밀값>') 둘 다 있어야 켜진다. 없으면 화면에 단추·칸이 안 보인다.
 //   받는 쪽(건의함을 받는 별도 웹앱)에는 가린 글만 보낸다 — 직원ID·이름·메일은 보내지 않는다. 기관ID 는 KEY 앞부분.
 //   본인 질문 확인: 질문기록 시트에는 질문자 ID 를 남기지 않으므로, 기록할 때 캐시 qnown:<기록ID> = 직원ID 를 6시간 둔다(시트에 ID 열 추가 금지).
-var QNA_APP_VER = '2026-12-24';
+var QNA_APP_VER = '2026-12-28';
 var QN_IB_PER = 5, QN_IB_ORG = 30, QN_IB_PROP = 'QNA_INBOX_USE', QN_IB_PV_PER = 200, QN_MAX_REPORT = 500;
 var QN_IB_MSG = {
   off: '건의함이 아직 준비되지 않았습니다.', fail: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.', gone: "시간이 지나 보낼 수 없습니다. 아래 '제안·오류 신고' 칸에 적어 주세요.",
