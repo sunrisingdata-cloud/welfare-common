@@ -19,7 +19,7 @@ function makeEnv(opts) {
     getRange: (r, c, nr, nc) => ({ setValue: v => { rows[r - 1][c - 1] = v; }, setValues: vs => vs.forEach((row, i) => row.forEach((v, j) => { rows[r - 1 + i][c - 1 + j] = v; })), getValues: () => rows.slice(r - 1, r - 1 + (nr || 1)).map(x => x.slice(c - 1, c - 1 + (nc || 1))) })
   });
   const ctx = vm.createContext({ console: { log() {}, error() {} }, SS_ID: 'ss', Logger: { log() {} }, SpreadsheetApp: { openById: () => ({ getSheetByName: n => (sheets[n] ? Sheet(sheets[n]) : null) }) } });
-  vm.runInContext(fs.readFileSync(path.join(root, '10_hobong.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, '10_hobong.js'), 'utf8').replace(/\r\n/g, '\n'), ctx);
   Object.assign(ctx, { requireHrWrite_() {}, requireStaff_() {}, isMaster_: () => !opts.staff, _roleSwitched_: () => true, _requireOrgNameForLeave_() {}, _orgName_: () => '시험기관' });
   return { ctx, sheets, open: id => JSON.parse(JSON.stringify(ctx.getEmployeeDetail(id))), all: () => JSON.stringify(sheets) };
 }
@@ -48,7 +48,7 @@ t('퇴사 저장과 다시 재직 저장도 그대로 됨', () => {
 t('시트의 이름 앞뒤 빈칸이나 숫자로 된 직원ID 때문에 평소 저장이 막히지 않음', () => { const e = makeEnv(); e.sheets['직원명부'][2][1] = ' 라마바 '; e.sheets['직원명부'][3][0] = 7; ['EMP02', '7'].forEach(id => { const d = e.open(id); d.name = d.name.trim(); e.ctx.updateEmployeeFull(d); }); });
 
 // ── ② 화면 ──
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 t('직원ID 칸은 상세정보에서도 신입 등록에서도 늘 잠김', () => {
   const at = html.indexOf('<label>직원ID ${this.employmentMode'); assert.ok(at > 0, '직원ID 칸을 찾지 못함');
   const input = html.slice(at, html.indexOf('</div>', at)).match(/<input[^\n]*/)[0];
