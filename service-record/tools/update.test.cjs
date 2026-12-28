@@ -74,6 +74,7 @@ ctx.UrlFetchApp = {
     const p = url.replace('https://script.googleapis.com/v1/projects/SID', ''), call = o.method + ' ' + p;
     state.calls.push(call + (o.method === 'PUT' && p === '/content' ? ' ' + JSON.parse(o.payload).files.length : ''));
     if (call === 'GET /content') return resp(200, JSON.stringify({ files: state.curFiles }));
+    if (state.verMap) { const q = /versionNumber=(\d+)/.exec(call); if (q) return state.verMap[q[1]] ? resp(200, JSON.stringify({ files: state.verMap[q[1]] })) : resp(404, ''); }
     if (call.indexOf('GET /content?versionNumber=') === 0) return resp(200, JSON.stringify({ files: state.verFiles || state.curFiles }));
     if (call === 'GET /deployments') return resp(200, JSON.stringify({ deployments: [{ deploymentId: 'DEP1' }] }));
     if (call === 'GET /deployments/DEP1') return resp(200, JSON.stringify({ deploymentConfig: { description: 'd' } }));
@@ -125,6 +126,13 @@ eq(state.calls[0], 'GET /content?versionNumber=7', '되돌리기: 그 버전 코
 throws(() => ctx.rollbackUpdate(), /기록이 없습니다/, '기록 없으면 거절');
 fresh(); props.PREV_VERSION_NUMBER = '7'; state.verFiles = state.curFiles.slice(); state.curFiles.push({ name: '99_mine', type: 'SERVER_JS', source: 'y' });
 throws(() => ctx.rollbackUpdate(), /이전 버전에 없는 파일.*99_mine/, '되돌리기도 기관 추가 파일이면 멈춤'); eq(state.calls.filter((c) => /POST|PUT/.test(c)).length, 0, '멈출 때 쓰기 없음'); state.verFiles = null;
+
+// 업데이트가 새로 넣은 파일(12_new)은 되돌리기를 막지 않고, 기관이 더한 파일은 막는다
+fresh(); props.PREV_VERSION_NUMBER = '7'; { const before = state.curFiles.slice(), after = before.concat({ name: '12_new', type: 'SERVER_JS', source: 'n' });
+  state.verMap = { 7: before, 8: after }; state.curFiles = after.slice(); eq(ctx.rollbackUpdate().success, true, '업데이트가 넣은 새 파일이 있어도 되돌림'); eq(state.put.some((f) => f.name === '12_new'), false, '되돌리면 새 파일은 빠짐');
+  props.PREV_VERSION_NUMBER = '7'; state.calls = []; state.curFiles = after.concat({ name: '99_mine', type: 'SERVER_JS', source: 'y' }); throws(() => ctx.rollbackUpdate(), /지우지 않았습니다\): 99_mine$/, '기관 파일만 이름을 알림'); eq(state.calls.some((c) => /POST|PUT/.test(c)), false, '그때 쓰기 없음');
+  state.verMap = { 7: before }; state.curFiles = after.slice(); throws(() => ctx.rollbackUpdate(), /12_new/, '다음 버전을 못 읽으면 멈춤(안전한 쪽)');
+  state.verMap = { 7: before, 8: after.map((f) => (f.name === '06_version' ? { ...f, source: "var APP_VERSION = '0.0.1';" } : f)) }; throws(() => ctx.rollbackUpdate(), /12_new/, '다음 버전이 지금 버전이 아니면 멈춤'); state.verMap = null; }
 
 // 진행 중 표시
 fresh(); props.UPDATE_RUNNING = String(Date.now()); throws(() => ctx.applyUpdate('9.9.9', true), /이미 진행/, '진행 중이면 거절');

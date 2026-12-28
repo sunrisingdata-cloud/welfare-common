@@ -48,7 +48,7 @@
       "name": "07_update",
       "type": "SERVER_JS",
       "url": "07_update.js",
-      "sha256": "672f2d97abd2d8c7a00cbb8c5238a352bcd70cfcd55869f4a67352b1427d7f70"
+      "sha256": "936df5ec34b9eb2fe10c03e0eea744a16e0044525dc173d400532faa65752dcf"
     },
     {
       "name": "08_migrate",

@@ -228,7 +228,10 @@ function rollbackUpdate() {
     var old = _updApi_('GET', '/content?versionNumber=' + prev);
     if (!old.files || !_updFile_(old.files, 'appsscript') || !_updFile_(old.files, 'index')) throw new Error('이전 버전의 코드를 읽지 못했습니다.');
     var v = _updVerOf_(old.files), oldNames = old.files.map(function (f) { return f.name; });
-    var added = (_updApi_('GET', '/content').files || []).map(function (f) { return f.name; }).filter(function (n) { return oldNames.indexOf(n) < 0; });
+    // 업데이트가 새로 넣은 파일은 빼고 본다(적용할 때 prev 바로 다음 번호로 새 버전을 남긴다) — 그 밖의 파일이 있으면 기관이 더한 것이므로 멈춘다
+    var put = null; try { put = _updApi_('GET', '/content?versionNumber=' + (prev + 1)); } catch (e) {}
+    var ours = put && _updVerOf_(put.files) === APP_VERSION ? put.files.map(function (f) { return f.name; }) : [];
+    var added = (_updApi_('GET', '/content').files || []).map(function (f) { return f.name; }).filter(function (n) { return oldNames.indexOf(n) < 0 && ours.indexOf(n) < 0; });
     if (added.length) throw new Error('이전 버전에 없는 파일이 있어 되돌리기를 멈췄습니다(지우지 않았습니다): ' + added.join(', '));
     _updApi_('PUT', '/content', { files: _updClean_(old.files) });
     var ver = _updApi_('POST', '/versions', { description: 'rollback to ' + (v || prev) });
