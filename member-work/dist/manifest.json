@@ -1,0 +1,72 @@
+{
+  "app": "sunrising-common-member-work",
+  "version": "0.1.1",
+  "notes": [
+    "앱에 버전 표시를 넣음. 이제 서비스기록의 설정 › 업데이트에서 새 버전을 받을 수 있음"
+  ],
+  "services": [
+    "SpreadsheetApp",
+    "ScriptApp"
+  ],
+  "files": [
+    {
+      "name": "00_config",
+      "type": "SERVER_JS",
+      "url": "00_config.js",
+      "sha256": "320cf4327079dace1698116d549bec250cb3a0fd8e456233e794437d36b70981"
+    },
+    {
+      "name": "01_work",
+      "type": "SERVER_JS",
+      "url": "01_work.js",
+      "sha256": "6e1f25f79fefb9b5db0c21b8a557feca898fec99d9a841073251c2a53d719f3f"
+    },
+    {
+      "name": "04_setup",
+      "type": "SERVER_JS",
+      "url": "04_setup.js",
+      "sha256": "4794280c2025b727c1cc9107f6d979d12a8fe91d3d1ec4bc902ef8b47b7cea38"
+    },
+    {
+      "name": "06_version",
+      "type": "SERVER_JS",
+      "url": "06_version.js",
+      "sha256": "903413739b3e82af38b0347753ed5274742fe5097e159a105270c3047c5bd49c"
+    },
+    {
+      "name": "99_main",
+      "type": "SERVER_JS",
+      "url": "99_main.js",
+      "sha256": "ed04904eeaa0e323bf3e01787ba0f3671dcb60266443d6bce2821c388d71a253"
+    },
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "url": "appsscript.json",
+      "sha256": "324bd03322e1c716079acad914cf38fa62be19fa5e0fadd9ed2e82cec5d7b6a3"
+    },
+    {
+      "name": "index",
+      "type": "HTML",
+      "url": "index.html",
+      "sha256": "ef1277fd40ad7700c0acac45d22141cec68c37892a765f95eb98886d19708051"
+    }
+  ],
+  "history": {
+    "0.1.0": {
+      "00_config": "4b6d5fe884faa8af874cd92468ea3d05c43a85edf875415cc11dd2f9c935252c",
+      "01_work": "ce5951796555b1c9211449e6fa8a63f88fb579bc836639ae9313150f04e5b3f2",
+      "04_setup": "426964b54eb7d4ea7e8df58020aef8fd0232bb7f4e123fa640ad78ef544825d2",
+      "99_main": "351217416f539e97caecc731c6347f474d180fb88063ba26d734cddafbbcf3ef",
+      "index": "d8f371ffc117cbc6ce88448912d9a2ee0349e964dbf5eca3a80b04795dae13cb"
+    },
+    "0.1.1": {
+      "00_config": "4b6d5fe884faa8af874cd92468ea3d05c43a85edf875415cc11dd2f9c935252c",
+      "01_work": "ce5951796555b1c9211449e6fa8a63f88fb579bc836639ae9313150f04e5b3f2",
+      "04_setup": "639df058eb46c3957c8df552204e5ff9e93d6f81541cc34f4dbf4930ee5daab5",
+      "06_version": "82c1d2cdd106b7c7da420a06192525c974d68aa5acc387ff837f4b54622ace55",
+      "99_main": "351217416f539e97caecc731c6347f474d180fb88063ba26d734cddafbbcf3ef",
+      "index": "d8f371ffc117cbc6ce88448912d9a2ee0349e964dbf5eca3a80b04795dae13cb"
+    }
+  }
+}

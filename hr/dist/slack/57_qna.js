@@ -10,7 +10,7 @@ var QN_LOG_SHEET = '질문기록';
 var QN_FAQ_HEADERS = ['FAQID', '순서', '분류', '질문', '다른표현', '답', '사용', '출처기록ID', '수정자ID', '수정일시', '시드번호', '시드지문'];          // 끝 두 칸은 시드 반영용(예전 10칸 시트는 열 때 머리글을 이어 붙인다)
 var QN_FAQ_LEGACY_COLS = 10;
 var QN_LOG_HEADERS = ['기록ID', '일시', '화면', '질문', '처리', 'FAQID', 'AI답', '도움됨', '상태', '처리자ID', '처리일시', '입력토큰', '출력토큰'];
-var QN_PROCS = ['FAQ', 'AI답', 'AI모름', '차단'];
+var QN_PROCS = ['FAQ', 'AI답', 'AI모름', 'AI실패', '차단'];          // AI실패 = AI 가 답을 못 돌려줌(키·한도·끊김) — 질문이 사라지지 않게 남긴다
 var QN_STATES = ['새로', 'FAQ로 옮김', '버림'];
 var QN_AI_MODEL = 'gemini-flash-latest';          // 구글이 늘 최신 Flash 로 이어 주는 이름(옛 모델이 은퇴해도 멈추지 않게). 고정하려면 속성 QNA_AI_MODEL
 var QN_AI_PROP = 'QNA_AI_USE', QN_AI_PER = 10, QN_AI_ORG = 100;
@@ -270,7 +270,7 @@ function _qnLog_(o) {
     const sh = _qnSheet_(QN_LOG_SHEET, QN_LOG_HEADERS);
     const id = 'QL-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
     _qnAppend_(sh, QN_LOG_HEADERS, { '기록ID': id, '일시': Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH') + '시', '화면': o.screen || '', '질문': o.q || '', '처리': o.proc, 'FAQID': o.faqId || '', 'AI답': o.ai || '', '도움됨': '', '상태': o.state == null ? '새로' : o.state, '입력토큰': o.tin || '', '출력토큰': o.tout || '' });
-    if (o.empId && (o.proc === 'AI답' || o.proc === 'AI모름')) { try { CacheService.getScriptCache().put(_ck_('qnown:' + id), String(o.empId), 21600); } catch (e) {} }          // 건의함 '본인 줄' 확인용 — 시트에는 ID 를 남기지 않고 캐시에만 6시간
+    if (o.empId && (o.proc === 'AI답' || o.proc === 'AI모름' || o.proc === 'AI실패')) { try { CacheService.getScriptCache().put(_ck_('qnown:' + id), String(o.empId), 21600); } catch (e) {} }          // 건의함 '본인 줄' 확인용 — 시트에는 ID 를 남기지 않고 캐시에만 6시간
     return id;
   } catch (e) { console.error('질문기록 쓰기 실패 ' + String((e && e.message) || e).slice(0, 120)); return ''; }
   finally { if (lock) { try { lock.releaseLock(); } catch (e) {} } }
@@ -336,7 +336,7 @@ function _qnGeminiPost_(key, system, user, tag, msg) {
       payload: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.2, responseMimeType: 'application/json', responseSchema: QN_AI_SCHEMA }
+        generationConfig: { maxOutputTokens: 8192, responseMimeType: 'application/json', responseSchema: QN_AI_SCHEMA }
       })
     });
   } catch (e) { return { message: 'AI 에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' }; }
@@ -367,11 +367,14 @@ function askQna(q, screen) {
   }
   q = mk.text;          // 전화·메일·생년월일·직원 이름은 가린 글을 AI 로 보내고 기록한다
   const key = _qnProp_('QNA_AI_KEY');
-  if (!key) return { success: false, message: 'AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.' };
+  if (!key) {          // AI 키가 없는 기관: 건의함이 있으면 질문을 남기고 [건의함에 보내기] 로 이어 준다
+    if (!_qnInbox_()) return { success: false, message: 'AI 답변이 아직 준비되지 않았습니다. 담당자에게 물어 주세요.' };
+    return { success: true, answer: '', found: false, refs: [], logId: _qnLog_({ empId: me.id, screen: screen, q: q, proc: 'AI모름', state: '새로' }), masked: mk.masked, sent: q };
+  }
   const quota = _qnAiCount_(me.id, QN_AI_PROP, QN_AI_PER, QN_AI_ORG);
   if (quota) return { success: false, message: quota };
   const got = _qnGeminiPost_(key, _qnSystem_(_qnActiveFaq_()), '<question>' + q + '</question>\n<screen>' + (screen || '모름') + '</screen>', '질문답변 AI', QN_AI_MSG);
-  if (got.message) return { success: false, message: got.message };
+  if (got.message) return { success: false, message: got.message, logId: _qnLog_({ empId: me.id, screen: screen, q: q, proc: 'AI실패', state: '새로' }), sent: q };
   const out = got.out && typeof got.out === 'object' ? got.out : {};
   const answer = _qnTxt_(out.answer, 1500);
   const found = out.found === true && !!answer;
@@ -379,13 +382,13 @@ function askQna(q, screen) {
   const u = got.usage || {};
   const logId = _qnLog_({ empId: me.id, screen: screen, q: q, proc: found ? 'AI답' : 'AI모름', ai: answer, state: '새로',
     tin: u.input_tokens || 0, tout: u.output_tokens || 0 });
-  return { success: true, answer: found ? answer : '', found: found, refs: found ? refs : [], logId: logId, masked: mk.masked };
+  return { success: true, answer: found ? answer : '', found: found, refs: found ? refs : [], logId: logId, masked: mk.masked, sent: q };
 }
 // ── 건의함 보내기(2026-12-10) ───────────────────────────────────────────
 //   스크립트 속성 QNA_INBOX_URL(받는 쪽 웹앱 주소, https)·QNA_INBOX_KEY('<기관ID>.<비밀값>') 둘 다 있어야 켜진다. 없으면 화면에 단추·칸이 안 보인다.
 //   받는 쪽(건의함을 받는 별도 웹앱)에는 가린 글만 보낸다 — 직원ID·이름·메일은 보내지 않는다. 기관ID 는 KEY 앞부분.
 //   본인 질문 확인: 질문기록 시트에는 질문자 ID 를 남기지 않으므로, 기록할 때 캐시 qnown:<기록ID> = 직원ID 를 6시간 둔다(시트에 ID 열 추가 금지).
-var QNA_APP_VER = '2026-12-10';
+var QNA_APP_VER = '2026-12-28';
 var QN_IB_PER = 5, QN_IB_ORG = 30, QN_IB_PROP = 'QNA_INBOX_USE', QN_IB_PV_PER = 200, QN_MAX_REPORT = 500;
 var QN_IB_MSG = {
   off: '건의함이 아직 준비되지 않았습니다.', fail: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.', gone: "시간이 지나 보낼 수 없습니다. 아래 '제안·오류 신고' 칸에 적어 주세요.",
@@ -425,7 +428,7 @@ function _qnInboxPost_(ib, kind, text, screen, srcId) {
       payload: JSON.stringify({ inst: ib.inst, key: ib.key, app: '인사회계', ver: QNA_APP_VER, screen: screen || '', kind: kind, text: text, srcId: srcId }) });
     o = JSON.parse(res.getContentText());
   } catch (e) { return { success: false, message: QN_IB_MSG.fail }; }
-  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, message: '보냈습니다(접수 ' + o.id + '). 답은 FAQ·공지로 알려 드립니다.' };
+  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, src: srcId, message: '보냈습니다(접수 ' + o.id + '). 한 주에 한 번 모아서 살펴' + (kind === '답못함' ? '보고, 답은 이 창의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정)
   const code = String((o && o.code) || '');
   if (code !== 'ERR' && code !== 'DUP') console.error('건의함 거절 ' + code.slice(0, 10));
   return { success: false, code: code.slice(0, 10), message: QN_IB_MSG.codes[code] || QN_IB_MSG.fail };
@@ -444,7 +447,7 @@ function sendQnaInbox(logId) {
   if (!row) return { success: false, message: QN_IB_MSG.fail };
   const v = sh.getRange(row, 1, 1, QN_LOG_HEADERS.length).getValues()[0], r = {};
   QN_LOG_HEADERS.forEach(function (h, j) { r[h] = _qnCell_(v[j]); });
-  if (r['처리'] !== 'AI모름' && r['도움됨'] !== 'N') return { success: false, message: QN_IB_MSG.notbad };
+  if (r['처리'] !== 'AI모름' && r['처리'] !== 'AI실패' && r['도움됨'] !== 'N') return { success: false, message: QN_IB_MSG.notbad };
   const names = _qnNames_();
   const text = _qnMask_(_qnClean_(r['질문'], QN_MAX_REPORT), names).text, screen = _qnMask_(_qnClean_(r['화면'], QN_MAX_SCREEN), names).text;
   if (!text || _qnPii_(text)) return { success: false, message: QN_IB_MSG.fail };
@@ -480,6 +483,23 @@ function sendQnaReport(text, kind, screen) {
   return _qnInboxPost_(ib, kind, clean, sc, 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 16));
 }
 
+// 내가 보낸 질문의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.
+function getQnaAnswers(list) {
+  _qnMe_();
+  const ib = _qnInbox_();
+  if (!ib) return { success: false, items: [] };
+  const items = (Array.isArray(list) ? list : []).slice(0, 20).map(function (x) { return { id: String((x && x.id) || ''), src: String((x && x.src) || '') }; })
+    .filter(function (x) { return /^IB-\d{6}-\d{3,}$/.test(x.id) && /^[A-Za-z0-9\-]{6,40}$/.test(x.src); });
+  if (!items.length) return { success: true, items: [] };
+  try {
+    const res = UrlFetchApp.fetch(ib.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ op: 'answers', inst: ib.inst, key: ib.key, items: items }) });
+    const o = JSON.parse(res.getContentText()), ids = {};
+    items.forEach(function (x) { ids[x.id] = 1; });
+    if (!o || o.ok !== true || !Array.isArray(o.items)) return { success: false, items: [] };
+    return { success: true, items: o.items.filter(function (x) { return x && ids[String(x.id)] && x.answer; }).map(function (x) { return { id: String(x.id), answer: _qnTxt_(x.answer, 1500), at: _qnLine1_(x.at, 10) }; }) };
+  } catch (e) { console.error('건의함 답 읽기 실패'); return { success: false, items: [] }; }
+}
+
 // 도움됨 칸만 Y/N 으로(이미 값이 있으면 그대로). 안 됨이면 상태를 '새로'로 둔다
 function rateQna(logId, helpful) {
   _qnMe_();
@@ -496,6 +516,44 @@ function rateQna(logId, helpful) {
     if (v === 'N') { const cur = String(sh.getRange(row, st).getValue() || ''); if (cur === '' || cur === '새로') sh.getRange(row, st).setNumberFormat('@').setValue('새로'); }          // 버림·FAQ로 옮김은 그대로
     return { success: true };
   } finally { lock.releaseLock(); }
+}
+
+// ── 건의함 연결(2026-12-28) — 연결 코드 하나를 설정 › Q&A 관리 › 건의함 연결에 붙여 넣는다. 마스터 관리자만. ─────────
+//   코드 = 'IB1.<받는 쪽 배포ID>.<기관ID>.<비밀값>.<확인 여섯 글자>'. 주소는 여기서 script.google.com 으로만 만든다. 코드·열쇠는 화면·로그로 돌려주지 않는다.
+function _qnLinkParse_(code) {
+  const s = String(code == null ? '' : code).replace(/\s+/g, '');
+  const m = /^(IB1\.([A-Za-z0-9_\-]{40,120})\.(I\d{2,4})\.([0-9a-f]{64}))\.([0-9a-f]{6})$/.exec(s);
+  if (!m) return null;
+  const sum = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, m[1], Utilities.Charset.UTF_8).slice(0, 3).map(function (b) { return ('0' + ((b + 256) & 255).toString(16)).slice(-2); }).join('');
+  return sum === m[5] ? { url: 'https://script.google.com/macros/s/' + m[2] + '/exec', key: m[3] + '.' + m[4], inst: m[3] } : null;
+}
+function getQnaInboxLink() {
+  requireHrWrite_();
+  const ib = _qnInbox_();
+  return { success: true, on: !!ib, inst: ib ? ib.inst : '', can: isMaster_() };
+}
+function saveQnaInboxLink(code) {
+  requireMaster_();
+  const ib = _qnLinkParse_(code);
+  if (!ib) return { success: false, message: '연결 코드가 맞지 않습니다. 받은 코드를 처음부터 끝까지 모두 복사했는지 확인해 주세요.' };
+  let o;
+  try {
+    const res = UrlFetchApp.fetch(ib.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ op: 'ping', inst: ib.inst, key: ib.key }) });
+    o = JSON.parse(res.getContentText());
+  } catch (e) { console.error('건의함 연결 확인 실패'); return { success: false, message: '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' }; }
+  if (!o || o.ok !== true) {
+    const c = String((o && o.code) || '');
+    return { success: false, message: c === 'KEY' ? '지금은 쓸 수 없는 코드입니다. 코드를 보낸 분에게 새 코드를 받아 주세요.' : c === 'OFF' ? '연결이 끊긴 기관의 코드입니다. 코드를 보낸 분에게 알려 주세요.' : '건의함에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요.' };
+  }
+  const p = PropertiesService.getScriptProperties();
+  p.setProperty('QNA_INBOX_URL', ib.url); p.setProperty('QNA_INBOX_KEY', ib.key);
+  return { success: true, on: true, inst: ib.inst, can: true, name: _qnLine1_(o.name, 60) };
+}
+function clearQnaInboxLink() {
+  requireMaster_();
+  const p = PropertiesService.getScriptProperties();
+  p.deleteProperty('QNA_INBOX_KEY'); p.deleteProperty('QNA_INBOX_URL');
+  return { success: true, on: false, inst: '', can: true };
 }
 
 // ── 관리(행정담당자 이상 = requireHrWrite_) ──────────────────────────────
@@ -583,7 +641,7 @@ function promoteQnaLog(logId) {
     if (!row) return { success: false, message: '질문 기록을 찾지 못했습니다.' };
     const r = {}; lsh.getRange(row, 1, 1, QN_LOG_HEADERS.length).getValues()[0].forEach(function (v, j) { r[QN_LOG_HEADERS[j]] = _qnCell_(v); });
     if (r['상태'] === 'FAQ로 옮김') return { success: false, message: '이미 FAQ 로 옮긴 질문입니다.' };
-    if (r['처리'] !== 'AI답' && r['처리'] !== 'AI모름') return { success: false, message: 'AI 에게 물어본 질문만 FAQ 로 옮길 수 있습니다.' };
+    if (['AI답', 'AI모름', 'AI실패'].indexOf(r['처리']) === -1) return { success: false, message: 'AI 에게 물어본 질문만 FAQ 로 옮길 수 있습니다.' };
     const fsh = _qnSheet_(QN_FAQ_SHEET, QN_FAQ_HEADERS), rows = _qnRead_(QN_FAQ_SHEET, QN_FAQ_HEADERS);
     const order = rows.reduce(function (m, x) { return Math.max(m, Number(x['순서']) || 0); }, 0) + 1;
     _qnAppend_(fsh, QN_FAQ_HEADERS, { 'FAQID': _qnNextFaqId_(rows), '순서': order, '분류': r['화면'], '질문': _qnLine1_(r['질문'], 200), '다른표현': '', '답': _qnTxt_(r['AI답'], 1500), '사용': 'N',

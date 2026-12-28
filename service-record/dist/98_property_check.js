@@ -8,6 +8,7 @@ var _PROP_USED_ = {
   'SLACK_ON': '슬랙 켜기(Y)', 'INST_NAME': '기관 이름', 'LIST_OVERRIDES': '목록 덮어쓰기(JSON)', 'LOGO_URL': '기관 로고 주소', 'VMS_MANAGER': '자원봉사 개인정보보호책임자', 'VMS_QR_URL': 'VMS 아이디 QR 그림',
   'EMAIL_NOTIFY': '이메일 알림', 'DEV_LOGIN_AS': '개발 접속 모드', 'SUNRISING_BOT_URL': '결재 봇 주소', 'SUNRISING_BOT_SECRET': '결재 봇 비밀값',
   'SIGNPAD_URL': '패드 서명 앱 주소', 'VOLUNTEER_APP_URL': '자원봉사자 앱 주소', 'VOLUNTEER_MANAGER_IDS': '자원봉사 담당자',
+  'EMP_LINK_STATE': '인사·회계 연결 확인 결과', 'EMP_ALIGN_JOB': '직원ID 맞추는 중', 'EMP_ALIGN_PREVIEW': '직원ID 맞추기 미리보기', 'SESS_EPOCH': '로그인 기준 시각',
   'DOC_DELETE_OPEN_UNTIL': '문서 삭제 열어 둔 기한', 'NOTIFY_QUEUE': '알림 대기열 켜짐/꺼짐',
   'PDF_월별기록V2_DocID': 'PDF 양식(월별기록)', 'PDF_취업장방문월_DocID': 'PDF 양식(취업장방문 월)',
   'CAL_ALERT_ON': '일지 알림 켜짐', 'CAL_ALERT_SENT': '일지 알림 보낸 달', 'CAL_LAST': '캘린더 확인 결과', 'DC_ALERT_SENT': '주치의 연락 알림 보낸 해',

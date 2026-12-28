@@ -97,7 +97,7 @@ function 설정_옵션(opts) {
   if ('slackOn' in opts) p.setProperty('SLACK_ON', opts.slackOn ? 'Y' : '');          // 슬랙 켜기(봇 주소·비밀값도 필요) — 기본 꺼짐
   if ('title' in opts) p.setProperty('APP_TITLE', opts.title || '');
   if ('기관' in opts) p.setProperty('INSTITUTION', opts.기관 || 'standard');
-  if ('erp' in opts) p.setProperty('ERP_SS_ID', opts.erp || '');
+  if ('erp' in opts) { var linkStop = _empLinkSet_(opts.erp); if (linkStop) throw new Error(linkStop); }          // 직원ID가 다르면 연결하지 않는다(13_emp_align.js)
   if ('admin' in opts) p.setProperty('SUPER_ADMIN_EMAILS', opts.admin || '');
   if ('url' in opts) p.setProperty('WEBAPP_URL', opts.url || '');       // 이메일·슬랙 알림 링크용
   if ('email' in opts) p.setProperty('EMAIL_NOTIFY', opts.email || ''); // 'on' / 'off'

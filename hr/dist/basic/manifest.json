@@ -1,8 +1,8 @@
 {
   "app": "sunrising-common-hr",
   "edition": "basic",
-  "version": "0.3.1",
-  "notes": "0.3.1: 결재선을 직급 기준으로 정할 수 있음(설정 › 조직 설정 맨 아래 '직급 기준으로 바꾸기' — 고르지 않으면 지금처럼 사람 지정). 같은 직급 결재자가 여럿이면 신청할 때 직원이 고름. 업무 분장 편집은 직급 방식 기관에서 결재 시작 직급 이상.",
+  "version": "0.3.2",
+  "notes": "0.3.2: 직원상세정보에서 직원ID를 고칠 수 없게 함(다른 번호로 바꿔 저장하면 그 번호를 쓰는 직원의 정보가 덮어써지던 문제를 막음). 설정 › Q&A 관리 › 건의함 연결에 받은 연결 코드를 붙여 넣으면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음. 질문에 온 답은 같은 창의 '내가 보낸 질문'에서 봄.",
   "files": [
     {
       "name": "00_config",
@@ -44,7 +44,7 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "88860d1ea07f6a54c16fbcc342f72fefa9363a45807e84361fc87f68e1f483c8"
+      "sha256": "616fedd54674ff4d2064dd695bbeb0e3fba3de8f4f5fa83cae01a4b24d07e318"
     },
     {
       "name": "07_update",
@@ -62,7 +62,7 @@
       "name": "10_hobong",
       "type": "SERVER_JS",
       "url": "10_hobong.js",
-      "sha256": "63a701840d33b5d63f8dbe8d17b3428ca44e8c229f950d82cb7d0ee9104a97a6"
+      "sha256": "c1647dad9150baa659dd925a27ac25a3266aa963daa81466a38ad9f75d64761c"
     },
     {
       "name": "11_settings",
@@ -248,7 +248,7 @@
       "name": "41_attendance_close",
       "type": "SERVER_JS",
       "url": "41_attendance_close.js",
-      "sha256": "c7841a3a8626d7734ab11b68db3bdd2110ceb58387b468504ab01237063f4f7b"
+      "sha256": "2d14f5b428c14248e405d4cefb44db4003dffafd6d866764e2fd6d61d7e5ee11"
     },
     {
       "name": "42_overtime_input",
@@ -302,7 +302,7 @@
       "name": "51_approval_store",
       "type": "SERVER_JS",
       "url": "51_approval_store.js",
-      "sha256": "a57f93aa3e85fcd143893a86d17d46fd92d38d6a43223f9470487ec1a65fce41"
+      "sha256": "14277b78c7b6551f7fa9496053385e07d35774f955f7bb107fef1cc85c123b3c"
     },
     {
       "name": "52_approval_notify",
@@ -314,13 +314,13 @@
       "name": "53_leave_req",
       "type": "SERVER_JS",
       "url": "53_leave_req.js",
-      "sha256": "bbcfcd12734e6fb32261056b3df7c62f23b707357c76952b37427ac565a70918"
+      "sha256": "8991819096c364ddf568d8924f995f4ce8aee344c7b7ccf2adf25c358b972a0d"
     },
     {
       "name": "54_field_req",
       "type": "SERVER_JS",
       "url": "54_field_req.js",
-      "sha256": "34eb39dfa1cb489c22a59030b5aae79b1e7e7549d826a3018376281c72cd9cc7"
+      "sha256": "ca63dec86f931f29045d5686e2d7c07fc0b14e9ed938d3166be0faf3c593f7d4"
     },
     {
       "name": "55_unpaid_carry",
@@ -338,13 +338,13 @@
       "name": "57_qna",
       "type": "SERVER_JS",
       "url": "57_qna.js",
-      "sha256": "4be1177a1119771dcb322ba135cc8f009a4944d4c05c161b2645bd0d8fc4bc15"
+      "sha256": "90662777c52620acd97da0d19327af9a46c0e94a7d8cbacd2e418bed523c344c"
     },
     {
       "name": "58_qna_guide",
       "type": "SERVER_JS",
       "url": "58_qna_guide.js",
-      "sha256": "ad334bc54e63ff00640d8dac966b112c9d6259aad1c9a32f910b8b6a17165bf4"
+      "sha256": "3d56fa4db3760586fd1675470ce78839b4c126a628204fef9a2d9333eb8ed7a6"
     },
     {
       "name": "80_slackbot",
@@ -362,7 +362,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "acf19e86d6d0bdd10b8b6976f7f768f77b0b970df0cb3f2b5e6674b3cb80c0f2"
+      "sha256": "31534ecd2dba40cc05dac9c8b9e11e3a13263c2147232bd02a2d05a586f60056"
     }
   ]
 }

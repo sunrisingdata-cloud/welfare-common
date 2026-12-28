@@ -62,6 +62,7 @@ function _dcAlertText_(rows, y) {
 function 주치의연락알림_연초() {
   _ownerOnly_(arguments[0]);
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   if (!_slackOn_()) return { sent: false, reason: '슬랙이 꺼져 있음' };          // 알림은 슬랙으로만 나간다
   var props = PropertiesService.getScriptProperties(), today = _calToday_(), y = today.slice(0, 4);
   if (today < CAL_START_) return { sent: false, reason: CAL_START_ + ' 이전이라 보내지 않음' };
@@ -251,6 +252,7 @@ function _calLoad_() {
 function 동기화_미작성일지() {
   _ownerOnly_(arguments[0]);
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   var t0 = Date.now(), res = _calCompute_(); _calSave_(res);
   Logger.log('미작성 일지 확인 — 일정 ' + res.일정수 + '건 중 약속 형식 ' + res.약속일정수 + '건, 미작성·확인 필요 ' + res.줄.length + '건, 캘린더를 못 읽은 직원 ' + res.못읽음.length + '명(' + res.못읽음.join(', ') + '), ' + Math.round((Date.now() - t0) / 1000) + '초');
   return { ok: true, 미작성: res.줄.filter(function (r) { return r.상태 === '미작성'; }).length, 못읽음: res.못읽음 };
@@ -336,6 +338,7 @@ function _calAlertText_(rows, ymd) {
 function 일지알림_월말() {
   _ownerOnly_(arguments[0]);
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   if (!_slackOn_()) return { sent: false, reason: '슬랙이 꺼져 있음' };          // 알림은 슬랙으로만 나간다
   safe_(주치의연락알림_연초);          // 같은 아침 트리거가 연초 주치의 연락 알림도 확인한다(올해 한 번만 보냄)
   var props = PropertiesService.getScriptProperties(), today = _calToday_();

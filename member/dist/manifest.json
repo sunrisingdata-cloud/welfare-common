@@ -1,0 +1,113 @@
+{
+  "app": "sunrising-common-member",
+  "version": "0.1.1",
+  "notes": [
+    "앱에 버전 표시를 넣음. 이제 서비스기록의 설정 › 업데이트에서 새 버전을 받을 수 있음"
+  ],
+  "services": [
+    "SpreadsheetApp",
+    "DriveApp",
+    "ScriptApp"
+  ],
+  "files": [
+    {
+      "name": "00_config",
+      "type": "SERVER_JS",
+      "url": "00_config.js",
+      "sha256": "a36b8e0b5192edc34dc114972497606c869ac1eb2811bee8b0852cfc4c781501"
+    },
+    {
+      "name": "01_auth",
+      "type": "SERVER_JS",
+      "url": "01_auth.js",
+      "sha256": "6736d6594e78c84361422c7927f2b2198d12c0154c553c062c4870921f2ae7e8"
+    },
+    {
+      "name": "02_write",
+      "type": "SERVER_JS",
+      "url": "02_write.js",
+      "sha256": "37c7752728a1a7ffcf8cdfcf6f7f4af6fb64a9ab9634ce3ae883b0c669d5fb23"
+    },
+    {
+      "name": "03_sign",
+      "type": "SERVER_JS",
+      "url": "03_sign.js",
+      "sha256": "b470ed05d5b68ef2577bc2b4f6d340b30375c19375dfd9600fbec6b6ff150874"
+    },
+    {
+      "name": "04_setup",
+      "type": "SERVER_JS",
+      "url": "04_setup.js",
+      "sha256": "48fccdc14b0e904026e5a64bdd776d6e6ee1101aefff4bf9aad30cd66cb06a15"
+    },
+    {
+      "name": "05_sogam",
+      "type": "SERVER_JS",
+      "url": "05_sogam.js",
+      "sha256": "32a8cb7c16a852dc2de1fc31865ac5df03891c671a91dfd017f961f86f7d2539"
+    },
+    {
+      "name": "06_icf",
+      "type": "SERVER_JS",
+      "url": "06_icf.js",
+      "sha256": "ae8d3682dc2c103fc0afaa9f3bb94510edc9352d8dd0db9b152cd91572eb6f20"
+    },
+    {
+      "name": "06_icf_questions",
+      "type": "SERVER_JS",
+      "url": "06_icf_questions.js",
+      "sha256": "0127b1c6663c5ab0d423b747ac838ff3efb4b7425f558caaf5fe530abf0d1341"
+    },
+    {
+      "name": "06_version",
+      "type": "SERVER_JS",
+      "url": "06_version.js",
+      "sha256": "e8f5c508ce7b865f770ac0539f8a6d9b9c408b4232c460b96e785c93b26db899"
+    },
+    {
+      "name": "99_main",
+      "type": "SERVER_JS",
+      "url": "99_main.js",
+      "sha256": "1a6eebb2f0b290ac6b3c4b792ceb6b7f01e2a4d8cc7cb78fad3368879cceed75"
+    },
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "url": "appsscript.json",
+      "sha256": "324bd03322e1c716079acad914cf38fa62be19fa5e0fadd9ed2e82cec5d7b6a3"
+    },
+    {
+      "name": "index",
+      "type": "HTML",
+      "url": "index.html",
+      "sha256": "1200c00219c3d36016486680200016f249c2aea09d3b2206f6ec8a924866d135"
+    }
+  ],
+  "history": {
+    "0.1.0": {
+      "00_config": "5bdd8235b1c9c921dcd1fc5124b8942d02c322fec3cb22cdf1cac606048d3bab",
+      "01_auth": "491a842aac7869d2ecb09de68cd226d5f4714028df6c6856605c81095aef5c29",
+      "02_write": "6aa2ebf8637cf476aff13db876d11d50f24b73e554dc384fd818a41a5e8a804d",
+      "03_sign": "8a2c1a29c1e5e914467cfa25fa91747ce416b3de9c2c079f0f8060fb1d741d7d",
+      "04_setup": "b83df36d2139a684ba1a1cd3d27f24b0f93318943de7f557fcf31ea4e9ee97ff",
+      "05_sogam": "0370bed0eada5f43f98cb42864007ce6b42a907cc0c68116f12c83ca9085dbaa",
+      "06_icf": "dbe0bee9f4ccfcf85b5dfbfcb268feabd0304cbaf23b153c4908ba15b9923dc3",
+      "06_icf_questions": "68803366fa6592b1db8f9b649954ec7a82db5d127503578228fe92f750f583aa",
+      "99_main": "923328c2a192ec3a3afb931d960515bdba18014dfa26a5d041d78b60f16df2ce",
+      "index": "ac22a040ba62d283bc29eac840f0822cbd1c2ee6ddf3918f06e3aef5505308d4"
+    },
+    "0.1.1": {
+      "00_config": "5bdd8235b1c9c921dcd1fc5124b8942d02c322fec3cb22cdf1cac606048d3bab",
+      "01_auth": "491a842aac7869d2ecb09de68cd226d5f4714028df6c6856605c81095aef5c29",
+      "02_write": "6aa2ebf8637cf476aff13db876d11d50f24b73e554dc384fd818a41a5e8a804d",
+      "03_sign": "8a2c1a29c1e5e914467cfa25fa91747ce416b3de9c2c079f0f8060fb1d741d7d",
+      "04_setup": "8ac51fe9c213062ea4b4160413c3a0c11254a7837e44ce42816b8bc3e000e389",
+      "05_sogam": "0370bed0eada5f43f98cb42864007ce6b42a907cc0c68116f12c83ca9085dbaa",
+      "06_icf": "dbe0bee9f4ccfcf85b5dfbfcb268feabd0304cbaf23b153c4908ba15b9923dc3",
+      "06_icf_questions": "68803366fa6592b1db8f9b649954ec7a82db5d127503578228fe92f750f583aa",
+      "06_version": "c1a4c172545b7084a4fdba741a7c51da189fe49e331593b2cb8d7500267585bf",
+      "99_main": "923328c2a192ec3a3afb931d960515bdba18014dfa26a5d041d78b60f16df2ce",
+      "index": "ac22a040ba62d283bc29eac840f0822cbd1c2ee6ddf3918f06e3aef5505308d4"
+    }
+  }
+}

@@ -504,6 +504,7 @@ function _notifyReject_(ref, j) {
 function _onBotEdit_(e) {
   try {
     if (!e || !e.range || !_slackOn_()) return;
+    if (_empLinkGate_()) return;          // 직원ID를 맞추는 중이거나 어긋나 있으면 쉰다(13_emp_align.js)
     _apBump_();          // 봇(슬랙 버튼)이 일지 스프레드시트를 고쳤다 — 결재함 기억(92_inbox.js)을 무효로 한다
     var sh = e.range.getSheet();
     var cdsE = _cdsEntry_(sh.getName());          // 슬랙에서 결재가 끝났거나 바뀐 문서도 문서함 완료 요약에 맞춘다(92_inbox_done.js)
@@ -605,6 +606,7 @@ function _nqDo_(job) {
 }
 function _nqRun_() {
   if (_migPending_()) return;
+  if (_empLinkGate_()) return;          // 직원ID가 인사·회계와 어긋나 있으면 쉰다(13_emp_align.js)
   var props = PropertiesService.getScriptProperties(), all = props.getProperties();
   var keys = Object.keys(all).filter(function (k) { return k.indexOf(_NQ_PREFIX_) === 0; }).sort();
   var t0 = Date.now();

@@ -54,14 +54,16 @@ function _authRow_(직원ID) {
 // ── 세션 ────────────────────────────────────────────────────────────────────
 // 접속자를 구분할 다른 수단이 없으므로(구글이 신원을 안 알려주는 상황이 전제),
 // 토큰을 클라이언트가 보관하고 매 호출에 실어 보낸다.
+// 열쇠에 SESS_EPOCH 를 넣는다 — 직원ID를 맞춘 뒤(13_emp_align.js) 옛 번호로 기억된 접속이 다른 직원으로 이어지지 않게 한꺼번에 끊는다
+function _sessKey_(token) { var ep = _prop_('SESS_EPOCH', ''); return 'sess:' + (ep ? ep + ':' : '') + String(token || ''); }
 function _sessionPut_(직원ID) {
   var token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  CacheService.getScriptCache().put('sess:' + token, String(직원ID), _SESSION_HOURS_ * 3600);
+  CacheService.getScriptCache().put(_sessKey_(token), String(직원ID), _SESSION_HOURS_ * 3600);
   return token;
 }
 function _sessionEmp_(token) {
   if (!token) return '';
-  try { return CacheService.getScriptCache().get('sess:' + String(token)) || ''; } catch (e) { return ''; }
+  try { return CacheService.getScriptCache().get(_sessKey_(token)) || ''; } catch (e) { return ''; }
 }
 
 // ── 클라이언트 호출 관문 ────────────────────────────────────────────────────
@@ -156,13 +158,15 @@ var _RPC_ALLOW_LIST_ = [
   // 사업 계획서·평가서(87_plan_eval.js, 2026-12-03) — 읽기 함수는 get…/download… 로 시작해 _RPC_READ_RE_ 에 걸린다
   'getPlanEvalConfig', 'getPlanEvals', 'getPlanEval', 'getPlanEvalHistory', 'savePlanEval', 'createPlanEvalVersion', 'uploadPlanEvalFile', 'removePlanEvalFile', 'downloadPlanEvalFile', 'actPlanEvalApproval', 'extractPlanEvalFromFile', 'extractPlanEvalFromUpload', 'summarizePrevEval', 'setActAs',
   // 직원 도움말·질문(55_qna.js, 2026-12-09)
-  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog',
+  'getQnaFaq', 'previewQna', 'askQna', 'rateQna', 'sendQnaInbox', 'previewQnaReport', 'sendQnaReport', 'getQnaAnswers', 'logQnaFaqHit', 'listQnaFaqAll', 'saveQnaFaq', 'listQnaLog', 'setQnaLogState', 'promoteQnaLog', 'getQnaInboxLink', 'saveQnaInboxLink', 'clearQnaInboxLink',
   // 설정
   '설정_주소',
   // 앱 안 업데이트(07_update.js)
-  'getUpdateStatus', 'applyUpdate', 'rollbackUpdate', 'runUpdateMigrations'
+  'getUpdateStatus', 'applyUpdate', 'rollbackUpdate', 'runUpdateMigrations',
+  // 함께 쓰는 앱 업데이트(09_update_apps.js)
+  'getAppUpdateStatus', 'applyAppUpdate', 'rollbackAppUpdate'
 ];
-var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true };
+var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true, saveQnaInboxLink: true, clearQnaInboxLink: true };
 var _RPC_UPD_PASS_ = { getUpdateStatus: true, applyUpdate: true, rollbackUpdate: true, runUpdateMigrations: true, getBootstrap: true, logClientTimes: true };
 var _RPC_ALLOW_ = null;
 function _rpcAllowed_(name) {
@@ -183,6 +187,9 @@ function rpc(token, fn, args) {
   if (!_rpcAllowed_(name)) throw new Error('허용되지 않은 요청입니다: ' + name);
   // 시트 구조 업데이트가 남아 있으면(코드는 새것, 시트는 옛것) 업데이트 함수·첫 화면·로그인만 통과(가장 작은 방식)
   if (_migPending_() && !_RPC_UPD_PASS_[name] && !/^auth/.test(name)) throw new Error('업데이트 마무리 중입니다. 최고관리자가 설정 › 업데이트에서 마무리해 주세요.');
+  // 인사·회계와 직원ID가 어긋난 채로는 읽지도 쓰지도 않는다(13_emp_align.js) — 첫 화면·로그인·업데이트만 통과
+  //   확인번호 발급·해제(authIssueCode·authClearCode)도 막는다 — 어긋난 채 발급하면 다른 직원의 번호가 된다
+  var linkStop = !_RPC_UPD_PASS_[name] && !/^auth(Status|Login|Logout)$/.test(name) ? _empLinkGate_() : ''; if (linkStop) throw new Error(linkStop);
   var f = globalThis[name];
   if (typeof f !== 'function') throw new Error('알 수 없는 요청입니다: ' + name);
   // 읽기 요청이면 같은 시트를 한 번만 읽게 기억을 켠다(01_lib.js _READ_MEMO_). 이름은 읽기지만 시트에 쓰기도 하는 요청은 뺀다(_RPC_NOMEMO_).
@@ -211,7 +218,7 @@ function rpc(token, fn, args) {
 var _RPC_READ_RE_ = /^(get|list|load|search|find|fetch|lookup|count|query|peek|preview|auth|whoami|status|check|download)/i;
 // 이름은 읽기(get… 등)지만 시트에 값을 쓰는 요청 — 읽기 기억을 켜지 않는다(2026-12-11 점검: 저장·계산값 기록·PDF 주소 기록 등)
 var _RPC_NOMEMO_ = { getOrCreateFreeTextProgram: true, checkMemberUpload: true, getMyDashboard: true, getInsightBoard: true, getInsightWidgetResult: true,
-  downloadJournalPdf: true, downloadJournalPdfBatch: true, getPlanEvals: true, getMemberCategories: true, getAnnualList: true };
+  downloadJournalPdf: true, downloadJournalPdfBatch: true, getPlanEvals: true, getMemberCategories: true, getAnnualList: true, getQnaFaq: true };
 
 // ── 로그인 화면용 ───────────────────────────────────────────────────────────
 // 가드 없음 — 로그인하기 전에 불러야 하는 함수다. 직원 이름·소속만 내보내고
@@ -279,7 +286,7 @@ function authLogin(직원ID, code) {
 }
 
 function authLogout(token) {
-  try { CacheService.getScriptCache().remove('sess:' + String(token || '')); } catch (e) {}
+  try { CacheService.getScriptCache().remove(_sessKey_(token)); } catch (e) {}
   return { success: true };
 }
 

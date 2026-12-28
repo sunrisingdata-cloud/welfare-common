@@ -1,10 +1,11 @@
 {
   "app": "sunrising-common-service-record",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "notes": [
-    "속도 개선: 결재함 요약·직원 명단·기준표를 1분 알림 트리거와 저장 직후에 미리 만들어 첫 화면·결재함이 빨라짐(편집기 점검_기억미리채우기)",
-    "새벽 내 대시보드 계산이 직원 수가 많아도 5분 안에 끝나게(같은 계산 되풀이 없앰)",
-    "0.1.0 뒤 고친 것: ICF 합의 서명 단계 분리·저장 때 서명 빠짐 고침, 결재란 칸 수를 결재선에 맞춤, 첫 설치 때 처음 설정한 계정을 관리자로, 여러 사람이 섞인 인바디 엑셀 막기, 도움말 검색과 AI 질문 칸 분리"
+    "건의함 연결: 설정 › Q&A 관리 › 건의함 연결에 받은 연결 코드를 붙여 넣으면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음",
+    "질문에 온 답은 도움말 첫 화면의 '내가 보낸 질문'에서 봄. AI가 답하지 못해도 쓴 질문이 사라지지 않음",
+    "인사·회계와 직원ID가 다르면 기록이 다른 직원 이름으로 바뀌지 않도록 조회와 저장을 멈추고 알려 줌. 편집기 13_emp_align.js 의 직원ID_1_확인, 직원ID_2_맞추기 함수로 맞춤",
+    "설정 › 업데이트 아래쪽 '함께 쓰는 앱'에서 자원봉사자 일지, 업무 PC, 내 기록도 업데이트할 수 있음"
   ],
   "oauthScopes": [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -35,25 +36,31 @@
       "name": "02_setup",
       "type": "SERVER_JS",
       "url": "02_setup.js",
-      "sha256": "45f82e5190a1a42278abc4ed5fd81baaa2540771874d015973938fbe225716dc"
+      "sha256": "7c1fa19bfef775003bf1542181573ca84e2397c698ca1871a75d84d9ed6a73cb"
     },
     {
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "fd06d804a2ff1984f8338ebcbc1d0272ffec29e1b204f0b66ed3f2f194c353fe"
+      "sha256": "2ce3e4f8542158e2997c33d7d400561e72d6460e70ec6ce1e4437119b1600c6b"
     },
     {
       "name": "07_update",
       "type": "SERVER_JS",
       "url": "07_update.js",
-      "sha256": "7bee773abcdf0141b8799e4f59de6a4e83a020e379da0535d0a6188c9ada2b0a"
+      "sha256": "672f2d97abd2d8c7a00cbb8c5238a352bcd70cfcd55869f4a67352b1427d7f70"
     },
     {
       "name": "08_migrate",
       "type": "SERVER_JS",
       "url": "08_migrate.js",
       "sha256": "d87e39427ed2fd82f1a53dceff374c6b4895db78826fd6f06a385b8ee886171f"
+    },
+    {
+      "name": "09_update_apps",
+      "type": "SERVER_JS",
+      "url": "09_update_apps.js",
+      "sha256": "b3bad06a4dfd2a76ea9fd84c3949a79713da57551759596d9a8d507cc2b43439"
     },
     {
       "name": "10_employee",
@@ -65,13 +72,19 @@
       "name": "11_admin",
       "type": "SERVER_JS",
       "url": "11_admin.js",
-      "sha256": "cd47f05749d1d147d574ba1f97a8ce04abe97a5bbdf3c3d17c609d4696bc740a"
+      "sha256": "1094b8b0ee4e86074b41d4b61602abf9811879948ca17c26574aaa6e5d30421b"
     },
     {
       "name": "12_delegate",
       "type": "SERVER_JS",
       "url": "12_delegate.js",
       "sha256": "3d0becdab4cf5529dac315e37d71f0585d914073fd834c4d483a8c281165db6f"
+    },
+    {
+      "name": "13_emp_align",
+      "type": "SERVER_JS",
+      "url": "13_emp_align.js",
+      "sha256": "e08dc9eea375396949e7b52199173154b88959ace4bf94afb815b5414be159be"
     },
     {
       "name": "20_master",
@@ -83,7 +96,7 @@
       "name": "30_approval",
       "type": "SERVER_JS",
       "url": "30_approval.js",
-      "sha256": "b16003ccab6e3cc1e37f8eaa5bfd13f554a084e552824f3c134a81f47263f888"
+      "sha256": "50487b4d4f5434bf7e166a951c6d0b9c0c20f64f04cec5ff1275d15833a2fdfe"
     },
     {
       "name": "30_delete",
@@ -119,7 +132,7 @@
       "name": "51_auth",
       "type": "SERVER_JS",
       "url": "51_auth.js",
-      "sha256": "a10f7adeddf7838dd12c32167a2f0edf9f13022e702bfb1991b8990bd1a09072"
+      "sha256": "bbdfe70206ca72dd54c0cecafd8c28f902d476a4b55e17015cf80201a7bdaa6d"
     },
     {
       "name": "52_emp_upload",
@@ -131,13 +144,13 @@
       "name": "55_qna",
       "type": "SERVER_JS",
       "url": "55_qna.js",
-      "sha256": "a415559fbd5672e06af3a3e98138fc349832a0c682d485becf79a68025b89b6b"
+      "sha256": "ecbcf40b2eede9e154d8d8f136f8ddcafc04894bafb9dc768ff7ff5569ce3e04"
     },
     {
       "name": "56_qna_guide",
       "type": "SERVER_JS",
       "url": "56_qna_guide.js",
-      "sha256": "1ec5888129ea98febbcd3ee8b13b054539277870d9cfb29e8b9e316898dae2c7"
+      "sha256": "1acc3778dd712e0c90642d480da44a02ad0f6bfabd40dbed44aa7c18252abfea"
     },
     {
       "name": "60_pdf",
@@ -191,7 +204,7 @@
       "name": "72_annual_auto",
       "type": "SERVER_JS",
       "url": "72_annual_auto.js",
-      "sha256": "8307182043201a4b0466de8940789f6f5cfe4308ea3fe0ff630776374b904690"
+      "sha256": "77c3523254fc2c990e80279211ea43f53a87d1b92dd0fc56c6b0fd34f63ffa5d"
     },
     {
       "name": "73_health",
@@ -215,19 +228,19 @@
       "name": "75_insight",
       "type": "SERVER_JS",
       "url": "75_insight.js",
-      "sha256": "bfd75d5bb388b6d2132ef2ef6c88a638fc9b3d6d53f94defb82023cc80fe34ff"
+      "sha256": "79c2aa37b20a70d2d4ed43ac92875d45dcfad2114c31c2823d7dc6f879d295df"
     },
     {
       "name": "75_mydash",
       "type": "SERVER_JS",
       "url": "75_mydash.js",
-      "sha256": "747cba214ae11a1daf1b6ffcdcf80b8fcfd250b55803354d59e572b9de1f44cc"
+      "sha256": "324e57320db0e5060e7abc325819aa89b7643d0df0f07a27779287ba49d5da8d"
     },
     {
       "name": "76_attend",
       "type": "SERVER_JS",
       "url": "76_attend.js",
-      "sha256": "030480b2d4d877a8886e6f6e6a595b339a79103bd199ba454135c6edb34aa193"
+      "sha256": "bd63ce9ed2cac7e652975ed66cab0bdf3d2dd542000cfd2d8c0accdead3c1d08"
     },
     {
       "name": "76_notice",
@@ -275,7 +288,7 @@
       "name": "82_member_docs",
       "type": "SERVER_JS",
       "url": "82_member_docs.js",
-      "sha256": "f75886598004d92d6837e4f796bcc12f1635c2a68de8d332aef622ffa880452d"
+      "sha256": "654fabb8ceee994c5b6d1162c32dd3cab747597dce3b333d00f3cab275bd4622"
     },
     {
       "name": "83_progress",
@@ -479,19 +492,19 @@
       "name": "98_calendar_check",
       "type": "SERVER_JS",
       "url": "98_calendar_check.js",
-      "sha256": "b76b241c5f085ee2fcac8406477217a4c7f1d113ce1bef3096292b62cd8e5bc9"
+      "sha256": "4b8483b211ba3d7ddebe406eaad9eff68e5570e4db587e73167b9427a9486df7"
     },
     {
       "name": "98_property_check",
       "type": "SERVER_JS",
       "url": "98_property_check.js",
-      "sha256": "e7d29c655d1aea0ee17d081089a8f545da8316dafd7138176ba140496e752038"
+      "sha256": "3571954fa9cf54b7c4a3ebae794b3aa82d3a417aa81fbbac797235ce9f6c6fb5"
     },
     {
       "name": "99_main",
       "type": "SERVER_JS",
       "url": "99_main.js",
-      "sha256": "536c590670c0e0c7de3a37809b77e30efccc4c91fbcfdb82c8e82d82b3d280a3"
+      "sha256": "44e173beda8f8cb776ead4a795411f121b22f275a105d3b58fb40d7c10e8b75e"
     },
     {
       "name": "appsscript",
@@ -503,7 +516,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "9232b372d2ae772dc71f2f6925363ab6a5de0f35811a8aaa881ba280755e3fcc"
+      "sha256": "0f5c8612eb9e6c28bffc960a6c81c4c62fe166072163cf7594292118e4028908"
     }
   ]
 }

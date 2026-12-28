@@ -1,0 +1,98 @@
+{
+  "app": "sunrising-common-volunteer",
+  "version": "0.1.1",
+  "notes": [
+    "앱에 버전 표시를 넣음. 이제 서비스기록의 설정 › 업데이트에서 새 버전을 받을 수 있음"
+  ],
+  "services": [
+    "SpreadsheetApp",
+    "MailApp",
+    "UrlFetchApp",
+    "ScriptApp"
+  ],
+  "files": [
+    {
+      "name": "00_config",
+      "type": "SERVER_JS",
+      "url": "00_config.js",
+      "sha256": "b4092d7a30a5c44e0d848753a8dc173f4a6054538125308b7ecba24ed17791ff"
+    },
+    {
+      "name": "01_auth",
+      "type": "SERVER_JS",
+      "url": "01_auth.js",
+      "sha256": "7fb73f75a2b976fe7b60f173bb557c3e2828ae260acc05d8af5fd25e1c51aa54"
+    },
+    {
+      "name": "02_volunteer",
+      "type": "SERVER_JS",
+      "url": "02_volunteer.js",
+      "sha256": "3e2f29d0d949804d14df7746849bfac8f5ea0a8110aca1bfe8fb4b25588f4084"
+    },
+    {
+      "name": "03_journal",
+      "type": "SERVER_JS",
+      "url": "03_journal.js",
+      "sha256": "f3f4d2310831af726807ecdd3cbd783db762e7bf7c96494ab1df8710c7c2929d"
+    },
+    {
+      "name": "04_setup",
+      "type": "SERVER_JS",
+      "url": "04_setup.js",
+      "sha256": "9d8fbe087884e2ed05f7d7380ec4923e21643a368ff8dcc0bf7dbb9f6699f1f2"
+    },
+    {
+      "name": "04_slack",
+      "type": "SERVER_JS",
+      "url": "04_slack.js",
+      "sha256": "73dcc7774c0de905dc78210115fdcd14749f70cc2abf0064f7f872c2bc10e7c6"
+    },
+    {
+      "name": "06_version",
+      "type": "SERVER_JS",
+      "url": "06_version.js",
+      "sha256": "a62d144a9bad95f9d3e59252f402747af99454d001a2a43a1f20db2b22afea84"
+    },
+    {
+      "name": "99_main",
+      "type": "SERVER_JS",
+      "url": "99_main.js",
+      "sha256": "f47a4e82f7fb8ce41c8301ab8e6cc67b3676f2a81f2430e665bc19787c949060"
+    },
+    {
+      "name": "appsscript",
+      "type": "JSON",
+      "url": "appsscript.json",
+      "sha256": "4d97d7d2e54cc721ccda3501d42c440ab0e269cdc856c135f19347ee6d4633a9"
+    },
+    {
+      "name": "index",
+      "type": "HTML",
+      "url": "index.html",
+      "sha256": "307f4a33b3a8a9dcc288b768afcb3353cea39ffc844cae3c31c1b9a17e70e0bf"
+    }
+  ],
+  "history": {
+    "0.1.0": {
+      "00_config": "dad25f1347382549582dbf7b09453c535bb73308f14f4aa08b9f877a78d935c1",
+      "01_auth": "32f590eb8b044bb2a0db67c24fc48de201bc17e30b20e591aba2e98c37cd6d31",
+      "02_volunteer": "623138b834f5041afb0528278e5ead6eb27d3028387013d1bdf0591b9517c87e",
+      "03_journal": "3abca356b5c08971dd200ee80115e34c66be9170b6dd02b2d045314579f49d44",
+      "04_setup": "472e41108d0487078374dacee2ee4e6d6e473ff974fb665bf5f721cf434688de",
+      "04_slack": "2447780464959d9c4fe441eb43ef9517aa974ea8353838868bf54d909f8db68d",
+      "99_main": "fe771b853fbc09f4487386557fe7ab4d34f06a5b2a3d6ad2400e595b84b325b0",
+      "index": "073b589179467bcff0ec2ccccbc5be568cb4a5dde1747cf95f4fb32099d19ce5"
+    },
+    "0.1.1": {
+      "00_config": "dad25f1347382549582dbf7b09453c535bb73308f14f4aa08b9f877a78d935c1",
+      "01_auth": "32f590eb8b044bb2a0db67c24fc48de201bc17e30b20e591aba2e98c37cd6d31",
+      "02_volunteer": "623138b834f5041afb0528278e5ead6eb27d3028387013d1bdf0591b9517c87e",
+      "03_journal": "3abca356b5c08971dd200ee80115e34c66be9170b6dd02b2d045314579f49d44",
+      "04_setup": "d48d2f638125bed1089527899ea3869c481481111eb31837d4333560b6aad0f1",
+      "04_slack": "2447780464959d9c4fe441eb43ef9517aa974ea8353838868bf54d909f8db68d",
+      "06_version": "dc465aab60b25b9f5ebf88020396ba15579fe9e9f6835597e2dab4356c84ade7",
+      "99_main": "fe771b853fbc09f4487386557fe7ab4d34f06a5b2a3d6ad2400e595b84b325b0",
+      "index": "073b589179467bcff0ec2ccccbc5be568cb4a5dde1747cf95f4fb32099d19ce5"
+    }
+  }
+}

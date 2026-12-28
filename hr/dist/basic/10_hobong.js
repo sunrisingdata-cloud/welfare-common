@@ -655,6 +655,10 @@ function updateEmployeeFull(data) {
   requireHrWrite_();
   const masterSheet = SpreadsheetApp.openById(SS_ID).getSheetByName('직원명부');
   const rows = masterSheet.getDataRange().getValues();
+  // 직원ID 는 바꿀 수 없다 — 다른 번호를 보내면 그 번호를 쓰는 직원의 한 행을 덮어쓴다. 화면의 칸은 잠겨 있고, 고치기 전에 열어 둔 화면은 이름(화면에서 못 고치는 값)이 명부와 다른 것으로 가려낸다(2026-12-24).
+  const target = rows.find((r, n) => n > 0 && data.id && r[0].toString() === data.id.toString());
+  if (!target) throw new Error("직원ID를 직원명부에서 찾지 못해 저장하지 않았습니다. 화면을 새로 고친 뒤 직원을 다시 골라 주세요.");
+  if (String(target[1]).trim() !== String(data.name).trim()) throw new Error("직원ID와 이름이 직원명부와 달라 저장하지 않았습니다. 직원ID는 바꿀 수 없습니다. 화면을 새로 고친 뒤 직원을 다시 골라 주세요.");
   // 행정담당자는 권한(K)·이메일(L)을 못 바꾼다 — 바꿀 수 있으면 자기 계정을 마스터 관리자로 만들 수 있다. 기존 값을 그대로 둔다.
   if (!isMaster_()) {
     for (let k = 1; k < rows.length; k++) {

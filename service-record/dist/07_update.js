@@ -38,8 +38,10 @@ function _rsaVerify_(text, sigB64) {
 }
 
 // 목록 형식 검사(서명이 맞은 뒤에도 한다) — 오류 문장 또는 ''
-function _updCheckManifest_(m) {
-  if (!m || m.app !== APP_NAME_ID) return '이 앱(서비스기록)의 업데이트 목록이 아닙니다.';
+//   appId·required 를 비우면 이 앱(서비스기록) 기준. 함께 쓰는 앱(09_update_apps.js)은 그 앱의 것을 넘긴다.
+function _updCheckManifest_(m, appId, required) {
+  if (!m || m.app !== (appId || APP_NAME_ID)) return '이 앱(' + (appId || '서비스기록') + ')의 업데이트 목록이 아닙니다.';
+  required = required || UPD_REQUIRED;
   if (!/^\d+\.\d+\.\d+$/.test(String(m.version || '')) || !Array.isArray(m.files)) return '업데이트 목록의 형식이 맞지 않습니다.';
   var seen = {};
   for (var i = 0; i < m.files.length; i++) {
@@ -49,7 +51,7 @@ function _updCheckManifest_(m) {
       return '업데이트 목록의 파일 정보가 맞지 않습니다(' + String(f && f.name).slice(0, 40) + ').';
     seen[f.name] = true;
   }
-  for (var j = 0; j < UPD_REQUIRED.length; j++) if (!seen[UPD_REQUIRED[j]]) return '업데이트 목록에 꼭 있어야 할 파일(' + UPD_REQUIRED[j] + ')이 없습니다.';
+  for (var j = 0; j < required.length; j++) if (!seen[required[j]]) return '업데이트 목록에 꼭 있어야 할 파일(' + required[j] + ')이 없습니다.';
   return '';
 }
 function _updGt_(a, b) {
@@ -93,14 +95,16 @@ function _updDeploymentId_() {
   var m = url.match(/\/s\/([^/]+)\/(exec|dev)/);
   return m && m[2] === 'exec' ? m[1] : null;
 }
-function _updApi_(method, path, body) {
-  var res = UrlFetchApp.fetch(UPD_API + ScriptApp.getScriptId() + path, {
+// scriptId 를 비우면 이 앱. okCodes 의 응답이면 오류 대신 null 을 돌려준다.
+function _updApi_(method, path, body, scriptId, okCodes) {
+  var res = UrlFetchApp.fetch(UPD_API + (scriptId || ScriptApp.getScriptId()) + path, {
     method: method, contentType: 'application/json', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
     payload: body ? JSON.stringify(body) : undefined
   });
   var code = res.getResponseCode(), txt = res.getContentText();
   if (code >= 300) {
+    if (okCodes && okCodes.indexOf(code) >= 0) return null;
     if (code === 403 && /has not been used in project|SERVICE_DISABLED|it is disabled/i.test(txt))
       throw new Error('업데이트 준비가 안 됐습니다: 이 앱에 표준 클라우드 프로젝트가 연결되지 않았거나, 그 프로젝트에서 "Apps Script API" 가 꺼져 있습니다.');
     if (code === 403 && /User has not enabled the Apps Script API/i.test(txt))
