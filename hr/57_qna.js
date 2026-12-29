@@ -422,14 +422,14 @@ function _qnInboxCount_(empId) {
   } finally { lock.releaseLock(); }
 }
 // 받는 쪽으로 한 번 보낸다. 성공 { success, id, message }, 실패 { success:false, message }. 글·키는 로그에 찍지 않는다
-function _qnInboxPost_(ib, kind, text, screen, srcId) {
+function _qnInboxPost_(ib, kind, text, screen, srcId, shot) {
   let res, o;
   try {
     res = UrlFetchApp.fetch(ib.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
-      payload: JSON.stringify({ inst: ib.inst, key: ib.key, app: '인사회계', ver: QNA_APP_VER, screen: screen || '', kind: kind, text: text, srcId: srcId }) });
+      payload: JSON.stringify({ shot: shot || undefined, inst: ib.inst, key: ib.key, app: '인사회계', ver: QNA_APP_VER, screen: screen || '', kind: kind, text: text, srcId: srcId }) });
     o = JSON.parse(res.getContentText());
   } catch (e) { return { success: false, message: QN_IB_MSG.fail }; }
-  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, src: srcId, message: '보냈습니다(접수 ' + o.id + '). 한 주에 한 번 모아서 살펴' + (kind === '답못함' ? '보고, 답은 이 창의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정)
+  if (o && o.ok === true && /^IB-[0-9]{6}-[0-9]{3,}$/.test(String(o.id || ''))) return { success: true, id: o.id, src: srcId, message: '보냈습니다(접수 ' + o.id + (shot && o.shot === true ? ', 사진 포함' : '') + ').' + (shot && o.shot !== true ? ' 사진은 전달되지 않았습니다.' : '') + ' 한 주에 한 번 모아서 살펴' + (kind === '답못함' ? '보고, 답은 이 창의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정)
   const code = String((o && o.code) || '');
   if (code !== 'ERR' && code !== 'DUP') console.error('건의함 거절 ' + code.slice(0, 10));
   return { success: false, code: code.slice(0, 10), message: QN_IB_MSG.codes[code] || QN_IB_MSG.fail };
@@ -470,18 +470,30 @@ function previewQnaReport(text) {
   return { success: true, text: mk.text, masked: mk.masked };
 }
 var QN_RPT_PII_MSG = '주민등록번호 꼴이 들어 있어 보낼 수 없습니다. 그 부분을 빼고 다시 써 주세요.';
+// 신고에 붙인 사진(2026-12-29). img = { b64: JPEG, ok: '개인정보가 안 보인다'는 확인 }. 화면에서 직원이 가린 그림만 온다. AI·이 앱의 드라이브에는 남기지 않고 건의함으로 바로 보낸다.
+//   돌려주는 값 ''(문제 없음) 또는 거절 안내 글
+var QN_SHOT_MAX = 1200000;          // base64 글자 수
+function _qnShotBad_(img) {
+  if (img.ok !== true) return '사진에 개인정보가 보이지 않는지 확인하고 체크해 주세요.';
+  var b = typeof img.b64 === 'string' ? img.b64 : '';
+  if (b.length > QN_SHOT_MAX) return '사진이 너무 큽니다. 화면의 일부만 다시 찍어 넣어 주세요.';
+  if (!/^\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(b)) return '사진을 읽지 못했습니다. 사진을 빼고 다시 넣어 주세요.';
+  return '';
+}
 // 제안·오류 보내기 — 서버가 다시 가리고 검사한 뒤 보낸다. kind = '제안' | '오류'
-function sendQnaReport(text, kind, screen) {
+function sendQnaReport(text, kind, screen, img) {
   const me = _qnMe_(), ib = _qnInbox_();
   if (!ib) return { success: false, message: QN_IB_MSG.off };
   if (kind !== '제안' && kind !== '오류') return { success: false, message: QN_IB_MSG.kind };
   text = _qnTxt_(text, QN_MAX_REPORT);
   if (!text) return { success: false, message: QN_IB_MSG.empty };
   if (_qnPii_(text)) return { success: false, blocked: true, message: QN_RPT_PII_MSG };
+  const bad = img ? _qnShotBad_(img) : '';
+  if (bad) return { success: false, message: bad };
   const names = _qnNames_(), clean = _qnMask_(text, names).text, sc = _qnMask_(_qnClean_(screen, QN_MAX_SCREEN), names).text;
   const lim = _qnInboxCount_(me.id);
   if (lim) return { success: false, message: lim };
-  return _qnInboxPost_(ib, kind, clean, sc, 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 16));
+  return _qnInboxPost_(ib, kind, clean, sc, 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 16), img ? img.b64 : '');
 }
 
 // 내가 보낸 질문의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.

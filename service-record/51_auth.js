@@ -162,12 +162,12 @@ var _RPC_ALLOW_LIST_ = [
   // 설정
   '설정_주소',
   // 앱 안 업데이트(07_update.js)
-  'getUpdateStatus', 'applyUpdate', 'rollbackUpdate', 'runUpdateMigrations',
+  'getUpdateStatus', 'applyUpdate', 'rollbackUpdate', 'runUpdateMigrations', 'getAppUrl',
   // 함께 쓰는 앱 업데이트(09_update_apps.js)
   'getAppUpdateStatus', 'applyAppUpdate', 'rollbackAppUpdate'
 ];
 var _RPC_QNA_ = { askQna: true, rateQna: true, sendQnaInbox: true, previewQnaReport: true, sendQnaReport: true, logQnaFaqHit: true, saveQnaFaq: true, setQnaLogState: true, promoteQnaLog: true, requestQnaInboxLink: true, clearQnaInboxLink: true };
-var _RPC_UPD_PASS_ = { getUpdateStatus: true, applyUpdate: true, rollbackUpdate: true, runUpdateMigrations: true, getBootstrap: true, logClientTimes: true };
+var _RPC_UPD_PASS_ = { getAppUrl: true, getUpdateStatus: true, applyUpdate: true, rollbackUpdate: true, runUpdateMigrations: true, getBootstrap: true, logClientTimes: true };
 var _RPC_ALLOW_ = null;
 function _rpcAllowed_(name) {
   if (!_RPC_ALLOW_) {

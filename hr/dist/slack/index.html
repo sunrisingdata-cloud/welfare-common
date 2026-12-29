@@ -809,6 +809,8 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         .qa-ai { border-radius: 12px; background: rgba(79,196,187,.12); padding: 12px 14px; } .qa-ai .qa-lab { font-size: 12px; font-weight: 700; color: #25766f; margin-bottom: 6px; } .qa-body > .qa-lab { font-size: 12px; font-weight: 700; color: #5b6b8c; margin: 4px 0 -4px; }
         .qa-ai .qa-a { padding: 0; } .qa-rate { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: #64718c; }
         .qa-none { border-radius: 12px; background: rgba(148,163,184,.14); padding: 12px 14px; font-size: 13.5px; line-height: 1.7; color: #4f618c; }
+        .qa-shot canvas { display: block; max-width: 100%; height: auto; border: 1px solid rgba(126,168,232,.35); border-radius: 10px; background: #fff; cursor: crosshair; touch-action: none; }
+        .qa-ok { display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.6; } .qa-ok input { width: auto; margin: 0; }
         .qa-ib { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .qa-sent { border-radius: 10px; background: rgba(79,196,187,.12); color: #25766f; padding: 8px 12px; font-size: 12.5px; line-height: 1.6; }
         .qa-rep { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: rgba(148,163,184,.1); } .qa-rep .qa-lab { font-size: 12px; font-weight: 700; color: #5b6b8c; }
         .qa-rep select { font: inherit; font-size: 13.5px; margin-left: 6px; } .qa-pv { border-radius: 10px; background: rgba(126,168,232,.1); padding: 8px 0 10px; } .qa-pv .qa-lab { padding: 0 14px; }
@@ -4792,25 +4794,77 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
           .withFailureHandler(e => { rp.busy = false; rp.pv = { success: false, message: (e && e.message) || '미리 보기를 받지 못했습니다.' }; this.requestUpdate(); }).previewQnaReport(rp.text);
       }
       _qaRepSend() {
-        const qa = this._qaState(), rp = qa.rep; if (rp.busy || !rp.pv || !rp.pv.success) return;
+        const qa = this._qaState(), rp = qa.rep; if (rp.busy || !rp.pv || !rp.pv.success || (rp.img && !rp.imgOk)) return;
         rp.busy = true; this.requestUpdate();
-        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { rp.text = ''; rp.pv = null; } this.requestUpdate(); };
-        srRun().withSuccessHandler(done).withFailureHandler(e => done({ success: false, message: (e && e.message) || '' })).sendQnaReport(rp.text, rp.kind, this._qaScreen().text);
+        const done = r => { rp.busy = false; rp.res = r || { success: false, message: '보내지 못했습니다. 잠시 뒤 다시 해 주세요.' }; if (rp.res.success) { rp.text = ''; rp.pv = null; this._qaShotClear(); } this.requestUpdate(); };
+        srRun().withSuccessHandler(done).withFailureHandler(e => done({ success: false, message: (e && e.message) || '' })).sendQnaReport(rp.text, rp.kind, this._qaScreen().text, rp.img ? { b64: rp.img, ok: rp.imgOk } : null);
+      }
+      // 신고 사진(2026-12-29): 구글 시트가 받는 크기(100만 화소)로 줄여 캔버스에 그리고, 끌어서 검은 네모로 가린다. 보내는 것은 가린 캔버스의 JPEG 뿐(원본·사진 속 위치 정보는 안 보냄).
+      _qaShotClear() { Object.assign(this._qaState().rep, { photo: null, img: '', imgOk: false, imgErr: '' }); this.requestUpdate(); }
+      async _qaShotLoad(file) {
+        const rp = this._qaState().rep; if (!file || rp.busy) return;
+        let bmp;
+        try { if (!/^image\/(png|jpeg)$/.test(file.type)) throw 0; bmp = await createImageBitmap(file); }
+        catch (e) { rp.imgErr = '사진을 열지 못했습니다. PNG 나 JPG 사진을 넣어 주세요.'; this.requestUpdate(); return; }
+        const canvas = document.createElement('canvas'), base = document.createElement('canvas'), photo = { canvas, base, rects: [], drag: null };
+        for (let area = 980000; ; area = Math.round(area * 0.7)) {          // 서버 한도(120만 자)를 넘으면 더 줄인다
+          const k = Math.min(1, Math.sqrt(area / (bmp.width * bmp.height)));
+          canvas.width = base.width = Math.max(1, Math.floor(bmp.width * k)); canvas.height = base.height = Math.max(1, Math.floor(bmp.height * k));
+          const g = base.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, base.width, base.height); g.drawImage(bmp, 0, 0, base.width, base.height);
+          this._qaShotDraw(photo);
+          if (canvas.toDataURL('image/jpeg', 0.88).length <= 1190000 || area < 100000) break;
+        }
+        canvas.setAttribute('aria-label', '보낼 사진. 끌어서 가릴 곳을 검게 칠합니다');
+        const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * canvas.width / r.width, (e.clientY - r.top) * canvas.height / r.height]; };
+        const box = (a, b) => [Math.floor(Math.min(a[0], b[0])), Math.floor(Math.min(a[1], b[1])), Math.ceil(Math.abs(a[0] - b[0])) + 1, Math.ceil(Math.abs(a[1] - b[1])) + 1];
+        canvas.addEventListener('pointerdown', e => { if (rp.busy) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); photo.drag = at(e); });
+        canvas.addEventListener('pointermove', e => { if (photo.drag) this._qaShotDraw(photo, box(photo.drag, at(e))); });
+        canvas.addEventListener('pointerup', e => { if (!photo.drag) return; const b = box(photo.drag, at(e)); photo.drag = null; if (b[2] > 4 && b[3] > 4) { photo.rects.push(b); rp.imgOk = false; } this._qaShotCommit(); });
+        canvas.addEventListener('pointercancel', () => { photo.drag = null; this._qaShotDraw(photo); });
+        Object.assign(rp, { photo, imgOk: false, imgErr: '', res: null });
+        this._qaShotCommit();
+      }
+      _qaShotDraw(photo, extra) {
+        const g = photo.canvas.getContext('2d');
+        g.drawImage(photo.base, 0, 0); g.fillStyle = '#000';
+        (extra ? [...photo.rects, extra] : photo.rects).forEach(r => g.fillRect(...r));
+      }
+      _qaShotCommit() {
+        const rp = this._qaState().rep; if (!rp.photo) return; this._qaShotDraw(rp.photo);
+        rp.img = rp.photo.canvas.toDataURL('image/jpeg', 0.88).replace('data:image/jpeg;base64,', ''); this.requestUpdate();
+      }
+      _qaShotPaste(e) {
+        const item = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && /^image\//.test(i.type));
+        if (item) { e.preventDefault(); this._qaShotLoad(item.getAsFile()); }
+      }
+      // 사진 넣기·가리기 칸(신고 화면 안). box = 이 칸을 감싼 요소의 클래스
+      _qaShotBox(box, btn) {
+        const rp = this._qaState().rep;
+        return html`<input type="file" accept="image/png,image/jpeg" hidden @change=${e => { this._qaShotLoad(e.target.files[0]); e.target.value = ''; }}>
+            <div class="qa-ib"><button type="button" class=${btn} ?disabled=${rp.busy} @click=${e => e.target.closest(box).querySelector('input[type=file]').click()}>${rp.photo ? '사진 바꾸기' : '사진 넣기'}</button>
+              ${rp.photo ? html`<button type="button" class=${btn} ?disabled=${rp.busy || !rp.photo.rects.length} @click=${() => { rp.photo.rects.pop(); rp.imgOk = false; this._qaShotCommit(); }}>가린 것 되돌리기</button>
+                <button type="button" class=${btn} ?disabled=${rp.busy} @click=${() => this._qaShotClear()}>사진 빼기</button>` : ''}</div>
+            ${rp.imgErr ? html`<div class="msg msg-err">${rp.imgErr}</div>` : ''}
+            ${rp.photo ? html`<div class="qa-sub">다른 사람의 이름·얼굴·번호가 보이면 그 위를 끌어서 검은 네모로 가려 주세요.</div>
+              <div class="qa-shot">${rp.photo.canvas}</div>
+              <label class="qa-ok"><input type="checkbox" .checked=${rp.imgOk} ?disabled=${rp.busy} @change=${e => { rp.imgOk = e.target.checked; this.requestUpdate(); }}> 개인정보가 보이지 않는지 확인했어요</label>`
+              : html`<div class="qa-sub">화면을 캡처했다면 위 글 칸에 Ctrl+V 로 붙여 넣어도 됩니다.</div>`}`;
       }
       _renderQa() {
         const qa = this.qa; if (!qa || !qa.open) return '';
         const q = qa.q.trim(), here = this._qaScreen(), hits = qa.faqs && q.length >= 2 ? qnaSearch(qa.faqs, q, here.names) : [], ai = qa.ai;
-        const ibOn = qa.inbox && ai && ai.logId && (!ai.found || ai.rated === 'N'), ib = (ai && ai.ib) || {}, rp = qa.rep;
+        const ibOn = qa.inbox && ai && ai.logId && (!ai.found || ai.rated === 'N'), ib = (ai && ai.ib) || {}, rp = qa.rep, needOk = !!rp.img && !rp.imgOk;
         const ibBox = !ibOn ? '' : ib.ok ? html`<div class="qa-sent">${ib.msg}</div>`
           : html`<div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${ib.busy} @click=${() => this._qaSendInbox()}>${ib.busy ? '보내는 중…' : '건의함에 보내기'}</button>${ib.msg ? html`<span class="qa-sub">${ib.msg}</span>` : html`<span class="qa-sub">담당자가 보고 답합니다. 가린 질문 글만 갑니다.</span>`}</div>`;
         const repBox = !qa.inbox ? '' : html`<div class="qa-rep"><div class="qa-lab">제안·오류 신고</div>
             <div class="qa-warn">다른 사람의 이름·개인정보는 쓰지 마세요. 화면 이름과 날짜로 적어 주세요.</div>
             <label class="qa-sub">종류 <select aria-label="종류" .value=${rp.kind} @change=${e => { rp.kind = e.target.value; this.requestUpdate(); }}><option value="제안" ?selected=${rp.kind === '제안'}>제안</option><option value="오류" ?selected=${rp.kind === '오류'}>오류</option></select></label>
-            <textarea aria-label="제안·오류 내용" maxlength="500" placeholder="바라는 점이나 고장 난 곳을 적어 주세요" .value=${rp.text} @input=${e => { rp.text = e.target.value; rp.pv = null; rp.res = null; this.requestUpdate(); }}></textarea>
+            <textarea aria-label="제안·오류 내용" maxlength="500" placeholder="바라는 점이나 고장 난 곳을 적어 주세요" .value=${rp.text} @input=${e => { rp.text = e.target.value; rp.pv = null; rp.res = null; this.requestUpdate(); }} @paste=${e => this._qaShotPaste(e)}></textarea>
             <div class="qa-sub">${rp.text.length}/500자${here.text ? html` · 지금 화면: ${here.text}` : ''}</div>
-            <div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${rp.busy || !rp.text.trim()} @click=${() => this._qaRepPreview()}>미리 보기</button></div>
-            ${rp.pv ? (rp.pv.success ? html`<div class="qa-pv"><div class="qa-lab">이렇게 가려서 보냅니다${rp.pv.masked ? ' (일부를 가렸습니다)' : ''}</div><div class="qa-a">${rp.pv.text}</div>
-                <div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${rp.busy} @click=${() => this._qaRepSend()}>${rp.busy ? '보내는 중…' : '보내기'}</button></div></div>`
+            ${this._qaShotBox('.qa-rep', 'btn btn-outline btn-sm')}
+            <div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${rp.busy || !rp.text.trim() || needOk} @click=${() => this._qaRepPreview()}>미리 보기</button></div>
+            ${rp.pv ? (rp.pv.success ? html`<div class="qa-pv"><div class="qa-lab">이렇게 가려서 보냅니다${rp.pv.masked ? ' (일부를 가렸습니다)' : ''}${rp.img ? ' 위 사진도 함께 갑니다.' : ''}</div><div class="qa-a">${rp.pv.text}</div>
+                <div class="qa-ib"><button type="button" class="btn btn-outline btn-sm" ?disabled=${rp.busy || needOk} @click=${() => this._qaRepSend()}>${rp.busy ? '보내는 중…' : '보내기'}</button></div></div>`
               : html`<div class="msg msg-err">${rp.pv.message}</div>`) : ''}
             ${rp.res ? (rp.res.success ? html`<div class="qa-sent">${rp.res.message}</div>` : html`<div class="msg msg-err">${rp.res.message}</div>`) : ''}
           </div>`;
@@ -4887,7 +4941,7 @@ function bbPickSheets(names, org) {          // org = 기관 이름(기초 설�
         const qm = this._qmState(), l = qm.link, w = l.wait, b = (cls, t, f) => html`<button type="button" class=${cls} ?disabled=${qm.busy} @click=${f}>${t}</button>`;
         return html`<div class="db-card"><b>${l.on ? '연결되어 있습니다' : w ? '확인을 기다리고 있습니다' : '아직 연결하지 않았습니다'}</b>${l.on ? ` (기관 번호 ${l.inst})` : ''}
           ${w ? html`<p style="margin:10px 0 0;line-height:1.7">확인 번호 <b style="font-size:18px;letter-spacing:2px">${w.code}</b> (${w.at} 신청)<br>이 번호를 이 앱을 만든 곳에 알려 주세요. 확인이 끝나면 저절로 연결됩니다.</p>` : !l.on && l.can ? html`<p style="margin:10px 0 0;line-height:1.7">[연결 신청]을 누르면 '${l.name}' 이름으로 신청이 갑니다. 붙여 넣거나 적을 것은 없습니다.</p>` : ''}
-          ${!l.can ? html`<p style="margin:10px 0 0">연결은 마스터 관리자만 바꿀 수 있습니다.</p>` : html`<div class="qa-acts" style="margin-top:10px">${l.on ? b('btn btn-outline btn-sm', '연결 끊기', () => this._qmLinkClear()) : w ? [b('btn btn-primary btn-sm', qm.busy ? '확인하는 중…' : '지금 확인', () => this._qmLinkCheck()), b('btn btn-outline btn-sm', '신청 취소', () => this._qmLinkClear(true))] : b('btn btn-primary btn-sm', qm.busy ? '신청하는 중…' : '연결 신청', () => this._qmLinkAsk())}</div>`}</div>`;
+          ${!l.can ? html`<p style="margin:10px 0 0">연결은 마스터 관리자만 바꿀 수 있습니다.</p>` : html`<div class="qa-ib" style="margin-top:10px">${l.on ? b('btn btn-outline btn-sm', '연결 끊기', () => this._qmLinkClear()) : w ? [b('btn btn-primary btn-sm', qm.busy ? '확인하는 중…' : '지금 확인', () => this._qmLinkCheck()), b('btn btn-outline btn-sm', '신청 취소', () => this._qmLinkClear(true))] : b('btn btn-primary btn-sm', qm.busy ? '신청하는 중…' : '연결 신청', () => this._qmLinkAsk())}</div>`}</div>`;
       }
       _renderQm(tab) {
         const qm = this._qmState(), loaded = tab === 'qna-faq' ? qm.faqs : tab === 'qna-link' ? qm.link : qm.logs, ed = qm.edit;

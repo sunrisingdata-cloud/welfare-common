@@ -344,6 +344,8 @@ function _webAppUrl_() {
   try { url = ScriptApp.getService().getUrl() || ''; } catch (e) {}
   return (url && !_isDevUrl_(url)) ? url : '';
 }
+// 화면의 [화면 새로 열기]·로그아웃이 창 전체를 다시 열 때 쓰는 앱 주소(로그인 전에도 부른다 — 주소뿐이라 가드 없음)
+function getAppUrl() { return _webAppUrl_(); }
 // 직원이 /exec 로 앱을 열 때마다 호출 — 주소가 바뀐 경우에만 속성에 적는다.
 function _learnWebAppUrl_() {
   try {

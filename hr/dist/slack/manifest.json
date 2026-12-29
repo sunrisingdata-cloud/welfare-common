@@ -1,8 +1,8 @@
 {
   "app": "sunrising-common-hr",
   "edition": "slack",
-  "version": "0.3.3",
-  "notes": "0.3.3: 설정 › Q&A 관리 › 건의함 연결에서 [연결 신청]만 누르면 직원이 도움말·질문에서 질문, 제안, 오류 신고를 보낼 수 있음(붙여 넣거나 적을 것 없음). 직원상세정보에서 직원ID를 고칠 수 없게 함(다른 번호로 바꿔 저장하면 그 번호를 쓰는 직원의 정보가 덮어써지던 문제를 막음). 질문에 온 답은 같은 창의 '내가 보낸 질문'에서 봄.",
+  "version": "0.3.4",
+  "notes": "0.3.4: 오류 신고에 화면 사진을 넣을 수 있음. 도움말·질문 › 제안·오류 신고에서 사진을 고르거나 붙여 넣고, 개인정보가 보이는 곳은 끌어서 검은 네모로 가린 뒤 보냄(건의함이 연결된 기관에서 보임). 0.3.3: 설정 › Q&A 관리 › 건의함 연결에서 [연결 신청]만 누르면 연결됨. 직원상세정보에서 직원ID를 고칠 수 없게 함.",
   "files": [
     {
       "name": "00_config",
@@ -44,7 +44,7 @@
       "name": "06_version",
       "type": "SERVER_JS",
       "url": "06_version.js",
-      "sha256": "409bd67ea1674a40290e3a2527a133a566cca38f3eb33f2781eea3628959dbd7"
+      "sha256": "dd8ce6b78d64bc525c16ce2a7b1926e4627fa06dd8362f2a13199f18f68b4f41"
     },
     {
       "name": "07_update",
@@ -338,13 +338,13 @@
       "name": "57_qna",
       "type": "SERVER_JS",
       "url": "57_qna.js",
-      "sha256": "98a81568fe5ed0e5cdcb0184f90daefb3955652bca4cb154e0b2438c5bce83c0"
+      "sha256": "4ed75487728fe041c0f261df9965eaef7b74dd654c51f089b7c16ac060e7da2c"
     },
     {
       "name": "58_qna_guide",
       "type": "SERVER_JS",
       "url": "58_qna_guide.js",
-      "sha256": "0f7aec435e9e1397a007c5cc474a20d51e4ebad6e142071c1dde2b76c765bf4f"
+      "sha256": "81635f71ebdca2ca43819398c547ca8637a7ae6f99e4bbf834644f138d1d77a7"
     },
     {
       "name": "80_slackbot",
@@ -362,7 +362,7 @@
       "name": "index",
       "type": "HTML",
       "url": "index.html",
-      "sha256": "00b436089e714f9302565efcbbf145c7fb0202c82486031076e0749d69496140"
+      "sha256": "dae19d0ab5ec2a79bef187984d6ac928d3d93529754d0956e17ef807bbd0b608"
     }
   ]
 }

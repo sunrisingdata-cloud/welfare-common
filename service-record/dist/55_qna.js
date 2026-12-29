@@ -408,7 +408,17 @@ function _qnInboxCount_(empId) {
     return '';
   } finally { lock.releaseLock(); }
 }
-// 받는 쪽으로 한 번 보낸다. p = { kind, screen, text, srcId }. 돌려주는 값 { success, id?, message }. 오류에는 글 내용을 안 찍는다
+// 신고에 붙인 사진(2026-12-29). img = { b64: JPEG, ok: '개인정보가 안 보인다'는 확인 }. 화면에서 직원이 가린 그림만 온다. AI·이 앱의 드라이브에는 남기지 않고 건의함으로 바로 보낸다.
+//   돌려주는 값 ''(문제 없음) 또는 거절 안내 글
+var QN_SHOT_MAX = 1200000;          // base64 글자 수
+function _qnShotBad_(img) {
+  if (img.ok !== true) return '사진에 개인정보가 보이지 않는지 확인하고 체크해 주세요.';
+  var b = typeof img.b64 === 'string' ? img.b64 : '';
+  if (b.length > QN_SHOT_MAX) return '사진이 너무 큽니다. 화면의 일부만 다시 찍어 넣어 주세요.';
+  if (!/^\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(b)) return '사진을 읽지 못했습니다. 사진을 빼고 다시 넣어 주세요.';
+  return '';
+}
+// 받는 쪽으로 한 번 보낸다. p = { kind, screen, text, srcId, shot? }(shot 은 본문 맨 앞이어야 받는 쪽이 큰 글을 읽는다). 돌려주는 값 { success, id?, message }. 오류에는 글 내용을 안 찍는다
 function _qnInboxPost_(me, p) {
   var cf = _qnInbox_();
   if (!cf) return { success: false, message: '건의함이 아직 연결되지 않았습니다.' };
@@ -417,10 +427,10 @@ function _qnInboxPost_(me, p) {
   var res, out;
   try {
     res = UrlFetchApp.fetch(cf.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
-      payload: JSON.stringify({ inst: cf.inst, key: cf.key, app: '서비스기록', ver: QNA_APP_VER, screen: p.screen, kind: p.kind, text: p.text, srcId: p.srcId }) });
+      payload: JSON.stringify({ shot: p.shot || undefined, inst: cf.inst, key: cf.key, app: '서비스기록', ver: QNA_APP_VER, screen: p.screen, kind: p.kind, text: p.text, srcId: p.srcId }) });
     out = JSON.parse(res.getContentText());
   } catch (e) { console.error('건의함 보내기 실패(연결·읽기)'); return { success: false, message: QN_IB_FAIL }; }
-  if (out && out.ok === true && /^IB-[0-9A-Za-z\-]{3,30}$/.test(String(out.id || ''))) return { success: true, id: String(out.id), src: p.srcId, message: '보냈습니다(접수 ' + out.id + '). 한 주에 한 번 모아서 살펴' + (p.kind === '답못함' ? '보고, 답은 도움말 첫 화면의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정) — 제안·오류는 받아서 살펴보기만
+  if (out && out.ok === true && /^IB-[0-9A-Za-z\-]{3,30}$/.test(String(out.id || ''))) return { success: true, id: String(out.id), src: p.srcId, message: '보냈습니다(접수 ' + out.id + (p.shot && out.shot === true ? ', 사진 포함' : '') + ').' + (p.shot && out.shot !== true ? ' 사진은 전달되지 않았습니다.' : '') + ' 한 주에 한 번 모아서 살펴' + (p.kind === '답못함' ? '보고, 답은 도움말 첫 화면의 \'내가 보낸 질문\'에 보입니다.' : '봅니다.') };          // 답은 질문에만 돌려준다(2026-12-28 사용자 결정) — 제안·오류는 받아서 살펴보기만
   var code = String((out && out.code) || '');
   console.error('건의함 거절 ' + code.slice(0, 10));
   return { success: false, code: code, message: QN_IB_MSG[code] || QN_IB_FAIL };
@@ -456,7 +466,7 @@ function previewQnaReport(text) {
   if (_qnMemberQ_(text, mk)) return { success: false, blocked: true, message: QN_IB_MSG.PII };
   return { success: true, text: mk.text, masked: mk.masked };
 }
-function sendQnaReport(text, kind, screen) {
+function sendQnaReport(text, kind, screen, img) {
   var me = _qnMe_();
   if (!_qnInbox_()) return { success: false, message: '건의함이 아직 연결되지 않았습니다.' };
   kind = String(kind || '');
@@ -466,7 +476,9 @@ function sendQnaReport(text, kind, screen) {
   if (text.length < 2) return { success: false, message: '내용을 써 주세요.' };
   var mk = _qnMask_(text);
   if (_qnPii_(text) || _qnMemberQ_(text, mk)) return { success: false, blocked: true, message: QN_IB_MSG.PII };
-  return _qnInboxPost_(me, { kind: kind, screen: _qnMask_(_qnClean_(screen, QN_MAX_SCREEN)).text, text: mk.text, srcId: 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 12) });
+  var bad = img ? _qnShotBad_(img) : '';
+  if (bad) return { success: false, message: bad };
+  return _qnInboxPost_(me, { shot: img ? img.b64 : '', kind: kind, screen: _qnMask_(_qnClean_(screen, QN_MAX_SCREEN)).text, text: mk.text, srcId: 'R' + Utilities.getUuid().replace(/-/g, '').slice(0, 12) });
 }
 
 // 내가 보낸 질문의 답 — 화면이 갖고 있는 접수ID·원기록ID(무작위)로 받는 쪽에 물어본다. 누가 물었는지는 서버·시트 어디에도 남기지 않는다.

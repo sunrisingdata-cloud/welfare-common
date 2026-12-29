@@ -312,6 +312,19 @@ const mk = (env, x) => J(env, '_qnMask_(' + JSON.stringify(x) + ')');
     assert.strictEqual(J(env, 'sendQnaReport("900101-1234567", "제안", "홈")').success, false);
     assert.strictEqual(env.ib.length, 1);
   });
+  t('신고 사진: 가린 사진은 본문 맨 앞에, 확인·모양·크기 검사, 못 전하면 알림', () => {
+    const J1 = '/9j/' + 'A'.repeat(4000);
+    const go = (img, reply) => { const env = mkIb({}, reply); let raw = ''; const f = env.ctx.UrlFetchApp.fetch; env.ctx.UrlFetchApp.fetch = (u, o) => { if (u === URL_) raw = o.payload; return f(u, o); }; return [J(env, 'sendQnaReport("저장이 안 돼요", "오류", "홈", ' + JSON.stringify(img) + ')'), raw, env]; };
+    let [r, raw] = go({ b64: J1, ok: true }, () => ({ code: 200, body: { ok: true, id: 'IB-1231-001', shot: true } }));
+    assert.strictEqual(r.success, true); assert.ok(/사진 포함/.test(r.message)); assert.ok(raw.startsWith('{"shot":"/9j/')); assert.strictEqual(JSON.parse(raw).text, '저장이 안 돼요');
+    [r] = go({ b64: J1, ok: true }, () => ({ code: 200, body: { ok: true, id: 'IB-1231-001', shot: false } })); assert.strictEqual(r.success, true); assert.ok(/사진은 전달되지 않았습니다/.test(r.message));
+    [{ b64: J1 }, { b64: J1, ok: 'y' }, { b64: 'iVBORw0KGgo', ok: true }, { b64: '/9j/<x>', ok: true }, { ok: true }, { b64: '/9j/' + 'A'.repeat(1200000), ok: true }].forEach(x => { const [q, w] = go(x); assert.strictEqual(q.success, false); assert.strictEqual(w, ''); });
+    [r, raw] = go(null); assert.strictEqual(r.success, true); assert.ok(!('shot' in JSON.parse(raw))); assert.ok(!/사진/.test(r.message));
+  });
+  t('화면 새로 열기: 안쪽 틀만 다시 읽지 않고 앱 주소로 창 전체를', () => {
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), auth = fs.readFileSync(path.join(root, '51_auth.js'), 'utf8');
+    assert.ok(!/[^(]location\.reload\(\)/.test(html)); assert.ok(/window\.open\(u, '_top'\)/.test(html)); assert.ok(auth.includes("'getAppUrl'") && /getAppUrl: true/.test(auth));
+  });
   t('sendQnaReport: 500자까지만', () => { const env = mkIb(); env.run('sendQnaReport("가".repeat(700), "제안", "홈")'); assert.strictEqual(env.ib[0].text.length, 500); });
   t('하루 한 사람 5건·그 뒤 안내', () => { const env = mkIb(); let last; for (let i = 0; i < 6; i++) last = J(env, 'sendQnaReport("제안 ' + i + '", "제안", "홈")'); assert.strictEqual(env.ib.length, 5); assert.ok(/5건/.test(last.message)); });
   t('하루 기관 30건', () => {

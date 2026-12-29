@@ -327,6 +327,15 @@ const mask = (env, x, names) => J(env, '_qnMask_(' + JSON.stringify(x) + ',' + J
   t('본인 기록 캐시는 캐시에만(6시간), 질문기록 시트에는 직원ID 없음', () => {
     const e = mk({}, false), o = ask(e); assert.strictEqual(e.cache.get('qnown:' + o.logId), 'E001'); assert.ok(!JSON.stringify(logRows(e)).includes('E001'));
   });
+  t('신고 사진: 가린 사진은 본문 맨 앞에, 확인·모양·크기 검사, 못 전하면 알림', () => {
+    const J1 = '/9j/' + 'A'.repeat(4000);
+    const go = (img, res) => { const e = mk(); let raw = ''; const f = e.ctx.UrlFetchApp.fetch; e.ctx.UrlFetchApp.fetch = (u, o) => { const x = f(u, o); if (u.indexOf('generativelanguage') < 0) { raw = o.payload; if (res) return { getResponseCode: () => 200, getContentText: () => JSON.stringify(res) }; } return x; }; return [J(e, 'sendQnaReport("저장이 안 돼요", "오류", "홈", ' + JSON.stringify(img) + ')'), raw]; };
+    let [r, raw] = go({ b64: J1, ok: true }, { ok: true, id: 'IB-261231-001', shot: true });
+    assert.strictEqual(r.success, true); assert.ok(/사진 포함/.test(r.message)); assert.ok(raw.startsWith('{"shot":"/9j/')); assert.strictEqual(JSON.parse(raw).text, '저장이 안 돼요');
+    [r] = go({ b64: J1, ok: true }, { ok: true, id: 'IB-261231-001', shot: false }); assert.strictEqual(r.success, true); assert.ok(/사진은 전달되지 않았습니다/.test(r.message));
+    [{ b64: J1 }, { b64: J1, ok: 'y' }, { b64: 'iVBORw0KGgo', ok: true }, { b64: '/9j/<x>', ok: true }, { ok: true }, { b64: '/9j/' + 'A'.repeat(1200000), ok: true }].forEach(x => { const [q, w] = go(x); assert.strictEqual(q.success, false); assert.strictEqual(w, ''); });
+    [r, raw] = go(null); assert.strictEqual(r.success, true); assert.ok(!('shot' in JSON.parse(raw))); assert.ok(!/사진/.test(r.message));
+  });
   t('꺼짐(속성 없음): 세 함수 모두 아무것도 보내지 않고 안내', () => {
     const e = mk({ props: { QNA_AI_KEY: 'k' } }, false), o = ask(e);
     assert.strictEqual(J(e, 'sendQnaInbox(' + JSON.stringify(o.logId) + ')').success, false);

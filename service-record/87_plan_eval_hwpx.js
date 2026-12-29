@@ -158,8 +158,10 @@ function _peHwpxBlocks_(tree) {
 
 // ── 순수 2: 제목·표 → 칸 ────────────────────────────────────────────────────
 // 제목 정규화 — 앞 번호·글머리·괄호·공백·끝 ':'·위첨자를 지운다
+//   양식에 인쇄된 안내 괄호 — "(사업계획서 내용 그대로 기재)" "(해당 항목에만 기재)" "(이자수입 포함)" "(단위: 천원)" — 도 지운다
+var PE_HWPX_GUIDE_RE_ = /[(（][^()（）]*(?:기재|작성|포함|제외|선택|단위)[^()（）]*[)）]/g;
 function _peHwpxNorm_(s) {
-  s = String(s == null ? '' : s).replace(/[¹²³⁴⁵]/g, '').trim();
+  s = String(s == null ? '' : s).replace(/[¹²³⁴⁵]/g, '').replace(PE_HWPX_GUIDE_RE_, '').trim();
   var bul = /^[○●◎□■◇◆▶▷►•·※\-\s]+/;
   s = s.replace(bul, '').replace(/^(?:\d{1,2}(?:[-.]\d{1,2})*|[Ⅰ-Ⅹ]|[가-하])\s*[.)]\s*/, '').replace(/^\(\s*[\d가-하]\s*\)\s*/, '').replace(/^[①-⑳]\s*/, '').replace(bul, '');
   return s.replace(/[\[\]【】<>「」『』《》()（）]/g, '').replace(/\s+/g, '').replace(/[:：]+$/, '');
@@ -174,27 +176,28 @@ var PE_HWPX_ALIAS_ = {
     대상: ['참여자', '참여대상', '사업대상', '대상', '대상자', '참석자', '핵심참여자'], 목표인원: ['인원', '참여인원', '목표인원', '참석인원'],
     선정기준: ['선정기준', '대상선정기준', '참여자선정기준'], 주변참여자: ['주변참여자'], 모집방법: ['모집방법', '참여자모집방법'],
     기간: ['사업기간', '기간', '수행기간', '추진기간'], 사업장소: ['장소', '사업장소', '수행장소'],
-    수행방법: ['사업내용및방법', '세부사업내용', '사업내용', '추진내용', '세부추진내용', '프로그램내용', '사업내용및추진방법'],
-    예산총액: ['총액', '총사업비', '예산'], 신청액: ['신청액', '신청금액'], 자부담액: ['자부담', '자부담액', '기관부담'], 자부담재원: ['재원', '자부담재원'],
+    수행방법: ['사업내용및방법', '세부사업내용', '사업내용', '추진내용', '세부추진내용', '프로그램내용', '사업내용및추진방법', '세부추진계획'],
+    예산총액: ['총액', '총사업비', '예산', '소요예산', '사업예산', '예산계획'], 신청액: ['신청액', '신청금액'], 자부담액: ['자부담', '자부담액', '기관부담'], 자부담재원: ['재원', '자부담재원'],
     인건비: ['인건비', '인건비합계'], 사업비: ['사업비', '사업비합계'], 관리운영비: ['관리운영비', '관리운영비합계'],
     평가방법: ['평가계획', '평가방법', '모니터링및평가'], 홍보방법: ['홍보', '홍보방법', '홍보계획'],
     예상어려움: ['예상되는어려움', '예상문제점및대응', '위험요인및대응', '예상어려움'], 기대효과: ['기대효과', '기대성과'],
     결과활용계획: ['향후계획', '결과활용계획', '결과활용', '지속가능성'],
-    '@세부사업': ['세부사업'], '@산출목표': ['산출목표'], '@성과목표': ['성과목표'], '@수행인력': ['수행인력', '투입인력', '인력구성'], '@협력기관': ['협력기관'],
+    '@묶음': ['사업개요', '목적및목표'], '@세부사업': ['세부사업'], '@산출목표': ['산출목표'], '@성과목표': ['성과목표'], '@수행인력': ['수행인력', '투입인력', '인력구성'], '@협력기관': ['협력기관'],
     '@일정': ['추진일정', '사업일정', '사업진행일정', '세부추진일정', '진행일정', '일정']
   },
   '평가서': {
     사업명: ['사업명', '프로그램명', '사업명칭'], 지원기관: ['지원기관', '공모처', '후원기관'],
     사업목적: ['목적', '사업목적', '추진목적', '사업의목적'], 사업목표: ['목표', '사업목표', '추진목표', '세부목표'],
-    기간: ['계획사업기간', '계획기간'], 실제기간: ['사업기간', '실제사업기간', '운영기간', '실제기간', '실시기간', '기간'],
+    기간: ['계획사업기간', '계획기간', '총사업기간'], 실제기간: ['사업보고기간', '보고기간', '사업기간', '실제사업기간', '운영기간', '실제기간', '실시기간', '기간'],
     목표인원: ['계획인원', '목표인원'], 실인원: ['실인원', '실참여인원', '실제인원', '참여인원', '인원'], 연인원: ['연인원'], 참여율: ['참여율', '출석률'],
-    일정변경사유: ['일정변경사유', '변경사유'],
-    예산총액: ['계획예산', '총사업비', '예산액', '예산'], 예산집행액: ['집행액', '예산집행액', '집행금액'], 집행률: ['집행률', '예산집행률'], 재원별집행: ['재원별집행', '재원별집행내역'],
-    인력협력실적: ['인력협력실적', '협력실적', '연계실적', '수행인력및협력기관실적'],
+    일정변경사유: ['일정변경사유', '변경사유', '계획대비차이와원인', '계획대비차이및원인'],
+    예산총액: ['계획예산', '총사업비', '예산액', '예산'], 예산집행액: ['집행액', '예산집행액', '집행금액'], 집행률: ['집행률', '예산집행률'], 재원별집행: ['재원별집행', '재원별집행내역', '총지원액', '현재까지지원액'],
+    인력협력실적: ['인력협력실적', '협력실적', '연계실적', '수행인력및협력기관실적', '사업수행인력및기타투입인력', '사업수행인력', '기관연계협력'],
     홍보실적: ['홍보실적', '홍보'], 만족도: ['만족도', '만족도조사결과', '만족도조사'],
-    참여자변화사례: ['질적성과', '참여자변화', '변화사례', '성과사례'],
-    개선점: ['개선점', '개선방안', '어려웠던점', '문제점및개선방안', '어려웠던점과개선방안'], 다음해반영: ['향후계획', '향후과제', '제언', '다음해반영'],
-    '@세부사업': ['세부사업', '세부사업내용', '사업내용', '사업내용및방법', '추진내용', '추진실적', '사업실적', '세부사업실적'], '@산출목표': ['산출목표'], '@성과목표': ['성과목표', '성과목표실적', '성과달성도'],
+    참여자변화사례: ['질적성과', '참여자변화', '변화사례', '성과사례', '영향력및기여도', '주요성공사례', '성공사례'],
+    개선점: ['개선점', '개선방안', '어려웠던점', '문제점및개선방안', '어려웠던점과개선방안'], 다음해반영: ['향후계획', '향후과제', '제언', '다음해반영'], 기타: ['기타의견', '기타사항', '과정평가'],
+    '@참여자': ['사업참여자', '참여대상및인원', '선정기준및모집방법'], '@묶음': ['목표및평가', '사업의효과및향후계획'],
+    '@세부사업': ['사업추진내용', '세부사업별추진내용', '계획대비추진결과', '세부사업', '세부사업내용', '사업내용', '사업내용및방법', '추진내용', '추진실적', '사업실적', '세부사업실적'], '@산출목표': ['산출목표'], '@성과목표': ['성과목표', '성과목표실적', '성과달성도'],
     '@일정': ['추진일정', '사업일정', '사업진행일정', '진행일정', '일정']
   }
 };
@@ -202,17 +205,42 @@ var PE_HWPX_ALIAS_ = {
 var PE_HWPX_COLS_ = {
   세부사업: { 세부사업명: ['세부사업', '세부사업명', '프로그램명', '사업명', '구분'], 활동내용: ['내용', '활동내용', '세부내용', '수행방법', '주요내용'], 시기: ['시기', '일정', '추진시기', '계획시기'],
     횟수: ['횟수', '회기', '계획횟수'], 참여인원: ['인원', '참여인원', '대상', '계획인원'], 산출목표: ['산출목표', '계획산출목표'], 모니터링방법: ['모니터링방법'], 금액: ['예산', '금액', '소요예산', '예산원'],
-    실제시기: ['실제시기', '실시시기'], 실제횟수: ['실제횟수', '실시횟수'], 실인원: ['실인원', '실참여인원'], 연인원: ['연인원'], 산출실적: ['산출실적', '실적', '추진실적'], 달성률: ['달성률'] },
-  성과목표: { 성과목표: ['성과목표', '목표'], 평가도구: ['평가도구', '측정도구', '측정방법'], 목표치: ['목표치', '목표값'], 측정시기: ['측정시기'], 사전값: ['사전', '사전값'], 사후값: ['사후', '사후값'], 달성여부: ['달성', '달성여부'] },
-  인력: { 직위: ['직위', '직책', '소속'], 역할: ['역할', '담당업무'] },
+    실제시기: ['실제시기', '실시시기'], 실제횟수: ['실제횟수', '실시횟수'], 실인원: ['실인원', '실참여인원'], 연인원: ['연인원'], 산출실적: ['산출실적', '실적', '추진실적', '결과'], 달성률: ['달성률'] },
+  성과목표: { 성과목표: ['성과목표', '목표'], 평가도구: ['평가도구', '측정도구', '측정방법', '평가도구및방법'], 평가결과: ['평가결과'], 목표치: ['목표치', '목표값'], 측정시기: ['측정시기'], 사전값: ['사전', '사전값'], 사후값: ['사후', '사후값'], 달성여부: ['달성', '달성여부'] },
+  인력: { 직위: ['직위', '직책', '소속', '소속및직위'], 역할: ['역할', '담당업무', '역할분장', '사업내역할', '사업내역할분장'] },
   협력기관: { 기관명: ['기관명', '협력기관'], 맡는세부사업: ['세부사업'], 역할: ['역할', '협력내용'] }
 };
 var PE_HWPX_NAMECOL_ = { 세부사업: '세부사업명', 성과목표: '성과목표', 인력: '직위', 협력기관: '기관명' };
 var PE_HWPX_HINT_ = { '@세부사업': '세부사업', '@산출목표': '세부사업', '@성과목표': '성과목표', '@수행인력': '인력', '@협력기관': '협력기관' };
 var PE_HWPX_DUP_ALT_ = { 횟수: '실제횟수', 시기: '실제시기', 참여인원: '실인원', 산출목표: '산출실적' };          // 평가서 2단 머리글(계획|실적)에서 같은 열 이름이 두 번 나오면 두 번째는 실적
 var PE_HWPX_MONEY_ = { 예산총액: 1, 신청액: 1, 자부담액: 1, 인건비: 1, 사업비: 1, 관리운영비: 1, 예산집행액: 1 };
-var PE_HWPX_DROP_ = ['성명', '이름', '연락처', '전화', '전화번호', '핸드폰', '휴대폰', '휴대전화', '이메일', '메일', '주소', '담당자', '작성자', '주민등록번호', '생년월일'];
+var PE_HWPX_DROP_ = ['성명', '이름', '연락처', '전화', '전화번호', '핸드폰', '휴대폰', '휴대전화', '이메일', '메일', '주소', '담당자', '작성자', '주민등록번호', '생년월일', '대표자', '작성자담당자', '작성자연락처', 'E-mail', 'FAX', '팩스'];
 var PE_HWPX_SUM_ = ['계', '합계', '소계', '총계', '총합계'];
+// 예산표 — 이름 열 제목 · 열 이름 → 칸 · 줄 이름(…비, 자부담 따위)
+var PE_HWPX_BUDNAME_ = ['구분', '항목', '비목', '세목', '목', '과목', '예산과목', '예산항목', '내역'];
+var PE_HWPX_BUDCOL_ = {
+  '계획서': { 예산총액: ['금액', '예산', '예산액', '소요예산', '총액', '계', '합계', '총예산', '총사업비', '사업비'], 신청액: ['신청액', '신청금액', '지원금', '보조금', '지원금액'], 자부담액: ['자부담', '자부담액', '기관부담'] },
+  '평가서': { 예산총액: ['예산', '예산액', '계획', '계획예산', '예산총액'], 예산집행액: ['집행액', '집행금액', '집행', '결산', '결산액', '결과'], 집행률: ['집행률', '집행율', '달성률'] }
+};
+var PE_HWPX_BUDROW_RE_ = /(?:비|비용|료|수당|급여|보조금|지원금|자부담|자부담액|신청액|후원금)$/;
+var PE_HWPX_UNIT_ = { 원: 1, 천원: 1000, 만원: 10000, 백만원: 1000000 };
+// 글 안의 "단위: 천원" → '천원'. 열 제목은 끝 괄호 "예산(천원)" 도 본다
+function _peHwpxUnit_(s, head) {
+  var t = String(s == null ? '' : s).replace(/\s+/g, ''), m = /단위[:：]?(백만원|천원|만원|원)/.exec(t) || (head ? /[(（](백만원|천원|만원|원)[)）]$/.exec(t) : null);
+  return m ? m[1] : '';
+}
+// 숫자만 있는 금액에 표의 단위를 곱한다("2,400"·천원 → "2,400,000원"). 단위가 따로 적힌 값은 그대로 둔다.
+function _peHwpxMoneyU_(s, unit) {
+  var t = String(s == null ? '' : s).replace(/[,\s]/g, ''), mul = PE_HWPX_UNIT_[unit] || 1;
+  if (mul === 1 || !/^\d+(?:\.\d+)?$/.test(t)) return s;
+  return String(Math.round(Number(t) * mul)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '원';
+}
+// 양식에 인쇄된 안내 상자(• … 기재) — 지우지 않고 낸 문서에서 내용으로 읽지 않게
+function _peHwpxGuideBox_(b) {
+  var s = [], r, c;
+  for (r = 0; r < b.g.length; r++) for (c = 0; c < b.g[r].length; c++) if (b.o[r][c] && String(b.g[r][c]).trim()) s.push(String(b.g[r][c]).trim());
+  return s.length === 1 && /^[•※]/.test(s[0]) && /(?:기재|작성|표시|표기|체크|기입|기술|제시|첨부)/.test(s[0]);
+}
 var _peHwpxMemo_ = {};
 // [별칭, 키] 목록 — 긴 별칭 먼저
 function _peHwpxLook_(map, memoKey) {
@@ -232,7 +260,7 @@ function _peHwpxHeadKey_(norm, look) {
     al = look[i][0];
     if (norm.indexOf(al) !== 0) continue;
     rest = norm.slice(al.length);
-    if (rest.length <= 6 && !/^[\d을를은는이가에로와과도의]/.test(rest) && !/\d/.test(rest)) return look[i][1];
+    if (rest.length <= 6 && !/^(?:[\d을를은는이가에로와과도의]|변경)/.test(rest) && !/\d/.test(rest)) return look[i][1];
   }
   return '';
 }
@@ -240,6 +268,7 @@ function _peHwpxHeadKey_(norm, look) {
 function _peHwpxLabel_(text, look) {
   var s = String(text == null ? '' : text).trim(), m = /^([^:：\n]{1,24})[:：]\s*([\s\S]*)$/.exec(s), k;
   if (m) { k = _peHwpxHeadKey_(_peHwpxNorm_(m[1]), look); if (k) return { key: k, value: m[2].trim(), norm: _peHwpxNorm_(m[1]) }; }
+  s = s.replace(PE_HWPX_GUIDE_RE_, '').trim();
   if (s.indexOf('\n') >= 0) return { key: '', value: '' };
   var n = _peHwpxNorm_(s); k = _peHwpxHeadKey_(n, look);
   return k ? { key: k, value: '', norm: n } : { key: '', value: '' };
@@ -258,6 +287,8 @@ function _peHwpxMonths_(list) {          // [3,4,5,9] → '3~5월, 9월'
 // 제목 줄 "2026년도 ○○사업 계획서" → { 사업명, 연도 }. 문서 앞쪽 문단과 앞쪽 표(제목 상자)의 글만 본다. 순수 함수.
 //   shortcut: 제목이 "…계획서/평가서/결과보고서" 로 끝나는 한 줄일 때만 — 표지에 사업명이 따로 있으면 표 라벨('사업명')이 우선이고, 둘 다 없으면 빈 값(직원이 직접 입력).
 var PE_HWPX_TITLE_RE_ = /^[\[【(<「『"'\s]*(?:(20\d{2})\s*(?:학년도|년도|년)?)?[\]】)>」』"'\s]*(.{2,80}?)[\]】)>」』"'\s]*(?:계획서|평가서|결과\s*보고서|성과\s*보고서)[\]】)>」』"'\s]*$/;
+//   "2027년도 단위사업계획(안)" 처럼 '서'가 없는 제목은 앞에 연도가 있을 때만 본다.
+var PE_HWPX_TITLE2_RE_ = /^[\[【(<「『"'\s]*(20\d{2})\s*(?:학년도|년도|년)[\]】)>」』"'\s]*(.{2,80}?)[\]】)>」』"'\s]*(?:계획|평가|결과\s*보고)\s*(?:서)?\s*(?:\(안\))?\s*$/;
 function _peHwpxTitle_(blocks) {
   var cand = [], nb = 0;
   (blocks || []).forEach(function (b) {
@@ -268,9 +299,10 @@ function _peHwpxTitle_(blocks) {
   for (var i = 0; i < cand.length; i++) {
     var line = cand[i].split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || '';
     if (line.length > 90) continue;
-    var m = PE_HWPX_TITLE_RE_.exec(line); if (!m) continue;
+    var m = PE_HWPX_TITLE_RE_.exec(line) || PE_HWPX_TITLE2_RE_.exec(line); if (!m) continue;
     var name = String(m[2]).replace(/\s+사업$/, '').replace(/^[\s·\-–—:]+|[\s·\-–—:]+$/g, '').trim();          // "자립지원 사업계획서" 의 '사업'은 문서 종류
     if (name.length < 2 || /^[\d\s.]+$/.test(name) || /^사업$/.test(name)) continue;
+    if (/^(?:단위|세부|연간|추진|세부\s*추진)(?:\s*사업)?$/.test(name) || /^확산형/.test(name)) { if (m[1]) return { 사업명: '', 연도: m[1] }; continue; }          // 문서 종류일 뿐 사업 이름이 아니다
     return { 사업명: name, 연도: m[1] || '' };
   }
   return { 사업명: '', 연도: '' };
@@ -280,14 +312,20 @@ function _peHwpxMap_(kind, blocks) {
   var look = _peHwpxLook_(PE_HWPX_ALIAS_[kind] || PE_HWPX_ALIAS_['계획서'], 'a' + kind), colLook = {};
   Object.keys(PE_HWPX_COLS_).forEach(function (rk) { colLook[rk] = _peHwpxLook_(PE_HWPX_COLS_[rk], 'c' + rk); });
   var A = {}, rows = { 세부사업: [], 성과목표: [], 인력: [], 협력기관: [] }, gantt = [], na = [], nb = [], seenHead = {};
-  var cur = '', lock = false, perfBg = false, perfCol = false, outCol = false, noColor = false;
+  var cur = '', lock = false, unit = '', extra = [], lostTbl = [], perfBg = false, perfCol = false, outCol = false, noColor = false;
   var T = function (s) { return String(s == null ? '' : s).trim(); };
+  var blank = function (s) { return /^(?:[%\s]*|[(（][^()（）]*기재[)）])$/.test(T(s)); };          // 양식에 인쇄된 '%'·"(… 기재)" 만 있는 칸은 빈 칸
   var isDrop = function (s) { return PE_HWPX_DROP_.indexOf(_peHwpxNorm_(s)) >= 0; };
   var put = function (key, text) {
     text = T(text);
-    if (!text || !key || key.charAt(0) === '@') return;
+    if (!text || !key || key.charAt(0) === '@' || /^해당\s*(?:사항\s*)?없음$/.test(text)) return;
+    if (PE_HWPX_MONEY_[key]) text = T(_peHwpxMoneyU_(text, unit));
     if (PE_HWPX_MONEY_[key] && (!/\d/.test(text) || A[key])) return;          // 금액 칸은 숫자가 든 첫 값만
     if (A[key]) { if (('\n' + A[key] + '\n').indexOf('\n' + text + '\n') >= 0) return; A[key] += '\n' + text; } else A[key] = text;
+  };
+  var putL = function (key, norm, text) {          // 지원액은 어느 금액인지 이름을 붙여 둔다
+    var nm2 = { 총지원액: '총 지원액', 현재까지지원액: '현재까지 지원액' }[norm];
+    if (nm2) { if (/\d/.test(T(text))) put(key, nm2 + ': ' + T(_peHwpxMoneyU_(text, unit))); } else put(key, text);
   };
   var flag = function (norm) { if (norm === '사업계획배경') perfBg = true; };
   var rowKey = function (rk, name) { return _peHwpxNorm_(name).toLowerCase(); };
@@ -344,9 +382,10 @@ function _peHwpxMap_(kind, blocks) {
       if (!any) continue;
       var fn = _peHwpxNorm_(first);
       if (PE_HWPX_SUM_.indexOf(fn) >= 0) continue;
+      if (colKey.indexOf('금액') >= 0 && T(g[r][colKey.indexOf('금액')])) { var mc = colKey.indexOf('금액'); g[r][mc] = _peHwpxMoneyU_(g[r][mc], _peHwpxUnit_(g[d.h][mc], true) || unit); }
       if (nOrig === 1 && _peHwpxHeadKey_(fn, look) && !_peHwpxHeadKey_(fn, colLook[rk])) break;          // 칸 하나짜리 제목 줄이 나오면 표 끝
       var rec = {}, has = false;
-      for (c = 0; c < C; c++) if (colKey[c] && T(g[r][c])) { if (rec[colKey[c]] === undefined) rec[colKey[c]] = T(g[r][c]); has = true; }
+      for (c = 0; c < C; c++) if (colKey[c] && !blank(g[r][c])) { if (rec[colKey[c]] === undefined) rec[colKey[c]] = T(g[r][c]); has = true; }
       if (!has) continue;
       if (merge && prev && (!T(rec[nameKey]) || rowKey(rk, rec[nameKey]) === rowKey(rk, prev[nameKey]))) {          // 병합 칸 복사로 같은 이름이 이어지면 한 줄로
         Object.keys(rec).forEach(function (k2) { if (prev[k2] === undefined) prev[k2] = rec[k2]; else if (('\n' + prev[k2] + '\n').indexOf('\n' + rec[k2] + '\n') < 0) prev[k2] += '\n' + rec[k2]; });
@@ -358,13 +397,14 @@ function _peHwpxMap_(kind, blocks) {
     var r, c;
     for (r = 0; r < Math.min(3, g.length); r++) {
       var mc = {}, n = 0;
-      for (c = 0; c < g[r].length; c++) { var m = /^(\d{1,2})월?$/.exec(T(g[r][c])); if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12 && o[r][c]) { mc[c] = Number(m[1]); n++; } }
+      for (c = 0; c < g[r].length; c++) { var m = /^(?:\S{2,5}[.년]\s*)?(\d{1,2})월?$/.exec(T(g[r][c])); if (m && Number(m[1]) >= 1 && Number(m[1]) <= 12 && o[r][c]) { mc[c] = Number(m[1]); n++; } }
       if (n >= 6) return { h: r, mc: mc };
     }
     return null;
   };
   var parseGantt = function (g, o, d) {
     var C = g[0].length, c, r, nameCol = -1, marks = 0;
+    for (r = 0; r <= d.h && nameCol < 0; r++) for (c = 0; c < C; c++) if (!d.mc[c] && /(?:세부사업명?|프로그램명)$/.test(_peHwpxNorm_(g[r][c]))) { nameCol = c; break; }          // "기간 / 세부 사업명" 칸
     for (r = 0; r <= d.h && nameCol < 0; r++) for (c = 0; c < C; c++) if (!d.mc[c] && _peHwpxHeadKey_(_peHwpxNorm_(g[r][c]), colLook['세부사업']) === '세부사업명') { nameCol = c; break; }
     if (nameCol < 0) for (c = 0; c < C; c++) if (!d.mc[c]) { nameCol = c; break; }
     for (r = d.h + 1; r < g.length; r++) {
@@ -372,9 +412,10 @@ function _peHwpxMap_(kind, blocks) {
       for (c = 0; c < C; c++) if (d.mc[c] && T(g[r][c]) && o[r][c]) ms.push(d.mc[c]);
       if (!name || PE_HWPX_SUM_.indexOf(_peHwpxNorm_(name)) >= 0) continue;
       if (!ms.length) continue;
+      var pr = ''; for (c = 0; c < C; c++) if (!d.mc[c] && c !== nameCol && /^(?:계획|결과|실적|실시)$/.test(_peHwpxNorm_(g[r][c]))) pr = _peHwpxNorm_(g[r][c]);
       ms.sort(function (x, y) { return x - y; }); ms = ms.filter(function (v, i) { return !i || v !== ms[i - 1]; });
       marks += ms.length;
-      gantt.push({ name: name, when: _peHwpxMonths_(ms) });
+      gantt.push({ name: name, when: _peHwpxMonths_(ms), key: pr && pr !== '계획' && kind === '평가서' ? '실제시기' : '시기' });          // 계획|결과 두 줄로 나뉜 일정표
     }
     if (!marks) noColor = true;
   };
@@ -386,19 +427,87 @@ function _peHwpxMap_(kind, blocks) {
       var cells = cellsOf(r); if (!cells.length) continue;
       var labs = cells.map(function (x) { return _peHwpxLabel_(x.s, look); });
       var nl = labs.filter(function (x) { return x.key; }).length;
-      if (nl >= 2 && nl === cells.length && !labs.some(function (x) { return x.value; }) && r + 1 < R) {          // 가로 항목 표
-        cells.forEach(function (x, i) { put(labs[i].key, g[r + 1][x.c]); flag(labs[i].norm); });
+      if (nl >= 2 && nl === cells.length && !labs.some(function (x) { return x.value; }) && r + 1 < R && !cells.some(function (x) { return _peHwpxLabel_(g[r + 1][x.c], look).key; })) {          // 가로 항목 표
+        cells.forEach(function (x, i) { putL(labs[i].key, labs[i].norm, g[r + 1][x.c]); flag(labs[i].norm); });
         hit = true; r++; continue;
       }
-      var key = '';
+      var key = '', kn = '';
       cells.forEach(function (x, i) {
         var lb = labs[i];
-        if (lb.key) { key = lb.key; hit = true; flag(lb.norm); if (lb.value) put(key, lb.value); }
+        if (lb.key) { key = lb.key; kn = lb.norm; hit = true; flag(lb.norm); if (lb.value) put(key, lb.value); }
         else if (isDrop(x.s)) key = '';
-        else if (key) put(key, x.s);
+        else if (key) putL(key, kn, x.s);
       });
     }
     return hit;
+  };
+  // 예산표 — 비목|금액 꼴. 인건비·사업비 줄과 합계 줄을 예산 칸에 넣는다(세부사업 줄로 만들지 않는다). 더하지 않는다. 예산표면 true
+  var parseBudget = function (g, o) {
+    var R = g.length, C = g[0].length, h, c, r, nameC = -1, col = {}, cu = {}, defs = PE_HWPX_BUDCOL_[kind] || PE_HWPX_BUDCOL_['계획서'];
+    for (h = 0; h < Math.min(3, R); h++) {
+      nameC = -1; col = {}; var act = false;
+      for (c = 0; c < C; c++) {
+        if (!o[h][c] || !T(g[h][c])) continue;
+        var hn = _peHwpxNorm_(g[h][c]).replace(/(?:백만원|천원|만원|원)$/, ''), k = '';
+        if (nameC < 0 && PE_HWPX_BUDNAME_.indexOf(hn) >= 0) { nameC = c; continue; }
+        Object.keys(defs).forEach(function (x) { if (defs[x].indexOf(hn) >= 0) k = x; });
+        if (k && col[k] === undefined) { col[k] = c; cu[k] = _peHwpxUnit_(g[h][c], true); }
+        if (/^(?:활동내용|세부내용|주요내용|횟수|회기|시기|산출목표|인원|참여인원)$/.test(hn)) act = true;
+      }
+      if (nameC >= 0 && Object.keys(col).length && !act) break;
+      nameC = -1;
+    }
+    if (nameC < 0) return false;
+    var first = C; Object.keys(col).forEach(function (x) { first = Math.min(first, col[x]); });
+    if (first <= nameC) return false;
+    var recs = [], nItem = 0, nBud = 0;
+    for (r = h + 1; r < R; r++) {
+      var n1 = _peHwpxNorm_(g[r][nameC]), n2 = ''; if (!n1) continue;
+      for (c = nameC + 1; c < first; c++) if (T(g[r][c]) && (o[r][c] || !n2)) n2 = _peHwpxNorm_(g[r][c]);
+      var sum = PE_HWPX_SUM_.indexOf(n1) >= 0;
+      if (!sum) { nItem++; if (PE_HWPX_BUDROW_RE_.test(n1)) nBud++; }
+      recs.push({ n1: n1, sub: !sum && PE_HWPX_SUM_.indexOf(n2) >= 0, sum: sum, r: r });
+    }
+    if (!nBud || nBud * 2 < nItem) return false;
+    var tu = unit; for (r = 0; r < R && !tu; r++) for (c = 0; c < C && !tu; c++) tu = _peHwpxUnit_(g[r][c]);
+    var val = function (x, k) { return col[k] === undefined ? '' : T(_peHwpxMoneyU_(g[x.r][col[k]], cu[k] || tu)); };
+    recs.forEach(function (x) {
+      if (x.sum) { if (x.n1 !== '소계') Object.keys(col).forEach(function (k) { put(k, k === '집행률' ? T(g[x.r][col[k]]) : val(x, k)); }); return; }
+      if (kind !== '계획서') return;
+      var key = _peHwpxHeadKey_(x.n1, look), grp = recs.filter(function (y) { return y.n1 === x.n1; });
+      if (PE_HWPX_MONEY_[key] && (grp.length === 1 || x.sub)) put(key, val(x, '예산총액'));          // 한 비목이 여러 줄이면 소계 줄만
+    });
+    return true;
+  };
+  // 평가서의 계획|결과 표(모금회 결과보고서 꼴) — 왼쪽 이름에 따라 참여자·세부사업·협력 기관·선정 기준으로 나눈다
+  var parseReport = function (g, o) {
+    var C = g[0].length, R = g.length, p = -1, q = -1, rate = -1, c, r, h0 = _peHwpxNorm_(g[0][0]);
+    for (c = 0; c < C; c++) {
+      var n = o[0][c] ? _peHwpxNorm_(g[0][c]) : '';
+      if (c + 1 < C && !o[0][c + 1]) continue;          // 옆으로 합친 머리글(계획 | 실적 아래 2단)은 줄 표가 읽는다
+      if (n === '계획' && p < 0) p = c; else if ((n === '결과' || n === '실적') && q < 0) q = c; else if (n === '달성률') rate = c;
+    }
+    if (p < 1 || q < 0) return false;
+    var body = []; for (r = 1; r < R; r++) if (T(g[r][0]) && o[r][p]) body.push({ n: T(g[r][0]).replace(/\s*\n\s*/g, ' '), k: _peHwpxNorm_(g[r][0]), n2: p > 1 ? T(g[r][1]) : '', p: blank(g[r][p]) ? '' : T(g[r][p]), q: blank(g[r][q]) ? '' : T(g[r][q]), rt: rate >= 0 && /\d/.test(g[r][rate]) ? T(g[r][rate]) : '' });
+    if (!body.length) return true;          // 이름 칸이 다 빈 양식
+    var one = function (s) { return s.replace(/\s*\n\s*/g, ' '); };
+    if (h0 === '기관명') { body.forEach(function (x) { if (x.p || x.q) extra.push('협력 기관 ' + x.n + (x.n2 ? '(' + one(x.n2) + ')' : '') + ': ' + (x.p ? '계획 ' + one(x.p) : '') + (x.p && x.q ? ' / ' : '') + (x.q ? '결과 ' + one(x.q) : '')); }); return true; }
+    if (body.every(function (x) { return /참여자$|^참여대상$|^대상자?$/.test(x.k); })) {
+      var join = function (f) { return body.filter(function (x) { return x[f]; }).map(function (x) { return (body.length > 1 ? x.n + ' ' : '') + one(x[f]); }).join(', '); };
+      put('목표인원', join('p')); put('실인원', join('q')); put('참여율', join('rt')); return true;
+    }
+    if (body.every(function (x) { return /^(?:선정기준|모집방법)$/.test(x.k); })) { body.forEach(function (x) { if (x.p || x.q) put('기타', x.n + ': ' + (x.p ? '계획 ' + one(x.p) : '') + (x.p && x.q ? ' / ' : '') + (x.q ? '결과 ' + one(x.q) : '')); }); return true; }
+    if (/^(?:세부사업명?|프로그램명)$/.test(h0) || (h0 === '구분' && cur === '@세부사업')) {
+      addRows('세부사업', body.filter(function (x) { return PE_HWPX_SUM_.indexOf(x.k) < 0 && (x.p || x.q); }).map(function (x) { return { 세부사업명: x.n, 계획글: x.p, 결과글: x.q, 달성률: x.rt }; }));
+      return true;
+    }
+    return false;
+  };
+  // 계획 대비 차이 표(구분 | 주요 차이 및 원인)
+  var parseDiff = function (g, o) {
+    if (g[0].length !== 2 || !/차이.*(?:원인|사유)/.test(_peHwpxNorm_(g[0][1]))) return false;
+    for (var r = 1; r < g.length; r++) if (T(g[r][1]) && !/^해당\s*없음$/.test(T(g[r][1]))) put('일정변경사유', T(g[r][0]).replace(/\s*\n\s*/g, ' ') + ': ' + T(g[r][1]));
+    return true;
   };
   var flatText = function (g, o) {
     var C = g[0].length, drop = {}, r, c, lines = [];
@@ -412,26 +521,42 @@ function _peHwpxMap_(kind, blocks) {
   blocks.forEach(function (b) {
     if (!b) return;
     if (b.t === 'p') {
-      var s = T(b.s), lb = _peHwpxLabel_(s, look);
+      var s = T(b.s), lb = _peHwpxLabel_(s, look), u = _peHwpxUnit_(s, _peHwpxNorm_(s).length <= 12);
+      if (u) { unit = u; if (!_peHwpxNorm_(s)) return; }          // "(단위: 천원)" 은 바로 뒤 표에만 쓴다
       if (lb.key) { cur = lb.key; lock = false; flag(lb.norm); if (lb.value) put(cur, lb.value); return; }
       if (_peHwpxUnknownHead_(s)) { cur = ''; lock = false; var nn = _peHwpxNorm_(s).slice(0, 30); if (!seenHead[nn] && na.length < 8) { seenHead[nn] = 1; na.push('정리하지 못한 제목이 있습니다: ' + nn); } return; }
       if (cur && cur.charAt(0) !== '@' && !PE_HWPX_MONEY_[cur] && !lock) put(cur, s);
       return;
     }
     if (b.t !== 'tbl' || !b.g || !b.g.length || !b.g[0].length) return;
-    var g = b.g, o = b.o, gt = detectGantt(g, o);
+    if (_peHwpxGuideBox_(b)) return;
+    if (b.g.length === 1 && b.g[0].length === 1 && _peHwpxUnit_(b.g[0][0]) && !_peHwpxNorm_(b.g[0][0])) { unit = _peHwpxUnit_(b.g[0][0]); return; }
+    table(b.g, b.o); unit = '';
+  });
+  function table(g, o) {
+    var gt = detectGantt(g, o);
     if (gt) { parseGantt(g, o, gt); lock = true; return; }
+    if (parseBudget(g, o) || (kind === '평가서' && (parseReport(g, o) || parseDiff(g, o)))) { lock = true; return; }
     var dr = detectRows(g, o);
     if (dr) { parseRows(g, o, dr); lock = true; return; }
     if (parseFields(g, o)) { lock = true; return; }
-    if (cur && cur.charAt(0) !== '@' && !PE_HWPX_MONEY_[cur] && !lock) put(cur, flatText(g, o));
-  });
+    if (cur && cur.charAt(0) !== '@' && !PE_HWPX_MONEY_[cur] && !lock) { put(cur, flatText(g, o)); return; }
+    var hd = [], body = false, r, c;          // 어느 칸에도 못 넣은 표는 직원에게 알린다
+    for (r = 0; r < g.length; r++) for (c = 0; c < g[r].length; c++) if (o[r][c] && T(g[r][c])) { if (r) body = true; else if (hd.length < 3) hd.push(_peHwpxNorm_(g[r][c]).slice(0, 12)); }
+    if (body && hd.length && lostTbl.length < 3) lostTbl.push('칸에 옮기지 못한 표가 있습니다: ' + hd.join('·'));
+  }
+  if (kind === '평가서') {          // 평가서에는 인력·협력 기관 줄 표가 없다 → '수행 인력·협력 기관 실적' 칸에 글로
+    rows.인력.forEach(function (x) { if (T(x.직위) || T(x.역할)) put('인력협력실적', '수행 인력 ' + [T(x.직위), T(x.역할)].filter(String).join(': ').replace(/\s*\n\s*/g, ' ')); });
+    rows.협력기관.forEach(function (x) { if (T(x.기관명)) put('인력협력실적', '협력 기관 ' + [T(x.기관명), T(x.역할)].filter(String).join(': ').replace(/\s*\n\s*/g, ' ')); });
+    extra.forEach(function (x) { put('인력협력실적', x); });
+  }
+  na = lostTbl.concat(na);
   // 일정표(간트) → 같은 이름 세부사업의 시기. 세부사업 줄이 하나도 없으면 줄을 만든다.
-  var lost = 0;
+  var lost = 0, had = rows.세부사업.length;
   gantt.forEach(function (x) {
     var hit = null; rows.세부사업.forEach(function (r) { if (!hit && rowKey('세부사업', r.세부사업명) === rowKey('세부사업', x.name)) hit = r; });
-    if (hit) { if (!T(hit.시기)) hit.시기 = x.when; }
-    else if (!rows.세부사업.length) rows.세부사업.push({ 세부사업명: x.name, 시기: x.when });
+    if (hit) { if (!T(hit[x.key])) hit[x.key] = x.when; }
+    else if (!had) { var nr = { 세부사업명: x.name }; nr[x.key] = x.when; rows.세부사업.push(nr); }
     else lost++;
   });
   if (lost) nb.push('일정표에서 세부사업 표와 이름이 맞지 않는 항목이 ' + lost + '개 있어 넣지 못했습니다.');
@@ -454,12 +579,17 @@ function _peHwpxMap_(kind, blocks) {
   } else {
     b.세부사업실적 = rows.세부사업.map(function (r) {
       var o3 = pick(r, ['세부사업명', '실제시기', '실제횟수', '실인원', '연인원', '산출실적', '달성률']);
+      var pt = T(r.계획글), qt = T(r.결과글), once = function (s, re) { var m = s.match(re); return m && m.length === 1 ? m[0].replace(/^[^\d]*/, '').trim() : ''; };          // 글에 딱 한 번 적힌 값만 옮긴다
+      if (pt) { if (!T(r.횟수)) r.횟수 = once(pt, /총\s*\d+\s*회/g); if (!T(r.시기)) r.시기 = (/^\d{1,2}\s*월?\s*[~∼-]\s*\d{1,2}\s*월/.exec(pt) || [''])[0]; r.산출목표 = T(r.산출목표) ? r.산출목표 + '\n추진 계획: ' + pt : pt; }
+      if (qt) { if (!o3.실제횟수) o3.실제횟수 = once(qt, /총\s*\d+\s*회/g); if (!o3.실제시기) o3.실제시기 = (/^\d{1,2}\s*월?\s*[~∼-]\s*\d{1,2}\s*월/.exec(qt) || [''])[0]; o3.산출실적 = o3.산출실적 ? o3.산출실적 + '\n추진 결과: ' + qt : qt; }
+      if (!o3.연인원) o3.연인원 = once(o3.산출실적, /연인원\s*[\d,]+\s*명/g);
       o3.계획횟수 = T(r.횟수); o3.계획시기 = T(r.시기); o3.계획산출목표 = T(r.산출목표); if (!o3.실인원) o3.실인원 = T(r.참여인원);
       return o3;
     });
     b.성과목표실적 = rows.성과목표.map(function (r) {
-      var o4 = pick(r, ['성과목표', '목표치', '평가도구', '사전값', '사후값']), v = T(r.달성여부);
-      o4.달성여부 = /미\s*달성/.test(v) ? '미달성' : /부분/.test(v) ? '부분달성' : /달성|○|O|예/.test(v) ? '달성' : '';
+      var o4 = pick(r, ['성과목표', '목표치', '평가도구', '사전값', '사후값']), v = T(r.달성여부) || T(r.평가결과), ev = T(r.평가결과);
+      if (ev) { if (!o4.사후값) o4.사후값 = ev; if (!o4.사전값) { var pv = /사전\s*(?:값|평균|점수)?\s*[:은]?\s*(\d[\d.,]*\s*(?:점|일|명|회|%|시간)?)/.exec(ev); if (pv) o4.사전값 = pv[1].trim(); } }          // 평가 결과 글은 사후 칸에 그대로
+      o4.달성여부 = /미\s*달성|달성하지\s*못|못\s*(?:미|달성)/.test(v) ? '미달성' : /부분/.test(v) ? '부분달성' : /달성|○|O|예/.test(v) ? '달성' : '';
       return o4;
     });
   }
